@@ -2,6 +2,9 @@ package com.example.trennex
 
 import android.app.Application
 import android.util.Log
+import com.example.trennex.analytics.AppAnalytics
+import com.example.trennex.crash.AppCrash
+import com.example.trennex.appcheck.AppCheckRuntime
 import com.example.trennex.data.local.AccountScope
 import com.example.trennex.utils.cart.CartStore
 import com.example.trennex.utils.wishlist.CollectionStore
@@ -19,7 +22,10 @@ import com.google.firebase.storage.FirebaseStorage
 class TrenNexApp: Application(){
     override fun onCreate() {
         super.onCreate()
+        AppCheckRuntime.initialize(this)
         configureFirebaseEmulators()
+        AppAnalytics.initialize(this)
+        AppCrash.initialize(this)
         AccountScope.initialize()
         CartStore.initialize(this)
         WishListStore.initialize(this)
