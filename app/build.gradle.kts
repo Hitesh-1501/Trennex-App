@@ -32,6 +32,11 @@ val useFirebaseEmulators = localProperties.getProperty("USE_FIREBASE_EMULATORS")
     ?.toBooleanStrictOrNull()
     ?: false
 
+// Explicit, local-only opt-in for a private staging debug APK. Never read from Firebase data.
+val useStagingAppCheckDebug = localProperties.getProperty("APP_CHECK_STAGING_DEBUG_PROVIDER")
+    ?.toBooleanStrictOrNull()
+    ?: false
+
 android {
     namespace = "com.example.trennex"
     compileSdk = 36
@@ -54,10 +59,12 @@ android {
             buildConfigField("boolean", "USE_FIREBASE_EMULATORS", useFirebaseEmulators.toString())
             buildConfigField("boolean", "USE_FIREBASE_AUTH_EMULATOR", useFirebaseAuthEmulator.toString())
             buildConfigField("String", "FIREBASE_EMULATOR_HOST", "\"$firebaseEmulatorHost\"")
+            buildConfigField("boolean", "APP_CHECK_STAGING_DEBUG_PROVIDER", "false")
         }
         create("staging") {
             initWith(getByName("debug"))
             buildConfigField("boolean", "USE_OWN_CATALOG_ONLY", "true")
+            buildConfigField("boolean", "APP_CHECK_STAGING_DEBUG_PROVIDER", useStagingAppCheckDebug.toString())
             matchingFallbacks += listOf("debug")
             versionNameSuffix = "-staging"
         }
@@ -67,6 +74,7 @@ android {
             buildConfigField("boolean", "USE_FIREBASE_EMULATORS", "false")
             buildConfigField("boolean", "USE_FIREBASE_AUTH_EMULATOR", "false")
             buildConfigField("String", "FIREBASE_EMULATOR_HOST", "\"\"")
+            buildConfigField("boolean", "APP_CHECK_STAGING_DEBUG_PROVIDER", "false")
             @Suppress("UnstableApiUsage")
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
@@ -103,6 +111,9 @@ dependencies {
     implementation(libs.firebase.analytics)
     implementation(libs.firebase.crashlytics)
     implementation(libs.firebase.storage)
+    implementation(libs.firebase.appcheck)
+    add("stagingImplementation", libs.firebase.appcheck.playintegrity)
+    add("stagingImplementation", libs.firebase.appcheck.debug)
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)
