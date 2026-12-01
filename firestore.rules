@@ -88,55 +88,59 @@ service cloud.firestore {
     match /products/{productId} {
       allow read: if hasAdminScope('catalog') || legacyProductDocument(resource.data)
         || ('status' in resource.data && resource.data.status == 'ACTIVE');
-      allow write: if hasAdminScope('catalog');
+      // Trusted server mutations must validate and audit every change.
+      allow write: if false;
 
       match /variants/{variantId} {
         allow read: if hasAdminScope('catalog') || parentProductIsReadable(productId);
-        allow write: if hasAdminScope('catalog');
+        allow write: if false;
       }
 
       match /reviews/{reviewId} {
         allow read: if hasAdminScope('reviews')
           || resource.data.status == 'PUBLISHED'
           || (signedIn() && resource.data.userId == request.auth.uid);
-        allow write: if hasAdminScope('reviews');
+        allow write: if false;
       }
     }
 
     match /categories/{categoryId} {
       allow read: if hasAdminScope('catalog') || legacyCategoryDocument(resource.data) || activeDocument();
-      allow write: if hasAdminScope('catalog');
+      allow write: if false;
     }
 
     match /brands/{brandId} {
       allow read: if hasAdminScope('catalog') || activeDocument();
-      allow write: if hasAdminScope('catalog');
+      allow write: if false;
     }
 
     match /banners/{bannerId} {
       allow read: if hasAdminScope('catalog') || resource.data.active == true;
-      allow write: if hasAdminScope('catalog');
+      allow write: if false;
     }
 
     match /homeSections/{sectionId} {
       allow read: if hasAdminScope('catalog') || resource.data.active == true;
-      allow write: if hasAdminScope('catalog');
+      allow write: if false;
 
       match /items/{itemId} {
         allow read: if hasAdminScope('catalog') || parentHomeSectionIsActive(sectionId);
-        allow write: if hasAdminScope('catalog');
+        allow write: if false;
       }
     }
 
     match /inventory/{inventoryId} {
-      allow read, write: if hasAdminScope('inventory');
+      allow read: if hasAdminScope('inventory');
+      allow write: if false;
     }
 
     match /coupons/{couponId} {
-      allow read, write: if hasAdminScope('promotions');
+      allow read: if hasAdminScope('promotions');
+      allow write: if false;
 
       match /redemptions/{redemptionId} {
-        allow read, write: if hasAdminScope('promotions');
+        allow read: if hasAdminScope('promotions');
+        allow write: if false;
       }
     }
 

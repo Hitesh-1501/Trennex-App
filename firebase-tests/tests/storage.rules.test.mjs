@@ -43,6 +43,13 @@ async function seedRawGrant(grant) {
   });
 }
 
+async function seedObject(objectPath) {
+  await testEnvironment.withSecurityRulesDisabled(async (context) => {
+    await uploadBytes(ref(context.storage(), objectPath), onePixelPng,
+      { contentType: 'image/png' });
+  });
+}
+
 before(async () => {
   const rules = await readFile(path.join(repositoryRoot, 'storage.rules'), 'utf8');
   testEnvironment = await initializeTestEnvironment({
@@ -63,15 +70,27 @@ after(async () => {
 });
 
 describe('catalog assets', () => {
-  test('only admins upload catalog images and catalog reads are public', async () => {
+  test('catalog images are server-writable only and remain publicly readable', async () => {
     const objectPath = 'catalog/products/shirt-1/primary.png';
     await assertFails(uploadBytes(ref(storageFor('buyer-1'), objectPath), onePixelPng, {
       contentType: 'image/png',
     }));
-    await assertSucceeds(uploadBytes(ref(adminStorage(), objectPath), onePixelPng, {
+    await assertFails(uploadBytes(ref(adminStorage(), objectPath), onePixelPng, {
       contentType: 'image/png',
     }));
+    await seedObject(objectPath);
     await assertSucceeds(getBytes(ref(publicStorage(), objectPath)));
+  });
+
+  test('all administrator catalog-media upload paths deny direct client mutation', async () => {
+    for (const objectPath of ['catalog/categories/c.png', 'catalog/banners/b.png',
+      'catalog/products/p/image.png']) {
+      await assertFails(uploadBytes(ref(adminStorage(), objectPath), onePixelPng,
+        { contentType: 'image/png' }));
+      await seedObject(objectPath);
+      await assertFails(deleteObject(ref(adminStorage(), objectPath)));
+      await assertSucceeds(getBytes(ref(publicStorage(), objectPath)));
+    }
   });
 });
 
@@ -116,8 +135,7 @@ describe('B5 media role', () => {
 
   test('revoked grant blocks stale admin token and admin cannot read private avatar', async () => {
     const objectPath = 'catalog/banners/revocation-test.png';
-    await assertSucceeds(uploadBytes(ref(adminStorage(), objectPath), onePixelPng,
-      { contentType: 'image/png' }));
+    await seedObject(objectPath);
     await assertSucceeds(uploadBytes(ref(storageFor('buyer-1'), 'users/buyer-1/avatar.png'),
       onePixelPng, { contentType: 'image/png' }));
     await assertFails(getBytes(ref(adminStorage(), 'users/buyer-1/avatar.png')));

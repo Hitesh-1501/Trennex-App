@@ -1,12 +1,16 @@
 const { onCall, HttpsError } = require('firebase-functions/v2/https');
 const { getFirestore, FieldValue } = require('firebase-admin/firestore');
 const { initializeApp } = require('firebase-admin/app');
+const { getAuth } = require('firebase-admin/auth');
 const { validateQuestion, formatPrice, selectProducts, parseGroundedAnswer } = require('./assistant-core');
+const { getAdminSession } = require('./admin/sessions/get-admin-session');
 
 initializeApp();
 
 const db = getFirestore();
 const REGION = 'asia-south1';
+exports.getAdminSession = onCall({ region: REGION, maxInstances: 2, concurrency: 10,
+  timeoutSeconds: 15 }, (request) => getAdminSession(request, { auth: getAuth(), db }));
 const MAX_QUANTITY = 10;
 const safeId = (value) => typeof value === 'string'
   && /^[A-Za-z0-9_-]{1,128}$/.test(value);

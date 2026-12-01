@@ -82,12 +82,12 @@ describe('catalog rules', () => {
     await assertSucceeds(getDoc(doc(publicClient(), 'categories/mens-shirts')));
   });
 
-  test('only an admin can write catalog documents', async () => {
+  test('catalog documents are server-writable only', async () => {
     await assertFails(setDoc(doc(user('buyer-1'), 'products/new-shirt'), {
       status: 'ACTIVE',
       title: 'New shirt',
     }));
-    await assertSucceeds(setDoc(doc(admin(), 'products/new-shirt'), {
+    await assertFails(setDoc(doc(admin(), 'products/new-shirt'), {
       status: 'ACTIVE',
       title: 'New shirt',
     }));
@@ -279,6 +279,23 @@ describe('review moderation', () => {
 });
 
 describe('B5 scoped admin roles', () => {
+  test('scoped admin cannot bypass audited server mutations on managed paths', async () => {
+    for (const pathName of [
+      'products/p', 'products/p/variants/v', 'products/p/reviews/r',
+      'categories/c', 'brands/b', 'banners/banner',
+      'homeSections/section', 'homeSections/section/items/item',
+      'inventory/sku', 'coupons/code', 'coupons/code/redemptions/redemption',
+    ]) {
+      await assertFails(setDoc(doc(admin(), pathName), { status: 'ACTIVE' }));
+    }
+    await seed('products/draft-scoped', { status: 'DRAFT' });
+    await seed('inventory/sku-scoped', { available: 1 });
+    await seed('coupons/code-scoped', { active: true });
+    await assertSucceeds(getDoc(doc(admin(), 'products/draft-scoped')));
+    await assertSucceeds(getDoc(doc(admin(), 'inventory/sku-scoped')));
+    await assertSucceeds(getDoc(doc(admin(), 'coupons/code-scoped')));
+  });
+
   test('role claim alone, grant alone, legacy boolean and editable profile cannot grant access', async () => {
     const legacy = testEnvironment.authenticatedContext('legacy-admin', { admin: true }).firestore();
     const claimOnly = testEnvironment.authenticatedContext('claim-only', { trennexRole: 'admin' }).firestore();
@@ -299,7 +316,7 @@ describe('B5 scoped admin roles', () => {
     await seed('products/draft', { status: 'DRAFT' });
     await seed('orders/order-1', { userId: 'buyer-1' });
     await assertSucceeds(getDoc(doc(admin(), 'products/draft')));
-    await assertSucceeds(setDoc(doc(admin(), 'products/new'), { status: 'ACTIVE' }));
+    await assertFails(setDoc(doc(admin(), 'products/new'), { status: 'ACTIVE' }));
     await assertFails(setDoc(doc(admin(), 'inventory/sku'), { available: 1 }));
     await assertFails(getDoc(doc(admin(), 'orders/order-1')));
     await assertFails(getDoc(doc(admin(), 'adminAuditLogs/log-1')));
@@ -307,10 +324,12 @@ describe('B5 scoped admin roles', () => {
   });
 
   test('revocation removes access even while a stale token still has the admin claim', async () => {
-    await assertSucceeds(setDoc(doc(admin(), 'products/first'), { status: 'ACTIVE' }));
+    await seed('products/first', { status: 'DRAFT' });
+    await assertSucceeds(getDoc(doc(admin(), 'products/first')));
     await seed('inventory/sku', { available: 1 });
     await seed('adminRoleGrants/admin-user', { targetUid: 'admin-user', version: 2,
       operationState: 'SUCCEEDED', active: false, scopes: ['catalog'] });
+    await assertFails(getDoc(doc(admin(), 'products/first')));
     await assertFails(setDoc(doc(admin(), 'products/second'), { status: 'ACTIVE' }));
     await assertFails(getDoc(doc(admin(), 'inventory/sku')));
   });

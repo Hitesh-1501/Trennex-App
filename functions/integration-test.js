@@ -246,6 +246,34 @@ async function main() {
       || repeatedGrant !== 'already-complete') {
     throw new Error('Admin SDK grant did not persist claim and scoped grant');
   }
+  const signInRole = await fetch(
+    `http://${process.env.FIREBASE_AUTH_EMULATOR_HOST}/identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=demo-trennex`,
+    { method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ email: roleUser.email, password, returnSecureToken: true }) },
+  );
+  if (!signInRole.ok) throw new Error('Role user emulator sign-in failed');
+  const roleToken = (await signInRole.json()).idToken;
+  const callAdminSession = async (idToken, data = {}) => {
+    const response = await fetch(`http://${functionsHost}/demo-trennex/asia-south1/getAdminSession`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json',
+        ...(idToken ? { Authorization: `Bearer ${idToken}` } : {}) },
+      body: JSON.stringify({ data }),
+    });
+    return response.json();
+  };
+  const adminSession = await callAdminSession(roleToken);
+  if (adminSession.result?.uid !== roleUser.uid
+      || adminSession.result?.role !== 'admin'
+      || adminSession.result?.grantVersion !== 1
+      || JSON.stringify(adminSession.result?.scopes) !== '["catalog"]') {
+    throw new Error('Trusted admin session was not returned by the emulator');
+  }
+  if ((await callAdminSession(tokenBody.idToken)).error?.status !== 'PERMISSION_DENIED'
+      || (await callAdminSession(null)).error?.status !== 'UNAUTHENTICATED'
+      || (await callAdminSession(roleToken, { scopes: ['audit'] })).error?.status !== 'INVALID_ARGUMENT') {
+    throw new Error('Admin session callable accepted an unauthorized or caller-supplied role');
+  }
   await applyRoleChange({ ...roleServices,
     command: { uid: roleUser.uid, action: 'revoke', scopes: [],
       operationId: revokeOperationId } });
@@ -259,7 +287,12 @@ async function main() {
     throw new Error('Admin SDK revoke did not clear role and deactivate grant');
   }
 
-  console.log('PASS checkout, assistant quota, and Admin SDK role lifecycle cases');
+  const revokedSession = await callAdminSession(roleToken);
+  if (!['UNAUTHENTICATED', 'PERMISSION_DENIED'].includes(revokedSession.error?.status)) {
+    throw new Error('Revoked admin token retained callable access');
+  }
+
+  console.log('PASS checkout, assistant quota, Admin SDK role lifecycle, and trusted admin session cases');
 }
 
 main().catch((error) => {

@@ -10,23 +10,6 @@ service firebase.storage {
       return signedIn() && request.auth.uid == userId;
     }
 
-    function hasMediaAdminGrant() {
-      let grant = firestore.get(/databases/(default)/documents/adminRoleGrants/$(request.auth.uid)).data;
-      return grant.targetUid == request.auth.uid
-        && grant.active == true
-        && grant.operationState == 'SUCCEEDED'
-        && grant.version is int
-        && grant.version >= 1
-        && grant.scopes is list
-        && 'media' in grant.scopes;
-    }
-
-    function isMediaAdmin() {
-      return signedIn()
-        && request.auth.token.get('trennexRole', '') == 'admin'
-        && hasMediaAdminGrant();
-    }
-
     function isImageUnder(maxBytes) {
       return request.resource.size > 0
         && request.resource.size < maxBytes
@@ -39,20 +22,17 @@ service firebase.storage {
 
     match /catalog/categories/{fileName} {
       allow read: if safeImageName(fileName);
-      allow create, update: if isMediaAdmin() && safeImageName(fileName) && isImageUnder(10 * 1024 * 1024);
-      allow delete: if isMediaAdmin() && safeImageName(fileName);
+      allow write: if false;
     }
 
     match /catalog/banners/{fileName} {
       allow read: if safeImageName(fileName);
-      allow create, update: if isMediaAdmin() && safeImageName(fileName) && isImageUnder(10 * 1024 * 1024);
-      allow delete: if isMediaAdmin() && safeImageName(fileName);
+      allow write: if false;
     }
 
     match /catalog/products/{productId}/{fileName} {
       allow read: if safeImageName(fileName);
-      allow create, update: if isMediaAdmin() && safeImageName(fileName) && isImageUnder(10 * 1024 * 1024);
-      allow delete: if isMediaAdmin() && safeImageName(fileName);
+      allow write: if false;
     }
 
     match /users/{userId}/{fileName} {
