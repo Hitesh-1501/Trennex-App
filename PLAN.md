@@ -1,8 +1,8 @@
 # TrenNex plan
 
-## C2.3 local backend checkpoint, 2026-12-01
+## Current C3-ready checkpoint, 2026-12-02
 
-The owner authorized local backend Functions, rule, test and documentation changes for trusted TrenNex Admin authorization. The callable and direct-write hardening are locally implemented and emulator tested; no Android application source or live Firebase resource changed. Owner-approved staging deployment, hosted Node 22 CI, limited-scope provisioning, genuine non-admin/admin/revoked checks and temporary-account cleanup remain ahead. See `ADMIN_AUTHORIZATION_C23.md`. Existing A+B deferrals remain deferred; C2.4 and production work remain separate.
+**C1 and C2.1–C2.3 completed at their documented acceptance levels; C2.4 and Milestone C2 completed with conditional staging monitoring-mode acceptance.** C2.4.1 SDK integration, C2.4.2 staging Web provider configuration, C2.4.3 private local debug registration/callable verification and C2.4.4 manual regressions/monitoring review are complete by owner report and prior automated evidence. App Check and Auth both verified VALID for one `getAdminSession` request, while enforcement remains disabled. Genuine hosted reCAPTCHA attestation, genuine Android Play Integrity, unverified-traffic investigation, assessment costs/billing budget and enforcement readiness remain deferred. C3 is ready to start under a separate implementation request; C3–C9 and D–K remain planned. A+B deferrals remain deferred, production readiness is unclaimed and Android application source was not changed by this finalization. See `APP_CHECK_SETUP.md` and the web repository's `DEVELOPMENT_STATUS.md`.
 
 TrenNex is a production-grade **portfolio and resume project**, not currently a live commercial store. Its purpose is to demonstrate Android, Firebase backend, AI, data, security, testing, and DevOps engineering as one coherent system.
 
@@ -12,7 +12,7 @@ TrenNex is a production-grade **portfolio and resume project**, not currently a 
 - `DEVELOPMENT_STATUS.md` — what has actually been built and verified, what remains, and which Firebase project was touched.
 - `FIGMA_SCREEN_INVENTORY.md`, `FIGMA_ROUTE_MAPPING.md`, and `FIGMA_IMPLEMENTATION_PLAN.md` — Figma frame coverage, route decisions, and screen-level visual workflow.
 
-## Current focus
+## Historical combined A+B checkpoint, 2026-11-29
 
 **Combined A+B staging acceptance, 2026-11-29:** The owner merged integration [PR #16](https://github.com/Hitesh-1501/Trennex-App/pull/16) as `ec8c39b`; all four post-merge CI jobs and five staging deployment jobs passed. Deployment [run 46253813793](https://github.com/Hitesh-1501/Trennex-App/actions/runs/46253813793) targeted `trennex-staging-ebbeb` and updated both Functions, Firestore rules/indexes and Storage rules. The owner confirmed staging IAM, including the Storage service agent's Firebase Rules Firestore Service Agent role. Read-only catalog and temporary-identity security checks passed. The owner then reported Batch 1 **7/7**, Batch 2 **11/11**, Batch 3 **17/18** (banner navigation pending), a general offline pass, and all six final critical tests passed: COD total; order history/details/cart clearance; rejected checkout retaining cart; assistant response/recommendation navigation; Analytics DebugView events; and App Check verified requests with enforcement off. The offline report does not verify every advanced synchronization or fault-injection case. **Milestones A and B are conditionally accepted for progression to C under the owner-approved reduced critical-testing approach, subject to explicit owner approval of the named deferrals in `COMBINED_AB_VERIFICATION_CHECKLIST.md`.** Do not start C on this documentation update alone. No App Check enforcement or production change is authorized.
 
