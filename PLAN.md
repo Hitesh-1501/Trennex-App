@@ -1,6 +1,8 @@
 # TrenNex plan
 
-## Current C3-ready checkpoint, 2026-12-02
+## Current C3.1 backend checkpoint, 2026-12-02
+
+**C3.1 local implementation:** `getAdminDashboard` is a read-only, permission-filtered Firebase v2 callable in `asia-south1`. It uses the existing C2.3 trusted session check before and after bounded Firestore aggregate/list queries. The response distinguishes placed COD order value from unavailable collected revenue, returns only scoped sections, and makes no customer profile or payment data available. Three order query indexes, focused unit tests, emulator integration and the contract in `ADMIN_DASHBOARD_C31.md` are included. This is **not deployed**; C3.2 Web Admin integration, live staging verification and later C3 features remain pending. C3 and Milestone C are not complete. Preserve the earlier C2 conditional acceptance and A+B deferrals.
 
 **C1 and C2.1–C2.3 completed at their documented acceptance levels; C2.4 and Milestone C2 completed with conditional staging monitoring-mode acceptance.** C2.4.1 SDK integration, C2.4.2 staging Web provider configuration, C2.4.3 private local debug registration/callable verification and C2.4.4 manual regressions/monitoring review are complete by owner report and prior automated evidence. App Check and Auth both verified VALID for one `getAdminSession` request, while enforcement remains disabled. Genuine hosted reCAPTCHA attestation, genuine Android Play Integrity, unverified-traffic investigation, assessment costs/billing budget and enforcement readiness remain deferred. C3 is ready to start under a separate implementation request; C3–C9 and D–K remain planned. A+B deferrals remain deferred, production readiness is unclaimed and Android application source was not changed by this finalization. See `APP_CHECK_SETUP.md` and the web repository's `DEVELOPMENT_STATUS.md`.
 

@@ -4,6 +4,7 @@ const { initializeApp } = require('firebase-admin/app');
 const { getAuth } = require('firebase-admin/auth');
 const { validateQuestion, formatPrice, selectProducts, parseGroundedAnswer } = require('./assistant-core');
 const { getAdminSession } = require('./admin/sessions/get-admin-session');
+const { getAdminDashboard } = require('./admin/dashboard/get-admin-dashboard');
 
 initializeApp();
 
@@ -11,6 +12,8 @@ const db = getFirestore();
 const REGION = 'asia-south1';
 exports.getAdminSession = onCall({ region: REGION, maxInstances: 2, concurrency: 10,
   timeoutSeconds: 15 }, (request) => getAdminSession(request, { auth: getAuth(), db }));
+exports.getAdminDashboard = onCall({ region: REGION, maxInstances: 2, concurrency: 10,
+  timeoutSeconds: 60 }, (request) => getAdminDashboard(request, { auth: getAuth(), db }));
 const MAX_QUANTITY = 10;
 const safeId = (value) => typeof value === 'string'
   && /^[A-Za-z0-9_-]{1,128}$/.test(value);

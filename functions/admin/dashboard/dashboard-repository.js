@@ -1,0 +1,84 @@
+const { AggregateField, Timestamp } = require('firebase-admin/firestore');
+const { MAX_LIST_ITEMS } = require('./dashboard-validation');
+const { nonnegativeCount } = require('./dashboard-metrics');
+
+async function count(query) {
+  return nonnegativeCount((await query.count().get()).data().count);
+}
+
+function applicableOrders(db) {
+  return db.collection('orders').where('schemaVersion', '==', 1)
+    .where('status', '==', 'CONFIRMED').where('currency', '==', 'INR');
+}
+
+async function loadCatalog(db) {
+  const [activeProducts, categories, brands, variants] = await Promise.all([
+    count(db.collection('products').where('status', '==', 'ACTIVE')),
+    count(db.collection('categories').where('active', '==', true)),
+    count(db.collection('brands').where('active', '==', true)),
+    count(db.collectionGroup('variants')),
+  ]);
+  return { activeProducts, categories, brands, variants };
+}
+
+async function loadInventory(db, threshold) {
+  const inventory = db.collection('inventory');
+  const [total, inStock, lowStock, outOfStock, alertsSnapshot] = await Promise.all([
+    count(inventory),
+    count(inventory.where('available', '>', threshold)),
+    count(inventory.where('available', '>=', 1).where('available', '<=', threshold)),
+    count(inventory.where('available', '==', 0)),
+    inventory.where('available', '>=', 0).where('available', '<=', threshold)
+      .orderBy('available', 'asc').limit(MAX_LIST_ITEMS).get(),
+  ]);
+  const alerts = alertsSnapshot.docs.flatMap((doc) => {
+    const record = doc.data();
+    if (!/^[A-Za-z0-9_-]{1,128}$/.test(doc.id)
+        || typeof record.productId !== 'string' || !/^[A-Za-z0-9_-]{1,128}$/.test(record.productId)
+        || !Number.isSafeInteger(record.available) || record.available < 0
+        || record.available > threshold) return [];
+    return [{ variantId: doc.id, productId: record.productId,
+      available: record.available }];
+  });
+  return { total, inStock, lowStock, outOfStock, alerts };
+}
+
+async function loadOrders(db, window) {
+  const orders = applicableOrders(db);
+  const [total, valueCount, valueAggregate, recentSnapshot, ...daily] = await Promise.all([
+    count(orders),
+    count(orders.where('totalMinor', '>=', 0)),
+    orders.aggregate({ totalMinor: AggregateField.sum('totalMinor') }).get(),
+    orders.orderBy('placedAt', 'desc').limit(MAX_LIST_ITEMS).get(),
+    ...window.dates.map((date) => {
+      const start = new Date(`${date}T00:00:00.000Z`);
+      const end = new Date(start);
+      end.setUTCDate(end.getUTCDate() + 1);
+      return count(orders.where('placedAt', '>=', Timestamp.fromDate(start))
+        .where('placedAt', '<', Timestamp.fromDate(end)));
+    }),
+  ]);
+  const recent = recentSnapshot.docs.flatMap((doc) => {
+    const order = doc.data();
+    const placedAt = order.placedAt?.toDate?.();
+    if (!/^[A-Za-z0-9_-]{1,128}$/.test(doc.id)
+        || !(placedAt instanceof Date) || !Number.isFinite(placedAt.getTime())) return [];
+    return [{ orderId: doc.id, status: 'CONFIRMED',
+      placedAt: placedAt.toISOString(),
+      totalMinor: Number.isSafeInteger(order.totalMinor) && order.totalMinor >= 0
+        ? order.totalMinor : null }];
+  });
+  return { total, valueCount, valueMinor: valueAggregate.data().totalMinor,
+    daily, recent };
+}
+
+async function loadPromotions(db) {
+  const banners = db.collection('banners');
+  const [activeBanners, inactiveBanners] = await Promise.all([
+    count(banners.where('active', '==', true)),
+    count(banners.where('active', '==', false)),
+  ]);
+  return { activeBanners, inactiveBanners };
+}
+
+module.exports = { loadCatalog, loadInventory, loadOrders, loadPromotions };

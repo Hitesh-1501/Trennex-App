@@ -274,6 +274,37 @@ async function main() {
       || (await callAdminSession(roleToken, { scopes: ['audit'] })).error?.status !== 'INVALID_ARGUMENT') {
     throw new Error('Admin session callable accepted an unauthorized or caller-supplied role');
   }
+  const callAdminDashboard = async (idToken, data = {}) => {
+    const response = await fetch(`http://${functionsHost}/demo-trennex/asia-south1/getAdminDashboard`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json',
+        ...(idToken ? { Authorization: `Bearer ${idToken}` } : {}) },
+      body: JSON.stringify({ data }),
+    });
+    return response.json();
+  };
+  const dashboard = await callAdminDashboard(roleToken);
+  if (dashboard.result?.schemaVersion !== 1
+      || dashboard.result?.sections?.catalog?.activeProducts < 1
+      || Object.keys(dashboard.result?.sections || {}).join(',') !== 'catalog'
+      || (await callAdminDashboard(tokenBody.idToken)).error?.status !== 'PERMISSION_DENIED'
+      || (await callAdminDashboard(roleToken, { days: 365 })).error?.status !== 'INVALID_ARGUMENT') {
+    throw new Error('Dashboard callable did not enforce its bounded catalog-only contract');
+  }
+  await applyRoleChange({ ...roleServices,
+    command: { uid: roleUser.uid, action: 'grant',
+      scopes: ['catalog', 'inventory', 'orders', 'promotions'],
+      operationId: `scope-${roleUser.uid}`, expectedVersion: 1 } });
+  const fullDashboard = await callAdminDashboard(roleToken);
+  const fullSections = fullDashboard.result?.sections || {};
+  if (Object.keys(fullSections).sort().join(',') !== 'catalog,inventory,orders,promotions'
+      || fullSections.inventory?.totalTrackedVariants < 1
+      || fullSections.orders?.totalApplicableOrders < 1
+      || fullSections.orders?.applicableOrderValue?.available !== true
+      || fullSections.orders?.collectedPaymentValue?.available !== false
+      || fullSections.promotions?.activeBanners !== 0) {
+    throw new Error('Dashboard callable did not return scoped aggregate sections');
+  }
   await applyRoleChange({ ...roleServices,
     command: { uid: roleUser.uid, action: 'revoke', scopes: [],
       operationId: revokeOperationId } });
@@ -282,17 +313,19 @@ async function main() {
   const revokeAudit = await db.doc(`adminAuditLogs/${revokeOperationId}`).get();
   if (revokedUser.customClaims?.trennexRole || revokedDoc.data()?.active !== false
       || revokedDoc.data()?.operationState !== 'SUCCEEDED'
-      || revokedDoc.data()?.version !== 2
+      || revokedDoc.data()?.version !== 3
       || revokeAudit.data()?.state !== 'SUCCEEDED') {
     throw new Error('Admin SDK revoke did not clear role and deactivate grant');
   }
 
   const revokedSession = await callAdminSession(roleToken);
-  if (!['UNAUTHENTICATED', 'PERMISSION_DENIED'].includes(revokedSession.error?.status)) {
+  const revokedDashboard = await callAdminDashboard(roleToken);
+  if (!['UNAUTHENTICATED', 'PERMISSION_DENIED'].includes(revokedSession.error?.status)
+      || !['UNAUTHENTICATED', 'PERMISSION_DENIED'].includes(revokedDashboard.error?.status)) {
     throw new Error('Revoked admin token retained callable access');
   }
 
-  console.log('PASS checkout, assistant quota, Admin SDK role lifecycle, and trusted admin session cases');
+  console.log('PASS checkout, assistant quota, Admin SDK role lifecycle, trusted admin session and scoped dashboard cases');
 }
 
 main().catch((error) => {
