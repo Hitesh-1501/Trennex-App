@@ -1,6 +1,12 @@
 # TrenNex development status
 
-## C3.1 trusted dashboard backend, local checkpoint, 2026-12-02
+## Current C3.4.1 pre-merge checkpoint, 2026-12-02
+
+Major milestone **C**, development phase **C3**, sub-phase **C3.4**, execution step **C3.4.1**. C3.1 is locally implemented in the backend; C3.2 is locally implemented and refined, and C3.3 is locally implemented in the separate Web Admin repository. The C3.4.1 pre-deployment repository review conditionally passed. In the backend, Functions syntax/check and **39/39** unit tests, **37/37** Firestore/Storage emulator rules tests, the existing `demo-trennex` callable integration flow, catalog manifest validation and Git diff checks passed. Separately, the Web Admin repository passed **108/108 tests across 14 files**, typecheck, lint, format, build and Git diff checks; its dependency audit found zero vulnerabilities. These are local checks. Backend emulator Functions used host Node 24 although deployment declares Node 22; hosted Node 22 CI has not yet run for the C3.1 PR.
+
+The C3.1 `getAdminDashboard` callable and three order indexes remain **undeployed**. Live staging, index readiness, response/cost/security checks and combined browser verification remain pending. No C3.4.2 deployment, production access, App Check enforcement, grant or IAM change is claimed. C3 and Milestone C are not complete. The 17 owner requirements, A+B deferrals and C2 conditional acceptance limitations remain as recorded below. The dated C3.1 checkpoint is historical and does not override this current status.
+
+## Historical C3.1 trusted dashboard backend, local checkpoint, 2026-12-02
 
 Implemented a read-only `getAdminDashboard` v2 callable in `asia-south1` with `functions/admin/dashboard/{get-admin-dashboard,dashboard-validation,dashboard-service,dashboard-repository,dashboard-metrics}.js`. `functions/index.js` exports it alongside existing callables. The C2.3 `requireAdminSession` check runs before queries and after asynchronous retrieval; a changed/revoked grant cannot receive a stale response. Only current `catalog`, `inventory`, `orders` and `promotions` scopes load their respective sections. The API accepts only bounded `days` (7 or 30) and `lowStockThreshold` (1–20, default 5). It returns no customer profile, address, phone or payment credential. App Check remains monitoring-only. No Android or Web Admin source was changed.
 

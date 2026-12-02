@@ -1,6 +1,10 @@
 # TrenNex plan
 
-## Current C3.1 backend checkpoint, 2026-12-02
+## Current Milestone C position, 2026-12-02
+
+Development phase **C3** is in sub-phase **C3.4**, execution step **C3.4.1**. C3.1 is locally implemented in this backend repository; C3.2 is locally implemented and refined, and C3.3 is locally implemented in the separate Web Admin repository. The C3.4.1 repository review conditionally passed. Backend Functions tests passed **39/39**, Firestore/Storage emulator rules tests passed **37/37**, and separate Web Admin tests passed **108/108 across 14 files**. These are local results, not hosted CI or live acceptance. The C3.1 callable and three indexes remain undeployed; live staging and browser verification are pending. C3 and Milestone C remain open. C4 is the next development phase and D the next major milestone. All 17 owner requirements, A+B deferrals and C2 conditional acceptance limitations retain their documented status.
+
+## Historical C3.1 backend checkpoint, 2026-12-02
 
 **C3.1 local implementation:** `getAdminDashboard` is a read-only, permission-filtered Firebase v2 callable in `asia-south1`. It uses the existing C2.3 trusted session check before and after bounded Firestore aggregate/list queries. The response distinguishes placed COD order value from unavailable collected revenue, returns only scoped sections, and makes no customer profile or payment data available. Three order query indexes, focused unit tests, emulator integration and the contract in `ADMIN_DASHBOARD_C31.md` are included. This is **not deployed**; C3.2 Web Admin integration, live staging verification and later C3 features remain pending. C3 and Milestone C are not complete. Preserve the earlier C2 conditional acceptance and A+B deferrals.
 
