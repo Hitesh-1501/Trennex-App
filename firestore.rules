@@ -356,6 +356,10 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
+    match /catalogCounters/{counterId} {
+      allow read, write: if false;
+    }
+
     match /{document=**} {
       allow read, write: if false;
     }

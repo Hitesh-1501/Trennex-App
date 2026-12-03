@@ -132,6 +132,18 @@ async function main() {
     throw new Error('Rejected checkout changed the cart');
   }
 
+  await db.doc('inventory/test-variant').update({ onHand: 0, available: 0 });
+  await db.doc(`users/${user.uid}/orderRequests/zero-stock-request`).set({
+    schemaVersion: 1, status: 'PENDING', items: [{ legacyId: 999, quantity: 1 }],
+    itemCount: 1, shippingAddress: { address: 'Test Street' },
+    recipient: { name: 'Test User' }, payment: { method: 'COD' }, createdAt: Timestamp.now(),
+  });
+  const zeroStock = await callCreateOrder('zero-stock-request');
+  if (zeroStock.error?.status !== 'FAILED_PRECONDITION') {
+    throw new Error(`Zero-stock variant was purchasable: ${JSON.stringify(zeroStock)}`);
+  }
+  await db.doc('inventory/test-variant').update({ onHand: 3, available: 3 });
+
   const unauthenticated = await callCreateOrder('test-request', null);
   if (unauthenticated.error?.status !== 'UNAUTHENTICATED') {
     throw new Error(`Unauthenticated request was not rejected: ${JSON.stringify(unauthenticated)}`);

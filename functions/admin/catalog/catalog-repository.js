@@ -56,6 +56,54 @@ async function grantInTransaction(tx, db, session) {
   }
 }
 
+async function openMutation(tx, db, session, kind, action, input, targetId) {
+  await ready(tx, db);
+  await grantInTransaction(tx, db, session);
+  const requestHash = hashRequest(action, kind, input);
+  const audit = await tx.get(db.doc(`adminAuditLogs/${input.operationId}`));
+  if (!audit.exists) return { requestHash };
+  const previous = audit.data();
+  if (previous.kind !== 'CATALOG_MUTATION' || previous.actorUid !== session.uid
+      || previous.action !== action || previous.targetType !== kind
+      || (targetId && previous.targetId !== targetId)
+      || previous.requestHash !== requestHash || !previous.result) {
+    throw new CatalogError('already-exists');
+  }
+  const replay = await tx.get(db.doc(`catalogOperationResults/${input.operationId}`));
+  if (!replay.exists || replay.data().requestHash !== requestHash
+      || replay.data().actorUid !== session.uid || !replay.data().response) {
+    throw new CatalogError('failed-precondition');
+  }
+  return { requestHash, replay: replay.data().response };
+}
+
+function recordMutation(tx, db, session, kind, action, input, requestHash,
+  id, before, after, response) {
+  const summary = (data) => data ? { name: data.name,
+    ...(typeof data.active === 'boolean' ? { active: data.active } : {}),
+    ...(data.status ? { status: data.status } : {}),
+    ...(data.sku ? { sku: data.sku } : {}),
+    ...(Number.isSafeInteger(data.legacyId) ? { legacyId: data.legacyId } : {}),
+    ...(Number.isSafeInteger(data.priceMinor) ? { priceMinor: data.priceMinor } : {}),
+    ...(Number.isSafeInteger(data.mrpMinor) ? { mrpMinor: data.mrpMinor } : {}),
+    ...(data.categoryId ? { categoryId: data.categoryId } : {}),
+    ...(data.brandId ? { brandId: data.brandId } : {}),
+    ...(Number.isSafeInteger(data.sortOrder) ? { sortOrder: data.sortOrder } : {}),
+    revision: data.revision } : null;
+  const now = FieldValue.serverTimestamp();
+  tx.create(db.doc(`adminAuditLogs/${input.operationId}`), {
+    schemaVersion: 1, kind: 'CATALOG_MUTATION', operationId: input.operationId,
+    actorUid: session.uid, action, targetType: kind, targetId: id,
+    grantVersion: session.grantVersion, requestHash, createdAt: now,
+    before: summary(before), after: summary(after), result: { id, revision: after.revision,
+      ...(kind === 'variant' ? { productId: input.productId,
+        productRevision: response.productRevision } : {}) },
+  });
+  tx.create(db.doc(`catalogOperationResults/${input.operationId}`), {
+    schemaVersion: 1, actorUid: session.uid, requestHash, response, createdAt: now,
+  });
+}
+
 async function hasMatch(tx, query) {
   const snap = await tx.get(query.limit(1));
   return !snap.empty;
@@ -80,26 +128,9 @@ async function mutate(db, session, kind, action, input) {
   const collection = kind === 'category' ? 'categories' : 'brands';
   const id = input.id || slugFromName(input.patch.name);
   const targetPath = `${collection}/${id}`;
-  const requestHash = hashRequest(action, kind, input);
   return db.runTransaction(async (tx) => {
-    await ready(tx, db);
-    await grantInTransaction(tx, db, session);
-    const auditRef = db.doc(`adminAuditLogs/${input.operationId}`);
-    const priorAudit = await tx.get(auditRef);
-    if (priorAudit.exists) {
-      const audit = priorAudit.data();
-      if (audit.kind !== 'CATALOG_MUTATION' || audit.actorUid !== session.uid
-          || audit.action !== action || audit.targetType !== kind || audit.targetId !== id
-          || audit.requestHash !== requestHash || !audit.result) {
-        throw new CatalogError('already-exists');
-      }
-      const replay = await tx.get(db.doc(`catalogOperationResults/${input.operationId}`));
-      if (!replay.exists || replay.data().requestHash !== requestHash
-          || replay.data().actorUid !== session.uid || !replay.data().response) {
-        throw new CatalogError('failed-precondition');
-      }
-      return replay.data().response;
-    }
+    const opened = await openMutation(tx, db, session, kind, action, input, id);
+    if (opened.replay) return opened.replay;
 
     const ref = db.doc(targetPath);
     const snapshot = await tx.get(ref);
@@ -177,16 +208,10 @@ async function mutate(db, session, kind, action, input) {
       after = { ...before, active: input.active, revision: before.revision + 1, updatedAt: now };
     }
     const result = { [kind]: entityDetail(kind, id, after) };
-    const small = (data) => data ? { name: data.name, active: data.active,
-      sortOrder: data.sortOrder, revision: data.revision } : null;
     for (const planned of reservations) tx.create(planned.ref, planned.data);
     tx.set(ref, after);
-    tx.create(auditRef, { schemaVersion: 1, kind: 'CATALOG_MUTATION', operationId: input.operationId,
-      actorUid: session.uid, action, targetType: kind, targetId: id,
-      grantVersion: session.grantVersion, requestHash, createdAt: now,
-      before: small(before), after: small(after), result: { id, revision: after.revision } });
-    tx.create(db.doc(`catalogOperationResults/${input.operationId}`), {
-      schemaVersion: 1, actorUid: session.uid, requestHash, response: result, createdAt: now });
+    recordMutation(tx, db, session, kind, action, input, opened.requestHash,
+      id, before, after, result);
     return result;
   });
 }
@@ -227,4 +252,5 @@ async function list(db, kind, options, session) {
 }
 
 module.exports = { MIGRATION, canonical, hashRequest, entityDetail,
-  mutate, list, grantInTransaction, checkDependencies };
+  mutate, list, ready, validRevision, grantInTransaction, checkDependencies,
+  openMutation, recordMutation };

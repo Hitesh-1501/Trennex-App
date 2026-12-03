@@ -62,4 +62,4 @@ const saveAdminBrand = (request, services) => invoke(request, services, 'brand',
 const setAdminBrandActive = (request, services) => invoke(request, services, 'brand', 'SET_ACTIVE');
 
 module.exports = { listAdminCategories, saveAdminCategory, setAdminCategoryActive,
-  listAdminBrands, saveAdminBrand, setAdminBrandActive };
+  listAdminBrands, saveAdminBrand, setAdminBrandActive, trusted, sanitize };

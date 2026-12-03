@@ -6,6 +6,7 @@ const { validateQuestion, formatPrice, selectProducts, parseGroundedAnswer } = r
 const { getAdminSession } = require('./admin/sessions/get-admin-session');
 const { getAdminDashboard } = require('./admin/dashboard/get-admin-dashboard');
 const catalog = require('./admin/catalog/catalog-callables');
+const productCatalog = require('./admin/catalog/product-callables');
 
 initializeApp();
 
@@ -21,6 +22,10 @@ for (const name of [
 ]) {
   exports[name] = onCall({ region: REGION, maxInstances: 2, concurrency: 10,
     timeoutSeconds: 30 }, (request) => catalog[name](request, { auth: getAuth(), db }));
+}
+for (const name of Object.keys(productCatalog)) {
+  exports[name] = onCall({ region: REGION, maxInstances: 2, concurrency: 10,
+    timeoutSeconds: 30 }, (request) => productCatalog[name](request, { auth: getAuth(), db }));
 }
 const MAX_QUANTITY = 10;
 const safeId = (value) => typeof value === 'string'

@@ -4,6 +4,7 @@ const { FieldPath, FieldValue } = require('firebase-admin/firestore');
 const { CatalogError, identifier, normalizedName, slug } = require('./catalog-validation');
 const { categoryKeys, brandKeys, keyPath, reserve } = require('./catalog-keys');
 const { MIGRATION } = require('./catalog-repository');
+const { COUNTER } = require('./product-repository');
 
 const PAGE_SIZE = 50;
 
@@ -41,7 +42,9 @@ function keysFor(kind, data, id) {
   }
   if (kind === 'product') {
     if (!Number.isSafeInteger(data.legacyId) || data.legacyId < 1
-        || !['ACTIVE', 'DRAFT', 'ARCHIVED'].includes(data.status)) {
+        || data.legacyId > 2147483647
+        || !['ACTIVE', 'DRAFT', 'ARCHIVED'].includes(data.status)
+        || data.normalizedName !== normalizedName(data.name)) {
       throw new CatalogError('invalid-argument');
     }
     return [['legacyId', String(data.legacyId)], ['productSlug', slug(data.slug)]];
@@ -55,17 +58,27 @@ function keysFor(kind, data, id) {
 
 async function inventory(db) {
   const report = { counts: { categories: 0, brands: 0, products: 0, variants: 0 },
-    missingRevisions: [], issues: [], reservationConflicts: [], plannedReservations: 0 };
+    missingRevisions: [], issues: [], reservationConflicts: [], plannedReservations: 0,
+    maxLegacyId: 0 };
   const records = [];
   const seen = new Map();
+  const categories = new Map();
+  const brands = new Map();
+  const products = [];
+  const variants = [];
   const processDoc = async (kind, doc) => {
     report.counts[kind === 'category' ? 'categories' : `${kind}s`]++;
     const data = doc.data();
+    if (kind === 'category') categories.set(doc.id, data);
+    if (kind === 'brand') brands.set(doc.id, data);
+    if (kind === 'product') products.push({ path: doc.ref.path, data });
+    if (kind === 'variant') variants.push({ path: doc.ref.path, id: doc.id, data });
     try {
       identifier(doc.id);
       if (data.revision === undefined) report.missingRevisions.push(doc.ref.path);
       else if (!Number.isSafeInteger(data.revision) || data.revision < 1) throw new CatalogError('invalid-argument');
       const keys = keysFor(kind, data, doc.id);
+      if (kind === 'product') report.maxLegacyId = Math.max(report.maxLegacyId, data.legacyId);
       for (const [keyKind, value] of keys) {
         const path = keyPath(keyKind, value);
         const other = seen.get(path);
@@ -84,6 +97,53 @@ async function inventory(db) {
     await processDoc('product', product);
     await scan(product.ref.collection('variants'), (doc) => processDoc('variant', doc));
   });
+  for (const product of products) {
+    const data = product.data;
+    if (data.categoryId && !categories.has(data.categoryId)) {
+      report.issues.push(`Missing category reference: ${product.path}`);
+    }
+    if (data.brandId && !brands.has(data.brandId)) {
+      report.issues.push(`Missing brand reference: ${product.path}`);
+    }
+    if (data.status === 'ACTIVE' && (!categories.get(data.categoryId)?.active
+        || !brands.get(data.brandId)?.active)) {
+      report.issues.push(`Inactive publishing reference: ${product.path}`);
+    }
+    if (data.status === 'ACTIVE' && !variants.some((variant) =>
+      variant.path.startsWith(`${product.path}/variants/`) && variant.data.active)) {
+      report.issues.push(`Active product without active variant: ${product.path}`);
+    }
+  }
+  for (const [id, category] of categories) {
+    if (category.parentId && !categories.has(category.parentId)) {
+      report.issues.push(`Missing parent category: categories/${id}`);
+    }
+  }
+  for (let i = 0; i < variants.length; i += PAGE_SIZE) {
+    const slice = variants.slice(i, i + PAGE_SIZE);
+    const snapshots = await db.getAll(...slice.map((item) => db.doc(`inventory/${item.id}`)));
+    for (let j = 0; j < slice.length; j++) {
+      const item = slice[j];
+      const parentId = item.path.split('/')[1];
+      const stock = snapshots[j].data();
+      if (item.data.productId !== parentId || !stock
+          || stock.productId !== parentId || stock.variantId !== item.id
+          || !Number.isSafeInteger(stock.available) || stock.available < 0
+          || !Number.isSafeInteger(stock.onHand) || stock.onHand < 0
+          || !Number.isSafeInteger(stock.reserved) || stock.reserved < 0
+          || stock.onHand - stock.reserved !== stock.available) {
+        report.issues.push(`Invalid variant inventory or parent: ${item.path}`);
+      }
+    }
+  }
+  const counter = await db.doc(COUNTER).get();
+  if (report.maxLegacyId >= 2147483647) {
+    report.issues.push('No Android-compatible legacy ID remains available.');
+  }
+  if (counter.exists && (!Number.isSafeInteger(counter.data().next)
+      || counter.data().next <= report.maxLegacyId || counter.data().next > 2147483647)) {
+    report.issues.push(`Invalid legacy ID counter: ${COUNTER}`);
+  }
   for (let i = 0; i < records.length; i += PAGE_SIZE) {
     const slice = records.slice(i, i + PAGE_SIZE);
     const refs = slice.flatMap((record) => record.keys.map(([kind, value]) => db.doc(keyPath(kind, value))));
@@ -128,6 +188,14 @@ async function backfill(db, records, report) {
       if (current.data().revision === undefined) tx.update(ref, { revision: 1 });
     });
   }
+  await db.runTransaction(async (tx) => {
+    const counterRef = db.doc(COUNTER);
+    const counter = await tx.get(counterRef);
+    if (counter.exists && (!Number.isSafeInteger(counter.data().next)
+        || counter.data().next <= report.maxLegacyId)) throw new CatalogError('failed-precondition');
+    if (!counter.exists) tx.create(counterRef, { schemaVersion: 1,
+      next: report.maxLegacyId + 1, updatedAt: FieldValue.serverTimestamp() });
+  });
   await marker.set({ schemaVersion: 1, state: 'READY', updatedAt: FieldValue.serverTimestamp() });
 }
 

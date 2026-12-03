@@ -31,10 +31,13 @@ async function main() {
   await db.doc('brands/seed-brand').set({ schemaVersion: 1, slug: 'seed-brand',
     name: 'Seed Brand', active: true, sortOrder: 1 });
   await db.doc('products/seed-product').set({ schemaVersion: 1, slug: 'seed-product',
-    legacyId: 101, name: 'Seed Product', status: 'ACTIVE', categoryId: 'seed-root',
+    legacyId: 101, name: 'Seed Product', normalizedName: 'seed product',
+    status: 'ACTIVE', categoryId: 'seed-root',
     brandId: 'seed-brand' });
   await db.doc('products/seed-product/variants/seed-variant').set({ sku: 'SEED-SKU',
-    active: true, name: 'Variant', priceMinor: 100, mrpMinor: 120 });
+    productId: 'seed-product', active: true, name: 'Variant', priceMinor: 100, mrpMinor: 120 });
+  await db.doc('inventory/seed-variant').set({ productId: 'seed-product',
+    variantId: 'seed-variant', onHand: 1, reserved: 0, available: 1 });
 
   await db.doc('brands/duplicate-brand').set({ slug: 'seed-brand', name: 'Seed Brand',
     active: false, sortOrder: 8 });

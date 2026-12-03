@@ -1,6 +1,10 @@
 # TrenNex plan
 
-## Current Milestone C position, 2026-12-03 — C4.2.1 local implementation
+## Current Milestone C position, 2026-12-03 — C4.2.2 local backend
+
+Major milestone C remains open. Development phase C4, sub-phase C4.2, execution step C4.2.2 now locally implements trusted product/variant listing, detail, draft, edit, publish, archive and activation operations on the accepted C4.2.1 foundation. `ADMIN_CATALOG_C422.md` records the actual contracts, guarded migration counter, bounded aggregates, atomic audit and limitations. Nothing from C4.2 has been deployed or live-verified. C4.3 category/brand Web Admin UI is the next separately authorized execution step; C4.6 remains the single combined staging deployment and acceptance cycle. D is the next major milestone. Preserve all 17 owner requests, A+B deferrals, C2 limitations and C3 conditional acceptance.
+
+## Historical C4.2.1 local implementation, 2026-12-03
 
 The owner approved C4.1 and consolidated C4.2 into **C4.2.1 category/brand foundation** and **C4.2.2 product/variant operations and combined backend verification**. Major milestone C remains open; current development phase C4, sub-phase C4.2, execution step C4.2.1 is locally implemented in the backend. Six scoped category/brand callables, migration/reservation/audit gates, rules and targeted Android compatibility are documented in `ADMIN_CATALOG_C421.md`. Nothing from C4.2.1 is deployed or live-verified. C4.2.2 is next; C4.6 remains one combined staging deployment/acceptance sub-phase; D is the next major milestone. C5 still owns stock adjustment and media uploads. All 17 requests, A+B deferrals, C2 limitations and C3 conditional acceptance remain as documented.
 

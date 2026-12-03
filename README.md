@@ -1,6 +1,6 @@
 # TrenNex Android App
 
-**Project position (2026-12-03):** Major milestone **C** remains open. Development phase **C4 — Catalog Management**, sub-phase **C4.2**, execution step **C4.2.1** has locally implemented category/brand callables, catalog migration gates and compatibility fixes. These are not deployed or live-verified. **C4.2.2** product/variant operations and combined backend verification are next; **D** is the next major milestone. See `ADMIN_CATALOG_C421.md` for current contracts and `ADMIN_CATALOG_C41.md` for the historical approved proposal. C3 retains conditional staging dashboard acceptance; prior A+B/C2 limits remain and production is untouched.
+**Project position (2026-12-03):** Major milestone **C** remains open. Development phase **C4 — Catalog Management**, sub-phase **C4.2**, execution step **C4.2.2** has locally implemented trusted product/variant operations on the accepted C4.2.1 category/brand foundation. This backend is not deployed or live-verified. **C4.3** category/brand Web Admin UI is next under separate authorization; **D** is the next major milestone. See `ADMIN_CATALOG_C422.md` for current contracts, `ADMIN_CATALOG_C421.md` for the prior implementation and `ADMIN_CATALOG_C41.md` for the historical approved proposal. C3 retains conditional staging dashboard acceptance; prior A+B/C2 limits remain and production is untouched.
 
 TrenNex is a native Android shopping application built with Kotlin. It includes phone authentication, product browsing, search, cart and wishlist persistence, account management, and map-based delivery addresses stored in Firebase Firestore.
 
@@ -146,24 +146,13 @@ If the delivery point itself changes, move the pin or choose a new search result
 
 ## Firestore development notes
 
-The application expects authenticated users to access only their own profile and address documents. Configure production Firestore Security Rules accordingly. A minimal starting point is:
-
-```javascript
-rules_version = '2';
-service cloud.firestore {
-  match /databases/{database}/documents {
-    match /users/{userId} {
-      allow read, write: if request.auth != null && request.auth.uid == userId;
-
-      match /savedAddresses/{addressId} {
-        allow read, write: if request.auth != null && request.auth.uid == userId;
-      }
-    }
-  }
-}
-```
-
-Review and harden these rules for your production data model before release.
+The maintained security policy is `firestore.rules`, with query indexes in
+`firestore.indexes.json` and emulator coverage in `firebase-tests/tests/`.
+Customer profile/address data remains account-scoped. Catalog records are
+server-written; administrators use verified, scoped callables, and direct client
+writes to catalog, reservations, migration state, operation results and audit
+records are denied. Do not replace these rules with a simplified sample or
+deploy them without the reviewed staging procedure and owner approval.
 
 ## Project structure
 

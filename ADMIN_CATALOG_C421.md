@@ -1,5 +1,7 @@
 # C4.2.1 trusted category and brand backend
 
+> **Historical accepted C4.2.1 checkpoint.** C4.2.2 product and variant operations are now locally implemented; see `ADMIN_CATALOG_C422.md` and the current `DEVELOPMENT_STATUS.md`. Statements below about C4.2.2 being next describe this checkpoint.
+
 **Local implementation record, 2026-12-03.** Major milestone C remains open. Development phase C4, sub-phase C4.2, execution step C4.2.1 implements the catalog foundation and six category/brand callables. C4.2.2 product/variant operations and combined backend verification are next. C4.6 remains the one reviewed staging deployment and live acceptance sub-phase. No C4 code, rules or indexes have been deployed or live-verified.
 
 The owner approved the C4.1 architecture with `ARCHIVED` as a future nonpublic product state, server-allocated positive `legacyId`, reuse of existing approved media, zero-stock variant initialization, deferred active subcategories, and bounded filters/name-prefix search. Product/variant operations, their prefix search and stock initialization are **not implemented** in this step. Temporary scoped administrator cleanup remains unconfirmed. The historical C4.1 proposal is in `ADMIN_CATALOG_C41.md`.
