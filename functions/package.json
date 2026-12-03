@@ -6,8 +6,8 @@
   },
   "main": "index.js",
   "scripts": {
-    "check": "node --check index.js && node --check admin-roles.js && node --check admin-authorization.js && node --check admin/sessions/get-admin-session.js && node --check manage-staging-admin.js",
-    "test": "node --test assistant-core.test.js admin-roles.test.js admin-authorization.test.js admin/sessions/get-admin-session.test.js",
+    "check": "node --check index.js && node --check admin-roles.js && node --check admin-authorization.js && node --check admin/sessions/get-admin-session.js && node --check admin/dashboard/get-admin-dashboard.js && node --check admin/dashboard/dashboard-validation.js && node --check admin/dashboard/dashboard-service.js && node --check admin/dashboard/dashboard-repository.js && node --check admin/dashboard/dashboard-metrics.js && node --check manage-staging-admin.js",
+    "test": "node --test assistant-core.test.js admin-roles.test.js admin-authorization.test.js admin/sessions/get-admin-session.test.js admin/dashboard/*.test.js",
     "test:integration": "node integration-test.js"
   },
   "dependencies": {

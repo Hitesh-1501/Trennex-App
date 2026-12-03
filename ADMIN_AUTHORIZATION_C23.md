@@ -1,6 +1,6 @@
-# C2.3 trusted administrator authorization (local source only)
+# C2.3 trusted administrator authorization
 
-The staging-only web integration is locally implemented, not deployed or live-accepted. The Android application source is unchanged. Production `trennex-ebbeb` is prohibited. The existing B5 role manager remains the only role-provisioning path.
+**Completed — staging core acceptance passed, documented limitations retained (2026-12-01).** The backend was merged and deployed to `trennex-staging-ebbeb`; live administrator and Android regression results below were reported by the owner. The Android application source is unchanged. Production `trennex-ebbeb` remains outside this milestone. The existing B5 role manager remains the only role-provisioning path.
 
 ## Callable contract
 
@@ -10,9 +10,9 @@ The callable uses a 15-second timeout, concurrency 10 and at most two instances.
 
 ## Rule boundary and compatibility
 
-Local Firestore rules deny direct client writes to admin-managed products and variants, reviews, categories, brands, banners, home sections/items, inventory, coupons and redemptions. Trusted orders, grants and audit records stay client-write-denied. Public active catalog reads and scoped administrator reads remain. Customer-owned profile, cart, wishlist, address, checkout request and avatar operations remain as before. Local Storage rules deny all direct catalog-media uploads, replacements and deletions; public catalog-media reads remain. Existing staging catalog publisher, migration and operator tools use Admin SDK and bypass client rules. Any unlisted client-side admin publisher would require an audited server replacement before deployment; do not relax these rules to preserve such a client.
+The staging Firestore rules deny direct client writes to admin-managed products and variants, reviews, categories, brands, banners, home sections/items, inventory, coupons and redemptions. Trusted orders, grants and audit records stay client-write-denied. Public active catalog reads and scoped administrator reads remain. Customer-owned profile, cart, wishlist, address, checkout request and avatar operations remain as before. Staging Storage rules deny all direct catalog-media uploads, replacements and deletions; public catalog-media reads remain. Existing staging catalog publisher, migration and operator tools use Admin SDK and bypass client rules. Any future client-side admin publisher requires an audited server replacement; do not relax these rules to preserve such a client.
 
-## Owner-controlled staging rollout
+## Historical operator rollout procedure
 
 1. Review both repository diffs, CI and the existing A+B deferrals. Run hosted Functions tests on Node 22; the local emulator uses host Node 24. Confirm the staging target `trennex-staging-ebbeb` and deployment approvals. Do not use production credentials.
 2. Deploy the backend `getAdminSession` callable and the reviewed Firestore/Storage rules to staging before exposing the new web staging UI. Test customer catalog/checkout/avatar regressions and signed-out/non-admin callable denial. Monitor rules and function errors.
@@ -31,7 +31,17 @@ Local Firestore rules deny direct client writes to admin-managed products and va
 
 6. Inspect server-owned grant and audit state before a retry. Reuse the **same** operation ID only for the exact same request. A stopped earlier Auth mutation may hold a durable lock; after confirming it has stopped and reconciling its audit/grant state, pass `--confirm-stopped-operation=<PRIOR_OPERATION_ID>` on the recovery command. Never replace an uncertain command with a blind new grant. Remove the temporary non-admin Auth test account and related test data when owner testing ends. If authorization fails, disable web access first and review backend/rule rollback with the owner.
 
-No command above was executed against live staging during C2.3 implementation.
+The commands above were illustrative during local implementation. The owner later used the trusted CLI for live staging provisioning and revocation; personal identifiers and operation IDs are intentionally omitted here.
+
+## Merge, deployment and acceptance evidence
+
+[PR #17](https://github.com/Hitesh-1501/Trennex-App/pull/17) merged to master as `f296d59f44acade6f83e19ed81caa3481175c616`. The [PR validation run](https://github.com/Hitesh-1501/Trennex-App/actions/runs/46601960676) and gated [Firebase staging deployment run](https://github.com/Hitesh-1501/Trennex-App/actions/runs/46602946364) both concluded successfully. The latter ran checks and the `--project trennex-staging-ebbeb --only functions,firestore,storage` deploy step from master. Source exports `getAdminSession` with `createOrder` and `askShoppingAssistant`; the workflow proves a successful staging deployment command, not an independent live function-inventory inspection. App Check enforcement remained disabled; no production deployment is reported.
+
+Previously recorded implementation verification was 58 web, 26 Functions and 37 rules tests (**121 automated tests**), plus typecheck, ESLint, formatting, Vite build, checkout emulator integration and catalog validation. These are prior results, not tests newly run during this documentation update.
+
+The owner reports that a normal authenticated identity received Access Denied. Using configured Application Default Credentials and a staging quota project, the owner granted only `catalog` through the existing CLI, reaching version 1. A successful administrator sign-in displayed the server-verified workspace with Overview, Products, Categories and Brands; other sidebar areas were hidden. Direct Orders navigation exposed no restricted content and returned to the authorized dashboard, with a brief login-screen transition to investigate. CLI revocation removed workspace access and displayed Access Denied. The owner visually checked `action=REVOKE`, `active=false`, empty scopes, `version=2`, `operationState=SUCCEEDED`, `authMutationOwner=null` and `previousEffectiveScopes=catalog`. The owner later confirmed all seven scopes restored; version 3 is expected but was not independently inspected in Firestore. The owner also reports five Android staging regressions passed: Home products/images/banners, product details, cart add/remove, wishlist add/remove, and profile/saved addresses.
+
+Exact automatic revocation detection time was not measured. Future C3 dashboard data, later catalog/other privileged mutations and a reviews management UI remain separate. Public account-creation and authentication abuse safeguards require review. C2.4 Web App Check is next, but enforcement has no approval. Earlier A+B deferrals remain deferred, and production readiness is not established. This acceptance record is not a comprehensive security certification.
 
 ## Shared-project account-creation review
 
