@@ -64,7 +64,9 @@ async function uploadAsset(assetName, storagePath, altText) {
 }
 
 async function resetLocalCatalog() {
-  const collections = ['products', 'categories', 'brands', 'banners', 'homeSections', 'inventory', 'appConfig'];
+  const collections = ['products', 'categories', 'brands', 'banners', 'homeSections',
+    'inventory', 'appConfig', 'catalogReservations', 'catalogMigration',
+    'catalogOperationResults'];
   for (const collectionName of collections) {
     await database.recursiveDelete(database.collection(collectionName));
   }

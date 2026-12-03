@@ -92,7 +92,8 @@ service cloud.firestore {
       allow write: if false;
 
       match /variants/{variantId} {
-        allow read: if hasAdminScope('catalog') || parentProductIsReadable(productId);
+        allow read: if hasAdminScope('catalog')
+          || (parentProductIsReadable(productId) && resource.data.active == true);
         allow write: if false;
       }
 
@@ -340,6 +341,18 @@ service cloud.firestore {
 
     // Only a trusted Admin SDK workflow can issue or revoke scoped grants.
     match /adminRoleGrants/{userId} {
+      allow read, write: if false;
+    }
+
+    match /catalogReservations/{reservationId} {
+      allow read, write: if false;
+    }
+
+    match /catalogMigration/{migrationId} {
+      allow read, write: if false;
+    }
+
+    match /catalogOperationResults/{operationId} {
       allow read, write: if false;
     }
 

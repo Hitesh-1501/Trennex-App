@@ -4,12 +4,16 @@ import com.example.trennex.data.model.catalog.CatalogDocumentMapper
 import com.example.trennex.data.model.catalog.CatalogProduct
 import com.example.trennex.data.model.catalog.CatalogVariant
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.FieldPath
 import kotlinx.coroutines.tasks.await
 
 data class CatalogItemReference(
     val product: CatalogProduct,
     val variant: CatalogVariant,
 )
+
+internal fun catalogSelectionAllowed(productStatus: String?, variantActive: Boolean): Boolean =
+    productStatus == "ACTIVE" && variantActive
 
 class CatalogItemResolver(
     private val firestore: FirebaseFirestore = FirebaseFirestore.getInstance(),
@@ -34,13 +38,22 @@ class CatalogItemResolver(
 
     suspend fun resolve(productId: String, variantId: String): CatalogItemReference? {
         val productDocument = firestore.collection(PRODUCTS).document(productId).get().await()
-        if (!productDocument.exists()) return null
+        if (!productDocument.exists() || !catalogSelectionAllowed(productDocument.getString("status"), true)) return null
         val product = CatalogDocumentMapper.product(productDocument.id, productDocument.data.orEmpty())
             ?: return null
-        val variantDocument = productDocument.reference.collection(VARIANTS).document(variantId).get().await()
+        val variantDocument = productDocument.reference.collection(VARIANTS)
+            .whereEqualTo(FieldPath.documentId(), variantId)
+            .whereEqualTo("active", true)
+            .limit(1)
+            .get()
+            .await()
+            .documents
+            .firstOrNull()
+            ?: return null
         val variant = CatalogDocumentMapper.variant(variantDocument.id, variantDocument.data.orEmpty())
             ?: return null
-        return if (variant.active) CatalogItemReference(product, variant) else null
+        return if (catalogSelectionAllowed(productDocument.getString("status"), variant.active))
+            CatalogItemReference(product, variant) else null
     }
 
     private suspend fun activeVariant(productReference: com.google.firebase.firestore.DocumentReference): CatalogVariant? =

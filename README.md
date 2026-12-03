@@ -1,6 +1,6 @@
 # TrenNex Android App
 
-**Project position (2026-12-03):** Major milestone **C** remains open. Development phase **C4 — Catalog Management** is at **C4.1**, reviewed architecture/API proposal pending owner approval; C4.2 trusted backend is next and **D** is the next major milestone. See `ADMIN_CATALOG_C41.md` for the existing schema, Android compatibility and proposed contracts. C3 retains conditional staging dashboard acceptance; see `DEVELOPMENT_STATUS.md` and `ADMIN_DASHBOARD_C31.md` for historical evidence. No C4 application code was added, prior A+B/C2 limitations remain and production is untouched.
+**Project position (2026-12-03):** Major milestone **C** remains open. Development phase **C4 — Catalog Management**, sub-phase **C4.2**, execution step **C4.2.1** has locally implemented category/brand callables, catalog migration gates and compatibility fixes. These are not deployed or live-verified. **C4.2.2** product/variant operations and combined backend verification are next; **D** is the next major milestone. See `ADMIN_CATALOG_C421.md` for current contracts and `ADMIN_CATALOG_C41.md` for the historical approved proposal. C3 retains conditional staging dashboard acceptance; prior A+B/C2 limits remain and production is untouched.
 
 TrenNex is a native Android shopping application built with Kotlin. It includes phone authentication, product browsing, search, cart and wishlist persistence, account management, and map-based delivery addresses stored in Firebase Firestore.
 

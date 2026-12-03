@@ -17,6 +17,9 @@ const catalog = JSON.parse(await readFile(path.join(root, 'firebase-data', 'cata
 const bucketName = process.env.STAGING_STORAGE_BUCKET || `${projectId}.firebasestorage.app`;
 initializeApp({ credential: applicationDefault(), projectId, storageBucket: bucketName });
 const db = getFirestore();
+if ((await db.doc('catalogMigration/c4').get()).exists) {
+  throw new Error('Legacy media publisher is disabled after C4 migration begins. Use a reviewed C5 workflow.');
+}
 const bucket = getStorage().bucket();
 assert.equal((await bucket.exists())[0], true, `Storage bucket ${bucketName} does not exist.`);
 await Promise.all([

@@ -1,6 +1,10 @@
 # TrenNex plan
 
-## Current Milestone C position, 2026-12-03 — C4.1 review
+## Current Milestone C position, 2026-12-03 — C4.2.1 local implementation
+
+The owner approved C4.1 and consolidated C4.2 into **C4.2.1 category/brand foundation** and **C4.2.2 product/variant operations and combined backend verification**. Major milestone C remains open; current development phase C4, sub-phase C4.2, execution step C4.2.1 is locally implemented in the backend. Six scoped category/brand callables, migration/reservation/audit gates, rules and targeted Android compatibility are documented in `ADMIN_CATALOG_C421.md`. Nothing from C4.2.1 is deployed or live-verified. C4.2.2 is next; C4.6 remains one combined staging deployment/acceptance sub-phase; D is the next major milestone. C5 still owns stock adjustment and media uploads. All 17 requests, A+B deferrals, C2 limitations and C3 conditional acceptance remain as documented.
+
+## Historical C4.1 review position, 2026-12-03
 
 Major milestone **C** remains open. Current development phase **C4 — Catalog Management** is at **C4.1**, architecture/schema/API contract proposal pending owner approval. **C4.2 — trusted catalog backend** is next; **D** remains the next major milestone. The reviewed proposal in `ADMIN_CATALOG_C41.md` covers the existing schema, Android compatibility, lifecycle, scoped callables, atomic audit, feature structure, indexes and one C4.6 combined staging acceptance cycle. It adds no implementation. C4.4 is limited to product drafts; publish UI follows variant support in C4.5. Active subcategories await Android hierarchy compatibility. C5 retains stock changes and media uploads. The separate Web Admin UI plan is `D:\web projects\TrenNex-Admin\CATALOG_C41_UI_PLAN.md`.
 

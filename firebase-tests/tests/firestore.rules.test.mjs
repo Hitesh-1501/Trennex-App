@@ -54,6 +54,23 @@ after(async () => {
 });
 
 describe('catalog rules', () => {
+  test('inactive variants and variants of drafts or archived products are hidden from customers', async () => {
+    await seed('products/active-product', { status: 'ACTIVE', name: 'Active' });
+    await seed('products/draft-product', { status: 'DRAFT', name: 'Draft' });
+    await seed('products/archived-product', { status: 'ARCHIVED', name: 'Archived' });
+    await seed('products/active-product/variants/active-variant', { active: true });
+    await seed('products/active-product/variants/inactive-variant', { active: false });
+    await seed('products/draft-product/variants/hidden-variant', { active: true });
+    await seed('products/archived-product/variants/old-variant', { active: true });
+    await assertSucceeds(getDoc(doc(publicClient(), 'products/active-product/variants/active-variant')));
+    for (const path of [
+      'products/active-product/variants/inactive-variant',
+      'products/draft-product/variants/hidden-variant',
+      'products/archived-product/variants/old-variant',
+    ]) await assertFails(getDoc(doc(publicClient(), path)));
+    await assertSucceeds(getDoc(doc(admin(), 'products/active-product/variants/inactive-variant')));
+  });
+
   test('the public can read active products but not drafts', async () => {
     await seed('products/active-shirt', { status: 'ACTIVE', title: 'Active shirt' });
     await seed('products/draft-shirt', { status: 'DRAFT', title: 'Draft shirt' });
@@ -91,6 +108,9 @@ describe('catalog rules', () => {
       status: 'ACTIVE',
       title: 'New shirt',
     }));
+    await assertFails(setDoc(doc(admin(), 'catalogReservations/forged'), { targetPath: 'brands/forged' }));
+    await assertFails(setDoc(doc(admin(), 'catalogMigration/c4'), { state: 'READY' }));
+    await assertFails(setDoc(doc(admin(), 'catalogOperationResults/forged'), { response: {} }));
   });
 });
 

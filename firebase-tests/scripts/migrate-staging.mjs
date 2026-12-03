@@ -25,6 +25,9 @@ const bucketName = process.env.STAGING_STORAGE_BUCKET || `${projectId}.firebases
 
 initializeApp({ credential: applicationDefault(), projectId, storageBucket: bucketName });
 const database = getFirestore();
+if ((await database.doc('catalogMigration/c4').get()).exists) {
+  throw new Error('Legacy staging publisher is disabled after C4 migration begins. Use reviewed C4 operations.');
+}
 const bucket = getStorage().bucket();
 const [bucketExists] = await bucket.exists();
 if (!bucketExists) {
