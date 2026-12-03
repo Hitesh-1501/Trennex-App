@@ -1,6 +1,14 @@
 # TrenNex plan
 
-## Current Milestone C position, 2026-12-02
+## Current Milestone C position, 2026-12-03 — C4.1 review
+
+Major milestone **C** remains open. Current development phase **C4 — Catalog Management** is at **C4.1**, architecture/schema/API contract proposal pending owner approval. **C4.2 — trusted catalog backend** is next; **D** remains the next major milestone. The reviewed proposal in `ADMIN_CATALOG_C41.md` covers the existing schema, Android compatibility, lifecycle, scoped callables, atomic audit, feature structure, indexes and one C4.6 combined staging acceptance cycle. It adds no implementation. C4.4 is limited to product drafts; publish UI follows variant support in C4.5. Active subcategories await Android hierarchy compatibility. C5 retains stock changes and media uploads. The separate Web Admin UI plan is `D:\web projects\TrenNex-Admin\CATALOG_C41_UI_PLAN.md`.
+
+## Historical C3 final position, 2026-12-03
+
+Development phase **C3** (real administrator dashboard), sub-phase **C3.4**, final execution step **C3.4.4**, is **conditionally accepted for the current staging scope**. Major milestone **C** remains open. **C4 — Catalog Management** is the next development phase; **D** is the next major milestone. A–K are major milestones, C1–C9 are phases within C, and C3.1–C3.4 are sub-phases within C3. Backend PR #18 merged as `7437332`; the approved staging deployment enabled `getAdminDashboard` and three composite indexes. Backend CI passed 4/4 and staging deployment 5/5 jobs by owner report. Separate Web Admin PR #2 hosted validation passed by owner report; its merge status is unconfirmed. The owner confirmed nine live dashboard, security and Android checks. See `DEVELOPMENT_STATUS.md` for the dated snapshot, evidence separation and remaining limits. A+B deferrals, C2 conditional limits, query cost/scale, settlement, hosted App Check and production gate remain open; all 17 owner requirements retain their roadmap positions.
+
+## Historical C3.4.1 planning checkpoint, 2026-12-02
 
 Development phase **C3** is in sub-phase **C3.4**, execution step **C3.4.1**. C3.1 is locally implemented in this backend repository; C3.2 is locally implemented and refined, and C3.3 is locally implemented in the separate Web Admin repository. The C3.4.1 repository review conditionally passed. Backend Functions tests passed **39/39**, Firestore/Storage emulator rules tests passed **37/37**, and separate Web Admin tests passed **108/108 across 14 files**. These are local results, not hosted CI or live acceptance. The C3.1 callable and three indexes remain undeployed; live staging and browser verification are pending. C3 and Milestone C remain open. C4 is the next development phase and D the next major milestone. All 17 owner requirements, A+B deferrals and C2 conditional acceptance limitations retain their documented status.
 
