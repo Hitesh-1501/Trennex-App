@@ -169,7 +169,15 @@ async function backfill(db, records, report) {
     throw new CatalogError('failed-precondition');
   }
   const marker = db.doc(MIGRATION);
-  await marker.set({ schemaVersion: 1, state: 'MIGRATING', updatedAt: FieldValue.serverTimestamp() });
+  await db.runTransaction(async (tx) => {
+    const current = await tx.get(marker);
+    if (current.exists && (current.data().schemaVersion !== 1
+        || !['MIGRATING', 'READY'].includes(current.data().state))) {
+      throw new CatalogError('failed-precondition');
+    }
+    tx.set(marker, { schemaVersion: 1, state: 'MIGRATING',
+      updatedAt: FieldValue.serverTimestamp() });
+  });
   for (const record of records) {
     await db.runTransaction(async (tx) => {
       const ref = db.doc(record.path);
@@ -196,7 +204,16 @@ async function backfill(db, records, report) {
     if (!counter.exists) tx.create(counterRef, { schemaVersion: 1,
       next: report.maxLegacyId + 1, updatedAt: FieldValue.serverTimestamp() });
   });
-  await marker.set({ schemaVersion: 1, state: 'READY', updatedAt: FieldValue.serverTimestamp() });
+  const checked = await inventory(db);
+  if (checked.report.issues.length || checked.report.reservationConflicts.length
+      || checked.report.missingRevisions.length) throw new CatalogError('failed-precondition');
+  await db.runTransaction(async (tx) => {
+    const current = await tx.get(marker);
+    if (!current.exists || current.data().state !== 'MIGRATING'
+        || current.data().schemaVersion !== 1) throw new CatalogError('failed-precondition');
+    tx.set(marker, { schemaVersion: 1, state: 'READY',
+      updatedAt: FieldValue.serverTimestamp() });
+  });
 }
 
 module.exports = { PAGE_SIZE, keysFor, inventory, backfill };

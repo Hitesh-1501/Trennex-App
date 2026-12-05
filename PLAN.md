@@ -1,6 +1,10 @@
 # TrenNex plan
 
-## Current Milestone C position, 2026-12-03 — C4.2.2 local backend
+## Current Milestone C position, 2026-12-04 — C4 quality gate
+
+Major milestone C remains open. Development phase C4 has locally implemented C4.1–C4.5 and completed consolidated pre-deployment refinement. C4.6 reviewed staging deployment/live acceptance is next; D remains the next major milestone. See `ADMIN_CATALOG_C4_REFINEMENT.md`. The earlier checkpoints below are historical. Preserve all 17 requests, A+B deferrals and C2/C3 conditional limits.
+
+## Historical Milestone C position, 2026-12-03 — C4.2.2 local backend
 
 Major milestone C remains open. Development phase C4, sub-phase C4.2, execution step C4.2.2 now locally implements trusted product/variant listing, detail, draft, edit, publish, archive and activation operations on the accepted C4.2.1 foundation. `ADMIN_CATALOG_C422.md` records the actual contracts, guarded migration counter, bounded aggregates, atomic audit and limitations. Nothing from C4.2 has been deployed or live-verified. C4.3 category/brand Web Admin UI is the next separately authorized execution step; C4.6 remains the single combined staging deployment and acceptance cycle. D is the next major milestone. Preserve all 17 owner requests, A+B deferrals, C2 limitations and C3 conditional acceptance.
 

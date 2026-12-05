@@ -21,18 +21,45 @@ function hashRequest(action, kind, input) {
   return createHash('sha256').update(canonical({ action, kind, input })).digest('hex');
 }
 
+function publicDescription(value) {
+  if (value === undefined || value === null) return '';
+  if (typeof value !== 'string' || value.length > 2000) {
+    throw new CatalogError('failed-precondition');
+  }
+  return value;
+}
+
+function approvedCategoryIcon(value) {
+  if (value === undefined || value === null) return null;
+  if (!value || typeof value !== 'object' || Array.isArray(value)
+      || typeof value.storagePath !== 'string'
+      || value.storagePath.length > 512
+      || !/^catalog\/categories\/[A-Za-z0-9_./-]+\.(?:png|jpe?g|webp)$/i.test(value.storagePath)
+      || value.storagePath.split('/').some((part) => !part || part === '.' || part === '..')
+      || typeof value.url !== 'string' || value.url.length > 2048
+      || !value.url.startsWith('https://')) {
+    return null;
+  }
+  try { new URL(value.url); } catch { return null; }
+  return { storagePath: value.storagePath, url: value.url,
+    ...(typeof value.altText === 'string' && value.altText.length <= 200
+      ? { altText: value.altText } : {}) };
+}
+
 function entitySummary(kind, id, data) {
   const common = { id, slug: data.slug, name: data.name, active: data.active,
-    sortOrder: data.sortOrder, revision: data.revision };
+    sortOrder: data.sortOrder, revision: data.revision,
+    description: publicDescription(data.description) };
   if (kind === 'category') {
-    return { ...common, parentId: data.parentId ?? null, level: data.level };
+    return { ...common, parentId: data.parentId ?? null, level: data.level,
+      icon: approvedCategoryIcon(data.icon) };
   }
   return common;
 }
 
 function entityDetail(kind, id, data) {
-  return { ...entitySummary(kind, id, data), description: data.description || '',
-    ...(kind === 'category' ? { path: data.path, icon: data.icon || null } : {}) };
+  return { ...entitySummary(kind, id, data),
+    ...(kind === 'category' ? { path: data.path } : {}) };
 }
 
 function validRevision(data) {
@@ -64,6 +91,7 @@ async function openMutation(tx, db, session, kind, action, input, targetId) {
   if (!audit.exists) return { requestHash };
   const previous = audit.data();
   if (previous.kind !== 'CATALOG_MUTATION' || previous.actorUid !== session.uid
+      || previous.grantVersion !== session.grantVersion
       || previous.action !== action || previous.targetType !== kind
       || (targetId && previous.targetId !== targetId)
       || previous.requestHash !== requestHash || !previous.result) {
@@ -175,10 +203,8 @@ async function mutate(db, session, kind, action, input) {
         }
         if (patch.iconSourceCategoryId) {
           const source = await tx.get(db.doc(`categories/${patch.iconSourceCategoryId}`));
-          const selected = source.exists ? source.data().icon : null;
-          if (!selected || typeof selected.storagePath !== 'string'
-              || !selected.storagePath.startsWith('catalog/categories/')
-              || typeof selected.url !== 'string' || !selected.url.startsWith('https://')) {
+          const selected = source.exists ? approvedCategoryIcon(source.data().icon) : null;
+          if (!selected) {
             throw new CatalogError('failed-precondition');
           }
           icon = selected;
@@ -200,7 +226,7 @@ async function mutate(db, session, kind, action, input) {
       if (before.active === input.active) throw new CatalogError('failed-precondition');
       if (kind === 'category' && input.active) {
         if (before.parentId !== null) throw new CatalogError('failed-precondition');
-        if (!before.icon?.storagePath?.startsWith('catalog/categories/')) {
+        if (!approvedCategoryIcon(before.icon)) {
           throw new CatalogError('failed-precondition');
         }
       }
@@ -251,6 +277,7 @@ async function list(db, kind, options, session) {
   return result;
 }
 
-module.exports = { MIGRATION, canonical, hashRequest, entityDetail,
+module.exports = { MIGRATION, canonical, hashRequest, entitySummary, entityDetail,
+  publicDescription, approvedCategoryIcon,
   mutate, list, ready, validRevision, grantInTransaction, checkDependencies,
   openMutation, recordMutation };

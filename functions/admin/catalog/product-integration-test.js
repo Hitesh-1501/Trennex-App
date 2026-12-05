@@ -5,6 +5,7 @@ const { initializeApp } = require('firebase-admin/app');
 const { getFirestore, Timestamp } = require('firebase-admin/firestore');
 const api = require('./product-callables');
 const categories = require('./catalog-callables');
+const support = require('./catalog-support');
 const { inventory, backfill } = require('./catalog-migration');
 const { keyPath } = require('./catalog-keys');
 const { variantIdFor } = require('./variant-repository');
@@ -19,8 +20,8 @@ async function main() {
   const request = (data) => ({ data, auth: { uid: 'catalog-admin', token: { trennexRole: 'admin' } },
     rawRequest: { headers: { authorization: 'Bearer demo-token' } } });
   const services = { auth, db };
-  const grant = (active, scopes = ['catalog']) => ({ targetUid: 'catalog-admin', active,
-    operationState: 'SUCCEEDED', version: 1, scopes });
+  const grant = (active, scopes = ['catalog'], version = 1) => ({ targetUid: 'catalog-admin', active,
+    operationState: 'SUCCEEDED', version, scopes });
   const image = { storagePath: 'catalog/products/seed.jpg',
     url: 'https://example.test/seed.jpg', altText: 'Source product' };
   await db.doc('adminRoleGrants/catalog-admin').set(grant(true));
@@ -70,7 +71,19 @@ async function main() {
   assert.deepEqual(scan.report.issues, []);
   await assert.rejects(api.listAdminProducts(request({ limit: 1 }), services),
     { code: 'failed-precondition' });
+  await db.doc('catalogMigration/c4').set({ schemaVersion: 99, state: 'READY' });
+  await assert.rejects(backfill(db, scan.records, scan.report),
+    { code: 'failed-precondition' });
+  await db.doc('catalogMigration/c4').delete();
   await backfill(db, scan.records, scan.report);
+  const references = await support.getAdminCatalogReferences(request({
+    categoryIds: ['source-cat', 'missing-cat'], brandIds: ['source-brand'],
+  }), services);
+  assert.deepEqual(references.result.categories.map((item) => item.id), ['source-cat']);
+  assert.deepEqual(references.result.brands.map((item) => item.id), ['source-brand']);
+  assert.deepEqual((await support.reconcileAdminCatalogOperation(request({
+    operationId: 'missing-operation-01',
+  }), services)).result, { state: 'UNCONFIRMED' });
   assert.equal((await db.doc('catalogCounters/legacyId').get()).data().next, 102);
   const again = await inventory(db);
   await backfill(db, again.records, again.report);
@@ -102,6 +115,11 @@ async function main() {
     { code: 'unauthenticated' });
   assert.equal((await db.doc('catalogCounters/legacyId').get()).data().next, 103);
   assert.equal((await db.doc(`products/${id}`).get()).data().status, 'DRAFT');
+  const beforeVariant = await support.getAdminProductReadiness(request({ productId: id }), services);
+  assert.equal(beforeVariant.result.ready, false);
+  assert.deepEqual(beforeVariant.result.checks.filter((check) => check.status === 'MISSING')
+    .map((check) => check.code), ['ACTIVE_VARIANT']);
+  assert.equal(JSON.stringify(beforeVariant).includes('onHand'), false);
   const audit = (await db.doc('adminAuditLogs/product-create-001').get()).data();
   assert.deepEqual(audit.result, { id, revision: 1 });
   assert.equal(JSON.stringify(audit).includes('seed.jpg'), false);
@@ -127,6 +145,9 @@ async function main() {
     expectedRevision: 1, operationId: 'variant-activate1', active: true }), services);
   assert.equal(active.result.variant.revision, 2);
   assert.equal(active.result.productRevision, 3);
+  const ready = await support.getAdminProductReadiness(request({ productId: id }), services);
+  assert.equal(ready.result.ready, true);
+  assert.equal(ready.result.revision, 3);
   await assert.rejects(api.setAdminVariantActive(request({ productId: id, variantId,
     expectedRevision: 1, operationId: 'stale-variant-01', active: false }), services),
   { code: 'aborted' });
@@ -187,7 +208,14 @@ async function main() {
   assert.equal((await api.listAdminProducts(request({ status: 'ACTIVE', categoryId: 'new-cat',
     limit: 5 }), services)).result.items[0].id, id);
   assert.equal((await api.getAdminProduct(request({ productId: id }), services)).result.product.id, id);
-  assert.equal((await api.listAdminVariants(request({ productId: id }), services)).result.items.length, 1);
+  const listedVariants = await api.listAdminVariants(request({ productId: id }), services);
+  assert.equal(listedVariants.result.items.length, 1);
+  assert.equal(listedVariants.result.items[0].image.altText, 'Source product');
+  const operation = await support.reconcileAdminCatalogOperation(request({
+    operationId: 'archive-draft-01',
+  }), services);
+  assert.deepEqual(operation.result, { state: 'COMMITTED', targetType: 'product',
+    action: 'ARCHIVE', targetId: second.result.product.id });
   assert.equal((await api.getAdminVariant(request({ productId: id, variantId }), services)).result.variant.id,
     variantId);
 
@@ -207,7 +235,17 @@ async function main() {
   { code: 'failed-precondition' });
   assert.equal((await db.doc(`inventory/${variantId}`).get()).data().available, 0);
 
+  await db.doc('adminRoleGrants/catalog-admin').set(grant(true, ['catalog'], 2));
+  await assert.rejects(api.saveAdminProduct(request(create), services),
+    { code: 'already-exists' });
+  await assert.rejects(support.reconcileAdminCatalogOperation(request({
+    operationId: 'archive-draft-01',
+  }), services), { code: 'permission-denied' });
+
   await db.doc('adminRoleGrants/catalog-admin').set(grant(false));
+  await assert.rejects(support.reconcileAdminCatalogOperation(request({
+    operationId: 'archive-draft-01',
+  }), services), { code: 'permission-denied' });
   await assert.rejects(api.getAdminProduct(request({ productId: id }), services),
     { code: 'permission-denied' });
   await db.doc('adminRoleGrants/catalog-admin').set(grant(true, ['orders']));

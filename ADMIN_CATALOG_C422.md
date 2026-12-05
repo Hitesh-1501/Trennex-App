@@ -1,5 +1,7 @@
 # C4.2.2 trusted product and variant backend
 
+> **Historical C4.2.2 snapshot.** Current variant list images, readiness/reference/reconciliation callables and migration refinements are in `ADMIN_CATALOG_C4_REFINEMENT.md`.
+
 **Local implementation record, 2026-12-03.** Major milestone C remains open. Development phase C4, sub-phase C4.2, execution step C4.2.2 extends the accepted C4.2.1 category/brand foundation. This is backend code and local emulator verification only. No C4 callables, rules or indexes have been deployed; no live staging or production data has been read or changed. C4.3 category/brand Web Admin UI is next for separate authorization. C4.6 remains the one reviewed staging deployment and live acceptance cycle.
 
 ## Feature structure and contracts

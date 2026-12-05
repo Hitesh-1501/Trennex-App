@@ -5,10 +5,12 @@ const { price, text, sku } = require('./product-validation');
 
 function approvedImage(image) {
   if (!image || typeof image !== 'object' || typeof image.storagePath !== 'string'
+      || image.storagePath.length > 512
       || !/^catalog\/products\/[A-Za-z0-9_./-]+$/.test(image.storagePath)
       || image.storagePath.split('/').some((part) => !part || part === '.' || part === '..')
       || !/\.(?:jpg|jpeg|png|webp)$/i.test(image.storagePath)
-      || typeof image.url !== 'string' || !image.url.startsWith('https://')
+      || typeof image.url !== 'string' || image.url.length > 2048
+      || !image.url.startsWith('https://')
       || typeof image.altText !== 'string' || image.altText.length > 200) {
     throw new CatalogError('failed-precondition');
   }

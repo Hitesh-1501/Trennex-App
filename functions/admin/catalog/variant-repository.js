@@ -16,11 +16,12 @@ function variantIdFor(uid, operationId) {
 function summary(id, data) {
   return { id, productId: data.productId, sku: data.sku, name: data.name,
     attributes: data.attributes ?? {}, priceMinor: data.priceMinor, mrpMinor: data.mrpMinor,
-    active: data.active, sortOrder: data.sortOrder, revision: data.revision };
+    active: data.active, sortOrder: data.sortOrder, revision: data.revision,
+    image: data.image ? approvedImage(data.image) : null };
 }
 
 function detail(id, data) {
-  return { ...summary(id, data), image: data.image ?? null };
+  return summary(id, data);
 }
 
 async function listVariants(db, options, session) {

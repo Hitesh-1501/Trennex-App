@@ -52,12 +52,16 @@ jobs:
           cache: npm
           cache-dependency-path: functions/package-lock.json
       - run: npm ci
+      - name: Verify Firebase SDK versions
+        run: npm ls firebase-admin firebase-functions --depth=0
       - run: npm run check
       - run: npm test
+      - name: Audit Functions dependencies
+        run: npm audit --audit-level=low
 
   firebase-emulators:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 40
     defaults:
       run:
         working-directory: firebase-tests
@@ -76,10 +80,38 @@ jobs:
           cache-dependency-path: firebase-tests/package-lock.json
       - run: npm ci
       - run: npm ci --prefix ../functions
+      - name: Verify emulator audit exception tests
+        run: node --test scripts/verify-emulator-audit.test.mjs
+      - name: Capture complete emulator dependency audit
+        shell: bash
+        run: |
+          set +e
+          npm audit --json --audit-level=low > "$RUNNER_TEMP/firebase-emulator-audit.json"
+          printf '%s\n' "$?" > "$RUNNER_TEMP/firebase-emulator-audit.exit"
+          exit 0
+      - name: Retain complete emulator audit evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: firebase-emulator-audit-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/firebase-emulator-audit.json
+            ${{ runner.temp }}/firebase-emulator-audit.exit
+          if-no-files-found: error
+          retention-days: 30
+      - name: Validate reviewed PR-only emulator findings
+        if: github.event_name == 'pull_request'
+        run: node scripts/verify-emulator-audit.mjs pr "$RUNNER_TEMP/firebase-emulator-audit.json" "$(cat "$RUNNER_TEMP/firebase-emulator-audit.exit")"
+      - name: Require zero emulator findings on master and deployment calls
+        if: github.event_name != 'pull_request'
+        run: node scripts/verify-emulator-audit.mjs strict "$RUNNER_TEMP/firebase-emulator-audit.json" "$(cat "$RUNNER_TEMP/firebase-emulator-audit.exit")"
       - name: Firestore and Storage security rules
         run: npm test
       - name: Checkout Cloud Function integration
         run: npx firebase emulators:exec --config ../firebase.json --project demo-trennex --only auth,firestore,functions 'node ../functions/integration-test.js'
+      - name: Category and brand catalog integration
+        run: npx firebase emulators:exec --config ../firebase.json --project demo-trennex --only auth,firestore,functions 'node ../functions/admin/catalog/catalog-integration-test.js'
+      - name: Product, variant and recovery integration
+        run: npx firebase emulators:exec --config ../firebase.json --project demo-trennex --only auth,firestore,functions 'node ../functions/admin/catalog/product-integration-test.js'
 
   catalog:
     runs-on: ubuntu-latest

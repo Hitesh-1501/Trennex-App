@@ -104,6 +104,11 @@ async function main() {
   const page1 = await api.listAdminCategories(request({ limit: 1 }), services);
   assert.equal(page1.result.items.length, 1);
   assert.ok(page1.result.nextCursor);
+  const listedRoots = await api.listAdminCategories(request({ limit: 2, parentId: null }), services);
+  const seededRoot = listedRoots.result.items.find((item) => item.id === 'seed-root');
+  assert.equal(seededRoot.description, '');
+  assert.deepEqual(seededRoot.icon, { storagePath: 'catalog/categories/seed-root.png',
+    url: 'https://example.test/icon.png', altText: 'Seed icon' });
   const page2 = await api.listAdminCategories(request({ limit: 1,
     cursor: page1.result.nextCursor }), services);
   assert.notEqual(page1.result.items[0].id, page2.result.items[0].id);
@@ -143,6 +148,8 @@ async function main() {
   const brand = await api.saveAdminBrand(request({ operationId: 'create-brand-001',
     patch: { name: 'Second Brand', sortOrder: 2 } }), services);
   assert.equal(brand.result.brand.active, false);
+  const brands = await api.listAdminBrands(request({ limit: 2 }), services);
+  assert.ok(brands.result.items.every((item) => item.description === ''));
   await assert.rejects(api.setAdminBrandActive(request({ brandId: 'seed-brand',
     expectedRevision: 1, operationId: 'deactivate-brand', active: false }), services),
   { code: 'failed-precondition' });

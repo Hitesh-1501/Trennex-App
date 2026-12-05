@@ -37,6 +37,12 @@ jobs:
           node-version: '22'
           cache: npm
           cache-dependency-path: firebase-tests/package-lock.json
+      - name: Require clean Functions lockfile before privileged install
+        working-directory: functions
+        run: npm audit --package-lock-only --audit-level=low
+      - name: Require clean Firebase CLI lockfile before privileged install
+        working-directory: firebase-tests
+        run: npm audit --package-lock-only --audit-level=low
       - run: npm ci --prefix firebase-tests
       - run: npm ci --prefix functions
       - name: Authenticate to staging with short-lived credentials

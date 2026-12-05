@@ -1,5 +1,9 @@
 # C4.2.1 trusted category and brand backend
 
+> **Historical C4.2.1 snapshot.** Current support callables, grant-bound reconciliation and migration refinements are in `ADMIN_CATALOG_C4_REFINEMENT.md`.
+
+> **C4.3 contract refinement, 2026-12-04:** Bounded list responses now include explicit public `description` for categories and brands and approved `icon` metadata for categories. This addendum supersedes the earlier summary-only list shape below. The existing six callable names, request fields, response envelope version, cursor filters, limits, grant checks and mutation semantics remain unchanged. No staging deployment occurred.
+
 > **Historical accepted C4.2.1 checkpoint.** C4.2.2 product and variant operations are now locally implemented; see `ADMIN_CATALOG_C422.md` and the current `DEVELOPMENT_STATUS.md`. Statements below about C4.2.2 being next describe this checkpoint.
 
 **Local implementation record, 2026-12-03.** Major milestone C remains open. Development phase C4, sub-phase C4.2, execution step C4.2.1 implements the catalog foundation and six category/brand callables. C4.2.2 product/variant operations and combined backend verification are next. C4.6 remains the one reviewed staging deployment and live acceptance sub-phase. No C4 code, rules or indexes have been deployed or live-verified.
@@ -29,16 +33,20 @@ All request objects reject unknown fields. All responses use `{schemaVersion:1,r
 
 | Callable | Request | Result |
 | --- | --- | --- |
-| `listAdminCategories` | `limit?:1..50`, `cursor?`, `parentId?:ID|null`, `active?:boolean` | `items` of category summaries and optional `nextCursor` |
+| `listAdminCategories` | `limit?:1..50`, `cursor?`, `parentId?:ID|null`, `active?:boolean` | `items` with `id,slug,name,active,sortOrder,revision,parentId,level,description,icon` and optional `nextCursor` |
 | `saveAdminCategory` | `categoryId?`, `expectedRevision?`, `operationId`, `patch:{name?,description?,sortOrder?,parentId?,iconSourceCategoryId?}` | `category` detail |
 | `setAdminCategoryActive` | `categoryId`, `expectedRevision`, `operationId`, `active` | `category` detail |
-| `listAdminBrands` | `limit?:1..50`, `cursor?`, `active?:boolean` | `items` of brand summaries and optional `nextCursor` |
+| `listAdminBrands` | `limit?:1..50`, `cursor?`, `active?:boolean` | `items` with `id,slug,name,active,sortOrder,revision,description` and optional `nextCursor` |
 | `saveAdminBrand` | `brandId?`, `expectedRevision?`, `operationId`, `patch:{name?,description?,sortOrder?}` | `brand` detail |
 | `setAdminBrandActive` | `brandId`, `expectedRevision`, `operationId`, `active` | `brand` detail |
 
 Creation requires a name and sort order. The server derives a stable slug and document ID from the normalized name; collision fails. New records are inactive with revision 1 and server timestamps. A category can copy an existing category's approved `catalog/categories/` HTTPS icon reference; no media upload occurs. Active root categories require this icon reference. Inactive child categories may be created, but child activation and parent moves are rejected. Category deactivation rejects any active product, active path descendant or active category banner reference; brand deactivation rejects active products. No cascade or delete API exists. All dependency queries use `limit(1)`.
 
 Lists use `sortOrder`, then document ID; at most 50 results plus one lookahead document. A cursor binds kind, active/parent filter, UID and grant version. The server validates the cursor's position against its current document and filter before using it. An edited/deleted cursor document fails rather than silently skipping. A cursor is not a secret or authorization token; it is accepted only after a fresh trusted session check. For arbitrary page jumps a user can start another bounded listing.
+
+### C4.3 public list metadata
+
+List and mutation category `icon` is either `null` or an allowlisted `{storagePath,url,altText?}` object. The path remains beneath `catalog/categories/` with an approved image extension and no traversal segments, and the URL is valid HTTPS. Extra stored icon fields are never returned. Missing descriptions become `""`; missing or unapproved icons become `null`. A present malformed description fails closed rather than exposing arbitrary data. Brand descriptions follow the same empty-string rule. `path` remains a category **mutation-detail** field and is not added to list items. These fields come from already fetched bounded documents: no extra Firestore query or change to cursor behavior is required. The trusted callable still revalidates authorization before returning.
 
 ## Security, uniqueness, revisions and audit
 
