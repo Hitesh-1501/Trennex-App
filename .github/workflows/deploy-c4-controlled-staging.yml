@@ -1,0 +1,165 @@
+name: Controlled C4 staging deployment
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_project:
+        description: Type trennex-staging-ebbeb
+        required: true
+        type: string
+      prepare_only:
+        description: Prepare and verify artifact without deploying
+        required: true
+        type: boolean
+        default: true
+      approval_id:
+        description: Owner-approved one-time UUID, also configured on the protected staging environment
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: c4-controlled-staging-deployment
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    if: github.ref == 'refs/heads/master' && inputs.confirm_project == 'trennex-staging-ebbeb'
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    permissions:
+      contents: read
+    outputs:
+      artifact_digest: ${{ steps.manifest.outputs.digest }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: |
+            functions/package-lock.json
+            deployment-toolchain/package-lock.json
+      - name: Verify Functions runtime strict zero-finding audit
+        run: npm audit --prefix functions --package-lock-only --audit-level=low
+      - name: Capture complete deployment-only audit
+        id: audit
+        shell: bash
+        run: |
+          set +e
+          npm audit --prefix deployment-toolchain --package-lock-only --json > "$RUNNER_TEMP/c4-deployment-audit.json"
+          code=$?
+          set -e
+          echo "exit_code=$code" >> "$GITHUB_OUTPUT"
+      - name: Verify exact reviewed CLI-only findings and lockfile
+        run: node deployment-toolchain/scripts/security.mjs audit controlled "$RUNNER_TEMP/c4-deployment-audit.json" "${{ steps.audit.outputs.exit_code }}"
+      - name: Install dedicated CLI without lifecycle scripts or credentials
+        run: npm ci --prefix deployment-toolchain --ignore-scripts --no-audit --no-fund
+      - name: Install Functions dependencies without lifecycle scripts or credentials
+        run: npm ci --prefix functions --ignore-scripts --no-audit --no-fund
+      - name: Verify installed dependency versions
+        run: |
+          npm ls --prefix deployment-toolchain firebase-tools --depth=0
+          npm ls --prefix functions firebase-admin firebase-functions --depth=0
+      - name: Run focused deployment security tests
+        run: node --test deployment-toolchain/scripts/*.test.mjs
+      - name: Verify Firebase CLI ZIP packaging from tracked Functions source
+        run: node deployment-toolchain/scripts/pack-clean.mjs
+      - name: Build and verify isolated source artifact
+        id: manifest
+        shell: bash
+        run: |
+          node deployment-toolchain/scripts/artifact.mjs build "$RUNNER_TEMP/c4-payload" "$GITHUB_SHA" > "$RUNNER_TEMP/c4-artifact-result.json"
+          digest=$(node -p "JSON.parse(require('fs').readFileSync(process.argv[1], 'utf8')).digest" "$RUNNER_TEMP/c4-artifact-result.json")
+          echo "digest=$digest" >> "$GITHUB_OUTPUT"
+          node deployment-toolchain/scripts/artifact.mjs verify "$RUNNER_TEMP/c4-payload" "$digest" "$GITHUB_SHA" "$(node -p "require('./deployment-toolchain/deployment-audit-policy.json').lockSha256")"
+          node deployment-toolchain/scripts/artifact.mjs pack-check "$RUNNER_TEMP/c4-payload"
+      - name: Retain complete audit evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: c4-deployment-audit-${{ github.run_id }}
+          path: ${{ runner.temp }}/c4-deployment-audit.json
+          if-no-files-found: error
+          retention-days: 7
+      - name: Upload same-run immutable deployment artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: c4-staging-payload-${{ github.run_id }}
+          path: ${{ runner.temp }}/c4-payload/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 1
+
+  deploy:
+    needs: prepare
+    if: github.ref == 'refs/heads/master' && inputs.confirm_project == 'trennex-staging-ebbeb' && inputs.prepare_only == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    environment: staging
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      C4_PROJECT: trennex-staging-ebbeb
+      C4_DISPATCH_APPROVAL_ID: ${{ inputs.approval_id }}
+      C4_ARTIFACT_DIGEST: ${{ needs.prepare.outputs.artifact_digest }}
+      C4_APPROVED_COMMIT: ${{ vars.C4_APPROVED_COMMIT }}
+      C4_APPROVED_ARTIFACT_DIGEST: ${{ vars.C4_APPROVED_ARTIFACT_DIGEST }}
+      C4_APPROVAL_ID: ${{ vars.C4_APPROVAL_ID }}
+      C4_OWNER_APPROVED: ${{ vars.C4_OWNER_APPROVED }}
+      C4_CLAIM_BUCKET: ${{ vars.C4_CLAIM_BUCKET }}
+      C4_STAGING_PROJECT_NUMBER: ${{ vars.C4_STAGING_PROJECT_NUMBER }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - name: Download only the artifact from this workflow run
+        uses: actions/download-artifact@v4
+        with:
+          name: c4-staging-payload-${{ github.run_id }}
+          path: ${{ runner.temp }}/c4-payload
+      - name: Verify commit, owner authorization and artifact before WIF
+        shell: bash
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          node deployment-toolchain/scripts/security.mjs authorize
+          node deployment-toolchain/scripts/artifact.mjs verify "$RUNNER_TEMP/c4-payload" "$C4_ARTIFACT_DIGEST" "$GITHUB_SHA" "$(node -p "require('./deployment-toolchain/deployment-audit-policy.json').lockSha256")"
+          node deployment-toolchain/scripts/artifact.mjs pack-check "$RUNNER_TEMP/c4-payload"
+      - name: Obtain short-lived staging WIF credentials
+        id: auth
+        uses: google-github-actions/auth@v3
+        with:
+          project_id: trennex-staging-ebbeb
+          workload_identity_provider: ${{ vars.STAGING_WIF_PROVIDER }}
+          service_account: ${{ vars.STAGING_DEPLOY_SERVICE_ACCOUNT }}
+      - name: Atomically consume owner authorization
+        run: node "$RUNNER_TEMP/c4-payload/deployment-toolchain/scripts/security.mjs" claim
+      - name: Deploy only Functions, Firestore rules and indexes, and Storage rules
+        shell: bash
+        working-directory: ${{ runner.temp }}/c4-payload
+        run: |
+          mkdir -p "$RUNNER_TEMP/no-package-managers" "$RUNNER_TEMP/c4-cli-config"
+          for name in npm npx yarn pnpm corepack; do
+            printf '#!/bin/sh\necho "Package manager execution forbidden in credentialed deployment" >&2\nexit 97\n' > "$RUNNER_TEMP/no-package-managers/$name"
+            chmod 755 "$RUNNER_TEMP/no-package-managers/$name"
+          done
+          export PATH="$RUNNER_TEMP/no-package-managers:$PATH"
+          export npm_config_ignore_scripts=true npm_config_offline=true
+          export CI=true NO_UPDATE_NOTIFIER=1 XDG_CONFIG_HOME="$RUNNER_TEMP/c4-cli-config"
+          node deployment-toolchain/node_modules/firebase-tools/lib/bin/firebase.js deploy --config firebase.json --project trennex-staging-ebbeb --only functions,firestore,storage --non-interactive
+      - name: Remove temporary ADC credential file
+        if: always()
+        shell: bash
+        env:
+          ADC_FILE: ${{ steps.auth.outputs.credentials_file_path }}
+        run: |
+          if [ -n "$ADC_FILE" ] && [ -f "$ADC_FILE" ]; then rm -- "$ADC_FILE"; fi
