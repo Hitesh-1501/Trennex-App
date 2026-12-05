@@ -9,11 +9,15 @@ import {
   initializeTestEnvironment,
 } from '@firebase/rules-unit-testing';
 import {
+  collection,
   doc,
   getDoc,
+  getDocs,
+  query,
   serverTimestamp,
   setDoc,
   updateDoc,
+  where,
 } from 'firebase/firestore';
 
 const currentDirectory = path.dirname(fileURLToPath(import.meta.url));
@@ -54,6 +58,27 @@ after(async () => {
 });
 
 describe('catalog rules', () => {
+  test('inactive variants and variants of drafts or archived products are hidden from customers', async () => {
+    await seed('products/active-product', { status: 'ACTIVE', name: 'Active' });
+    await seed('products/draft-product', { status: 'DRAFT', name: 'Draft' });
+    await seed('products/archived-product', { status: 'ARCHIVED', name: 'Archived' });
+    await seed('products/active-product/variants/active-variant', { active: true });
+    await seed('products/active-product/variants/inactive-variant', { active: false });
+    await seed('products/draft-product/variants/hidden-variant', { active: true });
+    await seed('products/archived-product/variants/old-variant', { active: true });
+    await assertSucceeds(getDoc(doc(publicClient(), 'products/active-product/variants/active-variant')));
+    const activeQuery = await assertSucceeds(getDocs(query(
+      collection(publicClient(), 'products/active-product/variants'), where('active', '==', true),
+    )));
+    assert.equal(activeQuery.size, 1);
+    for (const path of [
+      'products/active-product/variants/inactive-variant',
+      'products/draft-product/variants/hidden-variant',
+      'products/archived-product/variants/old-variant',
+    ]) await assertFails(getDoc(doc(publicClient(), path)));
+    await assertSucceeds(getDoc(doc(admin(), 'products/active-product/variants/inactive-variant')));
+  });
+
   test('the public can read active products but not drafts', async () => {
     await seed('products/active-shirt', { status: 'ACTIVE', title: 'Active shirt' });
     await seed('products/draft-shirt', { status: 'DRAFT', title: 'Draft shirt' });
@@ -90,6 +115,22 @@ describe('catalog rules', () => {
     await assertFails(setDoc(doc(admin(), 'products/new-shirt'), {
       status: 'ACTIVE',
       title: 'New shirt',
+    }));
+    await assertFails(setDoc(doc(admin(), 'catalogReservations/forged'), { targetPath: 'brands/forged' }));
+    await assertFails(setDoc(doc(admin(), 'catalogMigration/c4'), { state: 'READY' }));
+    await assertFails(setDoc(doc(admin(), 'catalogOperationResults/forged'), { response: {} }));
+    await assertFails(setDoc(doc(admin(), 'catalogCounters/legacyId'), { next: 1 }));
+    await assertFails(setDoc(doc(admin(), 'products/active-product/variants/forged'), {
+      active: true, priceMinor: 1,
+    }));
+    await seed('adminRoleGrants/catalog-only', {
+      targetUid: 'catalog-only', version: 1, operationState: 'SUCCEEDED',
+      active: true, scopes: ['catalog'],
+    });
+    const catalogOnly = testEnvironment.authenticatedContext('catalog-only',
+      { trennexRole: 'admin' }).firestore();
+    await assertFails(setDoc(doc(catalogOnly, 'inventory/forged'), {
+      onHand: 100, reserved: 0, available: 100,
     }));
   });
 });
