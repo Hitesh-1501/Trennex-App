@@ -23,6 +23,10 @@
       "advisories": {},
       "inheritedFrom": [
         "@opentelemetry/core"
+      ],
+      "alternateInheritedFrom": [
+        "@opentelemetry/core",
+        "google-gax"
       ]
     },
     "@opentelemetry/core": {

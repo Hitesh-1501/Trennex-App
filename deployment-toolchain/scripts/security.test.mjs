@@ -22,10 +22,23 @@ test('exact reviewed deployment graph passes only controlled mode', () => {
   assert.deepEqual(validateAudit(audit()), { findings: 15, advisories: 26 });
   assert.throws(() => validateAudit(audit({ mode: 'strict' })), /zero findings/);
 });
+test('hosted pubsub inherited path variant matches only reviewed lockfile relationships', async () => {
+  const hosted = JSON.parse(await readFile(new URL('../fixtures/hosted-audit-47517665445.json', import.meta.url)));
+  assert.deepEqual(validateAudit(audit({ report: hosted })), { findings: 15, advisories: 26 });
+  const extra = clone(hosted);
+  extra.vulnerabilities['@google-cloud/pubsub'].via.push('rimraf');
+  assert.throws(() => validateAudit(audit({ report: extra })), /Unexpected inherited paths/);
+  const missing = clone(hosted);
+  missing.vulnerabilities['@google-cloud/pubsub'].via = ['google-gax'];
+  assert.throws(() => validateAudit(audit({ report: missing })), /Unexpected inherited paths/);
+  const brokenEdge = clone(lockfile);
+  delete brokenEdge.packages['node_modules/@google-cloud/pubsub'].dependencies['google-gax'];
+  assert.throws(() => validateAudit(audit({ report: hosted, lockfile: brokenEdge })), /Invalid reviewed alternate inherited paths/);
+});
 test('new advisory and inherited path fail closed', () => {
   const extra = clone(report); extra.vulnerabilities.tar.via.push({ ...extra.vulnerabilities.tar.via[0], url: 'https://github.com/advisories/GHSA-zzzz-zzzz-zzzz' });
   assert.throws(() => validateAudit(audit({ report: extra })), /Unexpected root advisory/);
-  const path = clone(report); path.vulnerabilities['@google-cloud/pubsub'].via.push('google-gax');
+  const path = clone(report); path.vulnerabilities['@google-cloud/pubsub'].via.push('rimraf');
   assert.throws(() => validateAudit(audit({ report: path })), /inherited paths/);
 });
 test('version, lock hash, severity and malformed audit are rejected', () => {
