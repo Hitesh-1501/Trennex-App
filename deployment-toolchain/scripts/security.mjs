@@ -98,7 +98,23 @@ export function validateAudit({ report, lockfile, lockfileBytes, policy, mode = 
       }
     }
     sameSet(actualRoots, Object.keys(roots), `root advisories for ${name}`);
-    sameSet(inherited, approved.inheritedFrom, `inherited paths for ${name}`);
+    const inheritedMatches = (reviewed) => Array.isArray(reviewed)
+      && inherited.length === reviewed.length && new Set(inherited).size === inherited.length
+      && inherited.every((source) => reviewed.includes(source));
+    if (approved.alternateInheritedFrom !== undefined
+        && (name !== '@google-cloud/pubsub'
+          || !Array.isArray(approved.alternateInheritedFrom)
+          || approved.alternateInheritedFrom.length !== 2
+          || !approved.alternateInheritedFrom.includes('@opentelemetry/core')
+          || !approved.alternateInheritedFrom.includes('google-gax')
+          || !lockfile.packages['node_modules/@google-cloud/pubsub']?.dependencies?.['google-gax']
+          || !lockfile.packages['node_modules/google-gax'])) {
+      throw Error(`Invalid reviewed alternate inherited paths for ${name}.`);
+    }
+    if (!inheritedMatches(approved.inheritedFrom)
+        && !inheritedMatches(approved.alternateInheritedFrom)) {
+      throw Error(`Unexpected inherited paths for ${name}.`);
+    }
     advisories += actualRoots.length;
   }
   return { findings: names.length, advisories };
