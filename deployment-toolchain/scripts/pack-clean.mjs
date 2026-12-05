@@ -28,7 +28,13 @@ try {
   if (actual.length !== expected.length || actual.some((path, index) => path !== expected[index])) {
     throw Error('Firebase CLI ZIP entries differ from tracked Functions source.');
   }
-  console.log(`Firebase CLI 15.35.0 ZIP packaging matched ${actual.length} tracked Functions files.`);
+  const cliVersion = require(
+    '../node_modules/firebase-tools/package.json'
+  ).version;
+
+  console.log(
+    `Firebase CLI ${cliVersion} ZIP packaging matched ${actual.length} tracked Functions files.`
+  );
 } finally {
   if (archive) await rm(archive, { force: true });
   await rm(clean, { recursive: true, force: true });

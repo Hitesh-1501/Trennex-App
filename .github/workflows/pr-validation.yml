@@ -82,40 +82,16 @@ jobs:
           cache-dependency-path: firebase-tests/package-lock.json
       - run: npm ci
       - run: npm ci --prefix ../functions
-      - name: Verify emulator audit and CI boundary tests
-        run: node --test scripts/verify-emulator-audit.test.mjs scripts/verify-ci-boundary.test.mjs
-      - name: Capture complete emulator dependency audit
-        shell: bash
-        run: |
-          set +e
-          npm audit --json --audit-level=low > "$RUNNER_TEMP/firebase-emulator-audit.json"
-          printf '%s\n' "$?" > "$RUNNER_TEMP/firebase-emulator-audit.exit"
-          exit 0
-      - name: Retain complete emulator audit evidence
-        uses: actions/upload-artifact@v4
-        with:
-          name: firebase-emulator-audit-${{ github.run_id }}-${{ github.run_attempt }}
-          path: |
-            ${{ runner.temp }}/firebase-emulator-audit.json
-            ${{ runner.temp }}/firebase-emulator-audit.exit
-          if-no-files-found: error
-          retention-days: 30
-      # In a reusable call github.workflow is the caller's name. Only direct,
-      # credential-free PR/master validation may use the reviewed exception.
-      - name: Validate reviewed isolated emulator findings
-        if: github.workflow == 'PR validation' && (github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref == 'refs/heads/master'))
-        run: node scripts/verify-emulator-audit.mjs pr "$RUNNER_TEMP/firebase-emulator-audit.json" "$(cat "$RUNNER_TEMP/firebase-emulator-audit.exit")"
-      - name: Require zero emulator findings on reusable deployment calls
-        if: github.workflow != 'PR validation' || (github.event_name != 'pull_request' && (github.event_name != 'push' || github.ref != 'refs/heads/master'))
-        run: node scripts/verify-emulator-audit.mjs strict "$RUNNER_TEMP/firebase-emulator-audit.json" "$(cat "$RUNNER_TEMP/firebase-emulator-audit.exit")"
+      - name: Audit emulator dependencies
+        run: npm audit --audit-level=low
       - name: Firestore and Storage security rules
         run: npm test
       - name: Checkout Cloud Function integration
-        run: npx firebase emulators:exec --config ../firebase.json --project demo-trennex --only auth,firestore,functions 'node ../functions/integration-test.js'
+        run: ./node_modules/.bin/firebase emulators:exec --config ../firebase.json --project demo-trennex --only auth,firestore,functions 'node ../functions/integration-test.js'
       - name: Category and brand catalog integration
-        run: npx firebase emulators:exec --config ../firebase.json --project demo-trennex --only auth,firestore,functions 'node ../functions/admin/catalog/catalog-integration-test.js'
+        run: ./node_modules/.bin/firebase emulators:exec --config ../firebase.json --project demo-trennex --only auth,firestore,functions 'node ../functions/admin/catalog/catalog-integration-test.js'
       - name: Product, variant and recovery integration
-        run: npx firebase emulators:exec --config ../firebase.json --project demo-trennex --only auth,firestore,functions 'node ../functions/admin/catalog/product-integration-test.js'
+        run: ./node_modules/.bin/firebase emulators:exec --config ../firebase.json --project demo-trennex --only auth,firestore,functions 'node ../functions/admin/catalog/product-integration-test.js'
 
   catalog:
     runs-on: ubuntu-latest
@@ -129,3 +105,24 @@ jobs:
           node-version: '22'
           package-manager-cache: false
       - run: node firebase-tests/scripts/validate-catalog.mjs
+
+  deployment-toolchain:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: deployment-toolchain/package-lock.json
+      - name: Audit deployment lockfile
+        run: npm audit --prefix deployment-toolchain --package-lock-only --audit-level=low
+      - name: Install deployment toolchain
+        run: npm ci --prefix deployment-toolchain --ignore-scripts --no-audit --no-fund
+      - name: Audit installed deployment dependencies
+        run: npm audit --prefix deployment-toolchain --audit-level=low
+      - name: Verify Functions packaging
+        run: node deployment-toolchain/scripts/pack-clean.mjs
