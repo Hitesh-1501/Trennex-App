@@ -48,6 +48,23 @@ test('accepts only the exact reviewed package versions and advisory chains', () 
   });
 });
 
+test('accepts the reviewed Pub/Sub chain reported by CI and rejects other inherited chains', () => {
+  const ci = fixture();
+  ci.report.vulnerabilities['@google-cloud/pubsub'].via = [
+    '@opentelemetry/core', 'google-gax',
+  ];
+  assert.equal(validateAudit(ci).accepted, 20);
+
+  const local = fixture();
+  local.report.vulnerabilities['@google-cloud/pubsub'].via = ['@opentelemetry/core'];
+  assert.equal(validateAudit(local).accepted, 20);
+
+  const unexpected = fixture();
+  unexpected.report.vulnerabilities['@google-cloud/pubsub'].via.push('firebase-tools');
+  assert.throws(() => validateAudit(unexpected),
+    /Unexpected inherited vulnerability for @google-cloud\/pubsub: firebase-tools/);
+});
+
 test('rejects an unreviewed advisory or package', () => {
   const changed = fixture();
   changed.report.vulnerabilities.uuid.via[0].url =
