@@ -7,6 +7,11 @@ on:
         description: Type trennex-staging-ebbeb
         required: true
         type: string
+      prepare_only:
+        description: Prepare and verify artifact without deploying
+        required: true
+        type: boolean
+        default: true
       approval_id:
         description: Owner-approved one-time UUID, also configured on the protected staging environment
         required: true
@@ -92,7 +97,7 @@ jobs:
 
   deploy:
     needs: prepare
-    if: github.ref == 'refs/heads/master' && inputs.confirm_project == 'trennex-staging-ebbeb'
+    if: github.ref == 'refs/heads/master' && inputs.confirm_project == 'trennex-staging-ebbeb' && inputs.prepare_only == false
     runs-on: ubuntu-latest
     timeout-minutes: 40
     environment: staging
