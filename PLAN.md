@@ -1,6 +1,10 @@
 # TrenNex plan
 
-## Current Milestone C position, 2026-12-04 — C4 quality gate
+## Current Milestone C position, 2026-12-05 — C4.6.2 risk assessment
+
+Major milestone C remains open. C4.1–C4.5 and C4.6.1 are locally complete; backend PR #20 and the Web Admin PR are merged, and backend post-merge workflow #22 passed all four jobs. C4.6.2–C4.6.4 remain blocked pending a controlled privileged deployment decision. The existing isolated CI exception does not authorize deployment. The owner now requires actual C4 staging deployment and live acceptance **before C5**; C5 is on hold. D remains the next major milestone. See `C4_CONTROLLED_STAGING_DEPLOYMENT.md`, `C4_DEPLOYMENT_READINESS.md` and `DEVELOPMENT_STATUS.md`. All 17 owner requirements, A+B deferrals and prior conditional limits remain open as recorded.
+
+## Historical Milestone C position, 2026-12-04 — C4 quality gate
 
 Major milestone C remains open. Development phase C4 has locally implemented C4.1–C4.5 and completed consolidated pre-deployment refinement. C4.6 reviewed staging deployment/live acceptance is next; D remains the next major milestone. See `ADMIN_CATALOG_C4_REFINEMENT.md`. The earlier checkpoints below are historical. Preserve all 17 requests, A+B deferrals and C2/C3 conditional limits.
 
