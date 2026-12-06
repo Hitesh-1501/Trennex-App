@@ -62,7 +62,7 @@ async function listProducts(db, options, session) {
     .where('normalizedName', '<', `${options.searchPrefix}\uf8ff`);
   const field = options.order === 'nameAsc' ? 'normalizedName' : 'updatedAt';
   const direction = options.order === 'nameAsc' ? 'asc' : 'desc';
-  query = query.orderBy(field, direction).orderBy(FieldPath.documentId());
+  query = query.orderBy(field, direction).orderBy(FieldPath.documentId(), direction);
   const cursor = decodeCursor('product', options, session);
   if (cursor) {
     const snap = await db.doc(`products/${cursor.id}`).get();
