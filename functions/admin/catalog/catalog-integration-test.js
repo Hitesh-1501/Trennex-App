@@ -145,6 +145,23 @@ async function main() {
   { code: 'failed-precondition' });
   await db.doc('products/seed-product').update({ status: 'ACTIVE' });
 
+  // Category paths include their own ID. An archived product and the root itself
+  // must not prevent deactivation, while the earlier active-child case still does.
+  await db.doc('categories/cleanup-root').set({ schemaVersion: 1, slug: 'cleanup-root',
+    name: 'Cleanup Root', active: true, sortOrder: 9, revision: 1,
+    parentId: null, path: ['cleanup-root'], level: 0 });
+  await db.doc('products/archived-cleanup').set({ schemaVersion: 1,
+    name: 'Archived Cleanup', status: 'ARCHIVED', categoryId: 'cleanup-root' });
+  const cleanupRequest = { categoryId: 'cleanup-root', expectedRevision: 1,
+    operationId: 'deactivate-cleanup-root', active: false };
+  const cleanup = await api.setAdminCategoryActive(request(cleanupRequest), services);
+  assert.equal(cleanup.result.category.active, false);
+  assert.equal(cleanup.result.category.revision, 2);
+  assert.deepEqual(await api.setAdminCategoryActive(request(cleanupRequest), services), cleanup);
+  assert.equal((await db.doc('adminAuditLogs/deactivate-cleanup-root').get()).exists, true);
+  assert.equal((await db.doc('catalogOperationResults/deactivate-cleanup-root').get()).exists, true);
+  assert.equal((await db.doc('products/archived-cleanup').get()).data().status, 'ARCHIVED');
+
   const brand = await api.saveAdminBrand(request({ operationId: 'create-brand-001',
     patch: { name: 'Second Brand', sortOrder: 2 } }), services);
   assert.equal(brand.result.brand.active, false);
