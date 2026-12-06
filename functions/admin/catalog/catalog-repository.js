@@ -139,13 +139,15 @@ async function hasMatch(tx, query) {
 
 async function checkDependencies(tx, db, kind, id) {
   if (kind === 'category') {
-    const [product, child, banner] = await Promise.all([
+    const [product, relatedCategories, banner] = await Promise.all([
       hasMatch(tx, db.collection('products').where('status', '==', 'ACTIVE').where('categoryId', '==', id)),
-      hasMatch(tx, db.collection('categories').where('active', '==', true).where('path', 'array-contains', id)),
+      tx.get(db.collection('categories').where('active', '==', true)
+        .where('path', 'array-contains', id).limit(2)),
       hasMatch(tx, db.collection('banners').where('active', '==', true)
         .where('actionType', '==', 'CATEGORY').where('actionValue', '==', id)),
     ]);
-    if (product || child || banner) throw new CatalogError('failed-precondition');
+    const activeDescendant = relatedCategories.docs.some((category) => category.id !== id);
+    if (product || activeDescendant || banner) throw new CatalogError('failed-precondition');
   } else if (await hasMatch(tx, db.collection('products').where('status', '==', 'ACTIVE')
     .where('brandId', '==', id))) {
     throw new CatalogError('failed-precondition');
