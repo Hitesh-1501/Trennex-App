@@ -35,16 +35,19 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: '22'
-          cache: npm
-          cache-dependency-path: firebase-tests/package-lock.json
-      - name: Require clean Functions lockfile before privileged install
-        working-directory: functions
-        run: npm audit --package-lock-only --audit-level=low
-      - name: Require clean Firebase CLI lockfile before privileged install
-        working-directory: firebase-tests
-        run: npm audit --package-lock-only --audit-level=low
-      - run: npm ci --prefix firebase-tests
-      - run: npm ci --prefix functions
+          package-manager-cache: false
+      - name: Audit Functions lockfile
+        run: npm audit --prefix functions --package-lock-only --audit-level=low
+      - name: Audit deployment lockfile
+        run: npm audit --prefix deployment-toolchain --package-lock-only --audit-level=low
+      - name: Install Functions dependencies
+        run: npm ci --prefix functions --ignore-scripts --no-audit --no-fund
+      - name: Install deployment toolchain
+        run: npm ci --prefix deployment-toolchain --ignore-scripts --no-audit --no-fund
+      - name: Audit installed Functions dependencies
+        run: npm audit --prefix functions --audit-level=low
+      - name: Audit installed deployment dependencies
+        run: npm audit --prefix deployment-toolchain --audit-level=low
       - name: Authenticate to staging with short-lived credentials
         uses: google-github-actions/auth@v3
         with:
@@ -52,4 +55,4 @@ jobs:
           workload_identity_provider: ${{ vars.STAGING_WIF_PROVIDER }}
           service_account: ${{ vars.STAGING_DEPLOY_SERVICE_ACCOUNT }}
       - name: Deploy Functions, Firestore rules and indexes, and Storage rules
-        run: ./firebase-tests/node_modules/.bin/firebase deploy --config firebase.json --project trennex-staging-ebbeb --only functions,firestore,storage --non-interactive
+        run: node deployment-toolchain/node_modules/firebase-tools/lib/bin/firebase.js deploy --config firebase.json --project trennex-staging-ebbeb --only functions,firestore,storage --non-interactive
