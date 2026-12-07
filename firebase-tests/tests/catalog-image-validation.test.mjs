@@ -20,6 +20,18 @@ test('all 24 current catalog images have matching signatures and safe dimensions
   assert.ok(images.every((image) => image.width > 0 && image.height > 0));
 });
 
+test('seeded category icons have usable thumbnail proportions', async () => {
+  const icons = await Promise.all(
+    catalog.categories.map((item) => validateCatalogAsset(drawables, item.iconAsset)),
+  );
+  for (const icon of icons) {
+    assert.ok(icon.width >= 24 && icon.height >= 24,
+      `${path.basename(icon.filePath)} is too small for the category thumbnail`);
+    assert.ok(icon.width / icon.height >= 0.5 && icon.width / icon.height <= 2,
+      `${path.basename(icon.filePath)} has an unsuitable category thumbnail aspect ratio`);
+  }
+});
+
 test('rejects misleading extension, truncated content and excessive dimensions', async () => {
   const jpeg = await readFile(path.join(assets, catalog.products[0].imageAsset));
   const png = await readFile(path.join(drawables, catalog.categories[0].iconAsset));

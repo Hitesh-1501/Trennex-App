@@ -6,6 +6,7 @@ const { validGrant } = require('../../admin-authorization');
 const { CatalogError, normalizedName, slugFromName } = require('./catalog-validation');
 const { categoryKeys, brandKeys, reserve } = require('./catalog-keys');
 const { encodeCursor, decodeCursor } = require('./catalog-cursor');
+const { resolveApproved } = require('../media/media-repository');
 
 const MIGRATION = 'catalogMigration/c4';
 
@@ -34,7 +35,7 @@ function approvedCategoryIcon(value) {
   if (!value || typeof value !== 'object' || Array.isArray(value)
       || typeof value.storagePath !== 'string'
       || value.storagePath.length > 512
-      || !/^catalog\/categories\/[A-Za-z0-9_./-]+\.(?:png|jpe?g|webp)$/i.test(value.storagePath)
+      || !(/^(?:catalog\/categories\/[A-Za-z0-9_./-]+\.(?:png|jpe?g|webp)|catalog\/media\/med_[a-f0-9]{24}\/thumb\.webp)$/i.test(value.storagePath))
       || value.storagePath.split('/').some((part) => !part || part === '.' || part === '..')
       || typeof value.url !== 'string' || value.url.length > 2048
       || !value.url.startsWith('https://')) {
@@ -54,7 +55,7 @@ function entitySummary(kind, id, data) {
     return { ...common, parentId: data.parentId ?? null, level: data.level,
       icon: approvedCategoryIcon(data.icon) };
   }
-  return common;
+  return { ...common, logo: approvedCategoryIcon(data.logo) };
 }
 
 function entityDetail(kind, id, data) {
@@ -154,7 +155,7 @@ async function checkDependencies(tx, db, kind, id) {
   }
 }
 
-async function mutate(db, session, kind, action, input) {
+async function mutate(db, session, kind, action, input, bucket) {
   const collection = kind === 'category' ? 'categories' : 'brands';
   const id = input.id || slugFromName(input.patch.name);
   const targetPath = `${collection}/${id}`;
@@ -211,6 +212,19 @@ async function mutate(db, session, kind, action, input) {
           }
           icon = selected;
         }
+        if (patch.iconMediaAssetId) {
+          try {
+            icon = await resolveApproved(tx, db, bucket, patch.iconMediaAssetId,
+              nextName, 1, 'thumbnail');
+          } catch { throw new CatalogError('failed-precondition'); }
+        }
+      }
+      let logo = before?.logo ?? null;
+      if (kind === 'brand' && patch.logoMediaAssetId) {
+        try {
+          logo = await resolveApproved(tx, db, bucket, patch.logoMediaAssetId,
+            nextName, 1, 'thumbnail');
+        } catch { throw new CatalogError('failed-precondition'); }
       }
       const keys = kind === 'category' ? categoryKeys(slug, normalized, parentId)
         : brandKeys(slug, normalized);
@@ -223,7 +237,7 @@ async function mutate(db, session, kind, action, input) {
         active: before?.active ?? false, sortOrder: patch.sortOrder ?? before?.sortOrder,
         revision: (before?.revision || 0) + 1,
         createdAt: before?.createdAt ?? now, updatedAt: now,
-        ...(kind === 'category' ? { parentId, path, level, icon } : {}) };
+        ...(kind === 'category' ? { parentId, path, level, icon } : { logo }) };
     } else {
       if (before.active === input.active) throw new CatalogError('failed-precondition');
       if (kind === 'category' && input.active) {
