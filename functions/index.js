@@ -2,12 +2,14 @@ const { onCall, HttpsError } = require('firebase-functions/v2/https');
 const { getFirestore, FieldValue } = require('firebase-admin/firestore');
 const { initializeApp } = require('firebase-admin/app');
 const { getAuth } = require('firebase-admin/auth');
+const { getStorage } = require('firebase-admin/storage');
 const { validateQuestion, formatPrice, selectProducts, parseGroundedAnswer } = require('./assistant-core');
 const { getAdminSession } = require('./admin/sessions/get-admin-session');
 const { getAdminDashboard } = require('./admin/dashboard/get-admin-dashboard');
 const catalog = require('./admin/catalog/catalog-callables');
 const productCatalog = require('./admin/catalog/product-callables');
 const catalogSupport = require('./admin/catalog/catalog-support');
+const media = require('./admin/media/media-callables');
 
 initializeApp();
 
@@ -22,16 +24,29 @@ for (const name of [
   'listAdminBrands', 'saveAdminBrand', 'setAdminBrandActive',
 ]) {
   exports[name] = onCall({ region: REGION, maxInstances: 2, concurrency: 10,
-    timeoutSeconds: 30 }, (request) => catalog[name](request, { auth: getAuth(), db }));
+    timeoutSeconds: 30 }, (request) => catalog[name](request,
+    { auth: getAuth(), db, bucket: getStorage().bucket() }));
 }
 for (const name of Object.keys(productCatalog)) {
   exports[name] = onCall({ region: REGION, maxInstances: 2, concurrency: 10,
-    timeoutSeconds: 30 }, (request) => productCatalog[name](request, { auth: getAuth(), db }));
+    timeoutSeconds: 30 }, (request) => productCatalog[name](request,
+    { auth: getAuth(), db, bucket: getStorage().bucket() }));
 }
 for (const name of ['getAdminCatalogReferences', 'reconcileAdminCatalogOperation',
   'getAdminProductReadiness']) {
   exports[name] = onCall({ region: REGION, maxInstances: 2, concurrency: 10,
     timeoutSeconds: 30 }, (request) => catalogSupport[name](request, { auth: getAuth(), db }));
+}
+for (const name of [
+  'beginAdminMediaUpload', 'finalizeAdminMediaUpload', 'listAdminMedia',
+  'listAdminApprovedMedia', 'getAdminMedia', 'archiveAdminMedia',
+  'listAdminPendingMediaUploads', 'getAdminMediaOperationStatus',
+]) {
+  exports[name] = onCall({ region: REGION, maxInstances: 2,
+    concurrency: name === 'finalizeAdminMediaUpload' ? 2 : 10,
+    memory: name === 'finalizeAdminMediaUpload' ? '1GiB' : '256MiB',
+    timeoutSeconds: name === 'finalizeAdminMediaUpload' ? 120 : 30 },
+  (request) => media[name](request, { auth: getAuth(), db, bucket: getStorage().bucket() }));
 }
 const MAX_QUANTITY = 10;
 const safeId = (value) => typeof value === 'string'

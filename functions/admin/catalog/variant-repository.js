@@ -7,6 +7,7 @@ const { reserve } = require('./catalog-keys');
 const { encodeCursor, decodeCursor } = require('./catalog-cursor');
 const { validRevision, openMutation, recordMutation } = require('./catalog-repository');
 const { approvedImage, variantAfter, publishable } = require('./catalog-lifecycle');
+const { resolveApproved } = require('../media/media-repository');
 const { MAX_VARIANTS, variantState } = require('./product-repository');
 
 function variantIdFor(uid, operationId) {
@@ -63,7 +64,7 @@ async function getVariant(db, input) {
   return { variant: detail(snap.id, snap.data()) };
 }
 
-async function mutateVariant(db, session, action, input) {
+async function mutateVariant(db, session, action, input, bucket) {
   const id = input.variantId ?? variantIdFor(session.uid, input.operationId);
   const productRef = db.doc(`products/${input.productId}`);
   const variantRef = productRef.collection('variants').doc(id);
@@ -100,6 +101,12 @@ async function mutateVariant(db, session, action, input) {
         patch.media = approvedImage(patch.approvedMediaRef.sourceVariantId
           ? source.data().image : source.data().thumbnail);
         delete patch.approvedMediaRef;
+      }
+      if (patch.approvedMediaAssetId) {
+        try {
+          patch.media = await resolveApproved(tx, db, bucket, patch.approvedMediaAssetId);
+          delete patch.approvedMediaAssetId;
+        } catch { throw new CatalogError('failed-precondition'); }
       }
       after = variantAfter(before, patch, input.productId, now);
       if (!after.sku || !after.name) throw new CatalogError('failed-precondition');

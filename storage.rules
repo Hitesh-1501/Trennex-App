@@ -35,6 +35,50 @@ service firebase.storage {
       allow write: if false;
     }
 
+    match /catalog/media/{assetId}/{fileName} {
+      // The object may exist before approval after a retry or crash. Registry approval
+      // is the publication boundary; archived assets stay readable for existing refs.
+      allow get: if (fileName == 'full.webp' || fileName == 'thumb.webp')
+        && firestore.exists(/databases/(default)/documents/mediaAssets/$(assetId))
+        && firestore.get(/databases/(default)/documents/mediaAssets/$(assetId)).data.status
+          in ['APPROVED', 'ARCHIVED'];
+      allow list, write: if false;
+    }
+
+    match /admin-media/pending/{userId}/{uploadId}/original {
+      allow create: if resource == null
+        && request.auth != null
+        && request.auth.uid == userId
+        && request.auth.token.trennexRole == 'admin'
+        && request.resource.size > 0
+        && request.resource.size <= 10 * 1024 * 1024
+        && request.resource.contentType.matches('image/(jpeg|png|webp)')
+        && request.resource.metadata.uploadId == uploadId
+        && request.resource.metadata.sha256.matches('[a-f0-9]{64}')
+        && request.resource.metadata.grantVersion.matches('[1-9][0-9]*')
+        && firestore.exists(/databases/(default)/documents/mediaUploadTickets/$(uploadId))
+        && firestore.get(/databases/(default)/documents/mediaUploadTickets/$(uploadId)).data.uid == userId
+        && firestore.get(/databases/(default)/documents/mediaUploadTickets/$(uploadId)).data.path
+          == 'admin-media/pending/' + userId + '/' + uploadId + '/original'
+        && firestore.get(/databases/(default)/documents/mediaUploadTickets/$(uploadId)).data.state == 'ISSUED'
+        && firestore.get(/databases/(default)/documents/mediaUploadTickets/$(uploadId)).data.expiresAt > request.time
+        && firestore.get(/databases/(default)/documents/mediaUploadTickets/$(uploadId)).data.byteLength == request.resource.size
+        && firestore.get(/databases/(default)/documents/mediaUploadTickets/$(uploadId)).data.sha256
+          == request.resource.metadata.sha256
+        && firestore.get(/databases/(default)/documents/mediaUploadTickets/$(uploadId)).data.expectedContentType
+          == request.resource.contentType
+        && firestore.get(/databases/(default)/documents/mediaUploadTickets/$(uploadId)).data.grantVersion
+          == int(request.resource.metadata.grantVersion)
+        && firestore.exists(/databases/(default)/documents/adminRoleGrants/$(userId))
+        && firestore.get(/databases/(default)/documents/adminRoleGrants/$(userId)).data.targetUid == userId
+        && firestore.get(/databases/(default)/documents/adminRoleGrants/$(userId)).data.active == true
+        && firestore.get(/databases/(default)/documents/adminRoleGrants/$(userId)).data.operationState == 'SUCCEEDED'
+        && 'media' in firestore.get(/databases/(default)/documents/adminRoleGrants/$(userId)).data.scopes
+        && firestore.get(/databases/(default)/documents/adminRoleGrants/$(userId)).data.version
+          == firestore.get(/databases/(default)/documents/mediaUploadTickets/$(uploadId)).data.grantVersion;
+      allow get, list, update, delete: if false;
+    }
+
     match /users/{userId}/{fileName} {
       allow read: if owns(userId);
       allow create, update: if owns(userId)

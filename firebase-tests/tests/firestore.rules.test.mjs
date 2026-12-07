@@ -120,6 +120,12 @@ describe('catalog rules', () => {
     await assertFails(setDoc(doc(admin(), 'catalogMigration/c4'), { state: 'READY' }));
     await assertFails(setDoc(doc(admin(), 'catalogOperationResults/forged'), { response: {} }));
     await assertFails(setDoc(doc(admin(), 'catalogCounters/legacyId'), { next: 1 }));
+    for (const path of ['mediaAssets/med_test', 'mediaUploadTickets/upl_test',
+      'mediaUploadQuotas/test', 'mediaOperationResults/test', 'mediaCleanupAudit/test']) {
+      await seed(path, { status: 'APPROVED' });
+      await assertFails(getDoc(doc(admin(), path)));
+      await assertFails(setDoc(doc(admin(), path), { status: 'FORGED' }));
+    }
     await assertFails(setDoc(doc(admin(), 'products/active-product/variants/forged'), {
       active: true, priceMinor: 1,
     }));

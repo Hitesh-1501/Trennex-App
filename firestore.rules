@@ -135,6 +135,22 @@ service cloud.firestore {
       allow write: if false;
     }
 
+    match /mediaAssets/{assetId} {
+      allow read, write: if false;
+    }
+
+    match /mediaUploadTickets/{uploadId} {
+      allow read, write: if false;
+    }
+
+    match /mediaUploadQuotas/{quotaId} {
+      allow read, write: if false;
+    }
+
+    match /mediaOperationResults/{operationId} {
+      allow read, write: if false;
+    }
+
     match /coupons/{couponId} {
       allow read: if hasAdminScope('promotions');
       allow write: if false;

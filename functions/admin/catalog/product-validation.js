@@ -103,7 +103,8 @@ function saveProduct(data) {
   else if (data.expectedRevision !== undefined) throw new v.CatalogError('invalid-argument');
   const fields = ['name', 'shortDescription', 'description', 'categoryId', 'brandId',
     'tags', 'shippingInformation', 'warrantyInformation', 'returnPolicy',
-    'specifications', 'featured', 'newArrival', 'sortOrder', 'approvedMediaRef'];
+    'specifications', 'featured', 'newArrival', 'sortOrder', 'approvedMediaRef',
+    'approvedMediaAssetIds'];
   const patch = v.object(data.patch, fields);
   if (!Object.keys(patch).length || (!productId && patch.name === undefined)) {
     throw new v.CatalogError('invalid-argument');
@@ -122,6 +123,14 @@ function saveProduct(data) {
   if (patch.newArrival !== undefined) flag(patch.newArrival);
   if (patch.sortOrder !== undefined) v.sortOrder(patch.sortOrder);
   if (patch.approvedMediaRef !== undefined) mediaRef(patch.approvedMediaRef);
+  if (patch.approvedMediaAssetIds !== undefined) {
+    if (patch.approvedMediaRef !== undefined || !Array.isArray(patch.approvedMediaAssetIds)
+        || patch.approvedMediaAssetIds.length < 1 || patch.approvedMediaAssetIds.length > 20
+        || new Set(patch.approvedMediaAssetIds).size !== patch.approvedMediaAssetIds.length) {
+      throw new v.CatalogError('invalid-argument');
+    }
+    patch.approvedMediaAssetIds.forEach(v.identifier);
+  }
   return { productId, expectedRevision: data.expectedRevision,
     operationId: data.operationId, patch };
 }
@@ -156,7 +165,8 @@ function saveVariant(data) {
   if (variantId) v.revision(data.expectedRevision);
   else if (data.expectedRevision !== undefined) throw new v.CatalogError('invalid-argument');
   const patch = v.object(data.patch,
-    ['sku', 'name', 'attributes', 'priceMinor', 'mrpMinor', 'sortOrder', 'approvedMediaRef']);
+    ['sku', 'name', 'attributes', 'priceMinor', 'mrpMinor', 'sortOrder',
+      'approvedMediaRef', 'approvedMediaAssetId']);
   if (!Object.keys(patch).length || (!variantId && ['sku', 'name', 'priceMinor', 'mrpMinor', 'sortOrder']
     .some((field) => patch[field] === undefined))) throw new v.CatalogError('invalid-argument');
   if (patch.sku !== undefined) patch.sku = sku(patch.sku);
@@ -168,6 +178,10 @@ function saveVariant(data) {
       && patch.mrpMinor < patch.priceMinor) throw new v.CatalogError('invalid-argument');
   if (patch.sortOrder !== undefined) v.sortOrder(patch.sortOrder);
   if (patch.approvedMediaRef !== undefined) mediaRef(patch.approvedMediaRef, true);
+  if (patch.approvedMediaAssetId !== undefined) {
+    if (patch.approvedMediaRef !== undefined) throw new v.CatalogError('invalid-argument');
+    v.identifier(patch.approvedMediaAssetId);
+  }
   return { productId, variantId, expectedRevision: data.expectedRevision,
     operationId: data.operationId, patch };
 }

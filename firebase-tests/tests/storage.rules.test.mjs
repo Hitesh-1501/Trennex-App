@@ -2,6 +2,7 @@ import { after, before, beforeEach, describe, test } from 'node:test';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
+import { createHash } from 'node:crypto';
 import {
   assertFails,
   assertSucceeds,
@@ -91,6 +92,62 @@ describe('catalog assets', () => {
       await assertFails(deleteObject(ref(adminStorage(), objectPath)));
       await assertSucceeds(getBytes(ref(publicStorage(), objectPath)));
     }
+  });
+});
+
+describe('C5 ticketed media boundary', () => {
+  const uploadId = 'upl_0123456789abcdef01234567';
+  const objectPath = `admin-media/pending/admin-user/${uploadId}/original`;
+  const hash = createHash('sha256').update(onePixelPng).digest('hex');
+  const metadata = { contentType: 'image/png',
+    customMetadata: { uploadId, sha256: hash, grantVersion: '1' } };
+  const ticket = (changes = {}) => ({ schemaVersion: 1, uid: 'admin-user',
+    grantVersion: 1, path: objectPath, state: 'ISSUED',
+    expectedContentType: 'image/png', byteLength: onePixelPng.length,
+    sha256: hash, expiresAt: new Date(Date.now() + 10 * 60_000), ...changes });
+  const seedTicket = async (data = ticket()) => testEnvironment.withSecurityRulesDisabled(
+    (context) => setDoc(doc(context.firestore(), `mediaUploadTickets/${uploadId}`), data));
+
+  test('only active media-grant owner can create exact pending object once', async () => {
+    await seedTicket();
+    await assertFails(uploadBytes(ref(storageFor('buyer-1'), objectPath),
+      onePixelPng, metadata));
+    await assertSucceeds(uploadBytes(ref(adminStorage(), objectPath),
+      onePixelPng, metadata));
+    await assertFails(uploadBytes(ref(adminStorage(), objectPath),
+      onePixelPng, metadata));
+    await assertFails(getBytes(ref(adminStorage(), objectPath)));
+    await assertFails(deleteObject(ref(adminStorage(), objectPath)));
+  });
+
+  test('expired, revoked, changed-version and mismatched tickets fail closed', async () => {
+    await seedTicket(ticket({ expiresAt: new Date(Date.now() - 1000) }));
+    await assertFails(uploadBytes(ref(adminStorage(), objectPath), onePixelPng, metadata));
+    await seedTicket(ticket({ grantVersion: 2 }));
+    await assertFails(uploadBytes(ref(adminStorage(), objectPath), onePixelPng, metadata));
+    await seedTicket();
+    await assertFails(uploadBytes(ref(adminStorage(), objectPath), onePixelPng,
+      { ...metadata, customMetadata: { uploadId, sha256: '0'.repeat(64) } }));
+    await assertFails(uploadBytes(ref(adminStorage(), objectPath), onePixelPng,
+      { ...metadata, customMetadata: { ...metadata.customMetadata, grantVersion: '2' } }));
+    await assertFails(uploadBytes(ref(adminStorage(), objectPath), onePixelPng,
+      { contentType: 'image/jpeg', customMetadata: metadata.customMetadata }));
+    await seedGrant(false, ['media']);
+    await assertFails(uploadBytes(ref(adminStorage(), objectPath), onePixelPng, metadata));
+  });
+
+  test('catalog scope alone cannot upload; approved derivatives require registry approval', async () => {
+    await seedTicket();
+    await seedGrant(true, ['catalog']);
+    await assertFails(uploadBytes(ref(adminStorage(), objectPath), onePixelPng, metadata));
+    const approvedPath = 'catalog/media/med_0123456789abcdef01234567/full.webp';
+    await seedObject(approvedPath);
+    await assertFails(getBytes(ref(publicStorage(), approvedPath)));
+    await testEnvironment.withSecurityRulesDisabled((context) =>
+      setDoc(doc(context.firestore(), 'mediaAssets/med_0123456789abcdef01234567'),
+        { status: 'APPROVED' }));
+    await assertSucceeds(getBytes(ref(publicStorage(), approvedPath)));
+    await assertFails(deleteObject(ref(adminStorage(), approvedPath)));
   });
 });
 
