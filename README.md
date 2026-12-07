@@ -1,13 +1,5 @@
 # TrenNex Android App
 
-**C4 dependency security update (2026-12-04):** Backend Functions now use Firebase Admin 14.5.1 and Functions 7.4.0. Local Node 22 syntax, unit, rules and emulator integration checks pass, and the backend npm audit reports zero vulnerabilities. See `ADMIN_CATALOG_C4_REFINEMENT.md`. Staging deployment and live acceptance remain C4.6 work.
-
-**Current C4 quality gate (2026-12-04):** C4.1–C4.5 are locally implemented and the consolidated pre-deployment refinement is locally verified. C4.6 staging deployment and live acceptance remain pending. See `ADMIN_CATALOG_C4_REFINEMENT.md`. The C4.2.2 project position below is a historical backend snapshot.
-
-**Historical C4.2.2 project position (2026-12-03):** Major milestone **C** remains open. Development phase **C4 — Catalog Management**, sub-phase **C4.2**, execution step **C4.2.2** has locally implemented trusted product/variant operations on the accepted C4.2.1 category/brand foundation. This backend is not deployed or live-verified. **C4.3** category/brand Web Admin UI is next under separate authorization; **D** is the next major milestone. See `ADMIN_CATALOG_C422.md` for current contracts, `ADMIN_CATALOG_C421.md` for the prior implementation and `ADMIN_CATALOG_C41.md` for the historical approved proposal. C3 retains conditional staging dashboard acceptance; prior A+B/C2 limits remain and production is untouched.
-
-TrenNex is a native Android shopping application built with Kotlin. It includes phone authentication, product browsing, search, cart and wishlist persistence, account management, and map-based delivery addresses stored in Firebase Firestore.
-
 ## Features
 
 - Phone-number login and OTP verification with Firebase Authentication
