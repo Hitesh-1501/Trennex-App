@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 const repo = resolve(fileURLToPath(new URL('../../', import.meta.url)));
 const require = createRequire(import.meta.url);
 const { prepareFunctionsUpload } = require('../node_modules/firebase-tools/lib/deploy/functions/prepareFunctionsUpload.js');
-const tracked = execFileSync('git', ['ls-files', '-z', '--', 'functions'], { cwd: repo })
+const tracked = execFileSync('git', ['ls-files', '--cached', '--others', '--exclude-standard', '-z', '--', 'functions'], { cwd: repo })
   .toString('utf8').split('\0').filter(Boolean);
 const expected = tracked.map((path) => path.replace(/^functions[\\/]/, '').replaceAll('\\', '/')).sort();
 const clean = await mkdtemp(join(tmpdir(), 'trennex-c4-pack-clean-'));

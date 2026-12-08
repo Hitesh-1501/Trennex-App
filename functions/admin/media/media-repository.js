@@ -264,6 +264,18 @@ async function resolveApproved(tx, db, bucket, assetId, altText, sortOrder = 1,
   if (!snap.exists || snap.data().status !== 'APPROVED'
       || snap.data().revision < 1 || !snap.data().full?.storagePath
       || !snap.data().thumbnail?.storagePath) throw new MediaError('failed-precondition');
+  if (snap.data().origin === 'LEGACY_APPROVED') {
+    const data = snap.data();
+    const { approvedReference, legacyAssetId } = require('./legacy-media-inspect');
+    if (assetId !== legacyAssetId(data.legacySourcePath, data.legacyField)
+        || data.full.storagePath !== data.originalPath
+        || data.thumbnail.storagePath !== data.originalPath
+        || !approvedReference(data.full, bucket, data.originalPath)
+        || !approvedReference(data.thumbnail, bucket, data.originalPath)) {
+      throw new MediaError('failed-precondition');
+    }
+    return { ...data[rendition], altText: altText ?? data.altText, sortOrder };
+  }
   if (snap.data().full.storagePath !== `catalog/media/${assetId}/full.webp`
       || snap.data().thumbnail.storagePath !== `catalog/media/${assetId}/thumb.webp`)
     throw new MediaError('failed-precondition');

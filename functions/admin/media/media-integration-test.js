@@ -8,6 +8,8 @@ const sharp = require('sharp');
 const { sha256 } = require('./media-processing');
 const { cleanupExpired, stableId } = require('./media-repository');
 const { inspectLegacy } = require('./legacy-media-inspect');
+const { backfillProposal } = require('./legacy-media-inspect');
+const { page: backfillPage, verifyAll } = require('./legacy-media-backfill');
 const media = require('./media-callables');
 const catalog = require('../catalog/catalog-callables');
 const products = require('../catalog/product-callables');
@@ -139,10 +141,46 @@ async function main() {
     url: 'https://example.invalid/legacy.png' } });
   const inspected = await inspectLegacy(db, bucket, { source: 'categories', limit: 25 });
   const legacy = inspected.records.find((entry) => entry.sourcePath === 'categories/legacy-media-test');
-  assert.equal(legacy.status, 'UNREGISTERED');
-  assert.equal(legacy.sha256, sha256(bytes));
-  assert.equal(legacy.storagePath, legacyPath);
+  assert.equal(legacy.status, 'INVALID_REFERENCE');
   assert.equal(inspected.dryRun, true);
+  const legacyUrl = `http://10.0.2.2:9199/v0/b/${bucket.name}/o/${encodeURIComponent(legacyPath)}?alt=media`;
+  await db.doc('categories/legacy-media-test').set({ icon: { storagePath: legacyPath,
+    url: legacyUrl, altText: 'Legacy copper image' } });
+  const verified = await inspectLegacy(db, bucket, { source: 'categories', limit: 25 });
+  const proposal = backfillProposal(verified);
+  assert.equal(proposal.ready, true);
+  assert.equal(proposal.entries.length, 1);
+  assert.equal(proposal.entries[0].sha256, sha256(bytes));
+  const manifest = { schemaVersion: 1, projectId: 'demo-trennex', entries: proposal.entries };
+  const run = (apply = false) => backfillPage(db, bucket, { projectId: 'demo-trennex',
+    manifest, apply, confirmation: apply ? 'BACKFILL-LEGACY-MEDIA:demo-trennex' : '' });
+  assert.equal((await run()).mode, 'DRY_RUN');
+  const changed = structuredClone(manifest);
+  changed.entries[0].sha256 = '0'.repeat(64);
+  assert.equal((await backfillPage(db, bucket, { projectId: 'demo-trennex',
+    manifest: changed })).unmatched.length, 1);
+  await db.doc('categories/legacy-media-test').update({ 'icon.altText': 'Changed after review' });
+  assert.equal((await run(true)).mode, 'HELD');
+  await db.doc('categories/legacy-media-test').update({ 'icon.altText': 'Legacy copper image' });
+  assert.equal((await run(true)).applied, 1);
+  const registered = await db.doc(`mediaAssets/${proposal.entries[0].assetId}`).get();
+  assert.equal(registered.get('origin'), 'LEGACY_APPROVED');
+  assert.equal(registered.get('full.url'), legacyUrl);
+  let remaining = 4;
+  while (remaining-- > 0) {
+    const step = await run(true);
+    if (step.next === null) break;
+  }
+  assert.equal((await run(true)).mode, 'ALREADY_COMPLETE');
+  assert.deepEqual((await verifyAll(db, bucket, { projectId: 'demo-trennex',
+    manifest })).issues, []);
+  await grantRef.update({ active: true });
+  const reused = await catalog.saveAdminCategory(request({ operationId: 'media-legacy-cat-0001',
+    patch: { name: 'Legacy media reuse', sortOrder: 3,
+      iconMediaAssetId: proposal.entries[0].assetId } }), services);
+  const reusedDoc = await db.doc(`categories/${reused.result.category.id}`).get();
+  assert.equal(reusedDoc.get('icon.url'), legacyUrl);
+  assert.equal(reusedDoc.get('icon.storagePath'), legacyPath);
   console.log('C5.2 media emulator integration passed');
 }
 

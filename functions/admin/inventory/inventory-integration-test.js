@@ -153,6 +153,12 @@ async function main() {
   await firstVariant.update({ active: false });
   assert.equal((await refreshProductAvailability(db, product.id)).availability,
     'OUT_OF_STOCK');
+  // Duplicate and delayed trigger deliveries read current inventory, never
+  // replay an older event's quantities into the product projection.
+  assert.equal((await refreshProductAvailability(db, product.id)).availability,
+    'OUT_OF_STOCK');
+  assert.equal((await require('./reconcile-availability').inspect(db, product.id)).expected,
+    'OUT_OF_STOCK');
   await firstVariant.update({ active: true });
   assert.equal((await refreshProductAvailability(db, product.id)).availability,
     'LOW_STOCK');
