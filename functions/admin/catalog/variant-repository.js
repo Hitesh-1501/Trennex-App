@@ -114,7 +114,8 @@ async function mutateVariant(db, session, action, input, bucket) {
         const existingInventory = await tx.get(inventoryRef);
         if (existingInventory.exists) throw new CatalogError('already-exists');
         newInventory = { schemaVersion: 1, productId: input.productId, variantId: id,
-          onHand: 0, reserved: 0, available: 0, lowStockThreshold: 5, updatedAt: now };
+          onHand: 0, reserved: 0, available: 0, lowStockThreshold: 5,
+          revision: 1, updatedAt: now };
       }
       for (const [kind, value] of [['variantId', id], ['variantSku', after.sku]]) {
         const reservation = await reserve(tx, db, kind, value, variantRef.path, now);

@@ -94,6 +94,8 @@ jobs:
         run: ./node_modules/.bin/firebase emulators:exec --config ../firebase.json --project demo-trennex --only auth,firestore,functions 'node ../functions/admin/catalog/product-integration-test.js'
       - name: Media approval, catalog assignment and cleanup integration
         run: ./node_modules/.bin/firebase emulators:exec --config ../firebase.json --project demo-trennex --only firestore,storage 'node ../functions/admin/media/media-integration-test.js'
+      - name: Inventory adjustment, checkout and revision migration integration
+        run: ./node_modules/.bin/firebase emulators:exec --config ../firebase.json --project demo-trennex --only auth,firestore,functions 'node ../functions/admin/inventory/inventory-integration-test.js'
 
   catalog:
     runs-on: ubuntu-latest
