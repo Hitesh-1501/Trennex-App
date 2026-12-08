@@ -31,9 +31,13 @@ async function main() {
     attributes: {},
   });
   await db.doc('inventory/test-variant').set({
+    productId: 'test-product',
+    variantId: 'test-variant',
     onHand: 5,
     available: 5,
     reserved: 0,
+    lowStockThreshold: 5,
+    revision: 1,
   });
   const cartRef = db.doc(`users/${user.uid}/cartItems/test-variant`);
   await cartRef.set({ productId: 'test-product', variantId: 'test-variant', quantity: 4 });
@@ -89,6 +93,7 @@ async function main() {
     throw new Error('Order preview image was not mapped from the catalog thumbnail');
   }
   if (inventory.data().available !== 3) throw new Error('Inventory was not decremented');
+  if (inventory.data().revision !== 2) throw new Error('Checkout inventory revision was not advanced');
   if (request.data().status !== 'PROCESSED') throw new Error('Request was not marked processed');
 
   const duplicate = await callCreateOrder('test-request');

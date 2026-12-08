@@ -343,6 +343,17 @@ describe('B5 scoped admin roles', () => {
     await assertSucceeds(getDoc(doc(admin(), 'coupons/code-scoped')));
   });
 
+  test('inventory movement, operation result and migration records remain server-only', async () => {
+    for (const pathName of ['stockMovements/movement-1',
+      'inventoryOperationResults/operation-1', 'inventoryMigration/c5']) {
+      await seed(pathName, { schemaVersion: 1 });
+      await assertFails(getDoc(doc(admin(), pathName)));
+      await assertFails(getDoc(doc(user('buyer-1'), pathName)));
+      await assertFails(setDoc(doc(admin(), pathName), { schemaVersion: 2 }));
+      await assertFails(setDoc(doc(user('buyer-1'), pathName), { schemaVersion: 2 }));
+    }
+  });
+
   test('role claim alone, grant alone, legacy boolean and editable profile cannot grant access', async () => {
     const legacy = testEnvironment.authenticatedContext('legacy-admin', { admin: true }).firestore();
     const claimOnly = testEnvironment.authenticatedContext('claim-only', { trennexRole: 'admin' }).firestore();

@@ -24,7 +24,7 @@ test('missing metadata is an empty description and null icon', () => {
     level: 0 }), { id: 'tops', ...base, description: '', parentId: null,
     level: 0, icon: null });
   assert.deepEqual(entitySummary('brand', 'atlas', base),
-    { id: 'atlas', ...base, description: '' });
+    { id: 'atlas', ...base, description: '', logo: null });
 });
 
 test('unapproved media is withheld and malformed descriptions fail closed', () => {

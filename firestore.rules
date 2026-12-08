@@ -135,6 +135,18 @@ service cloud.firestore {
       allow write: if false;
     }
 
+    match /stockMovements/{movementId} {
+      allow read, write: if false;
+    }
+
+    match /inventoryOperationResults/{operationId} {
+      allow read, write: if false;
+    }
+
+    match /inventoryMigration/{migrationId} {
+      allow read, write: if false;
+    }
+
     match /mediaAssets/{assetId} {
       allow read, write: if false;
     }
