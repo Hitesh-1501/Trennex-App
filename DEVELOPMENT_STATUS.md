@@ -1,6 +1,12 @@
 # TrenNex development status
 
-## Current Milestone C position — C5.6.1 pre-deployment preparation, 2026-12-08
+## Current Milestone C position — C5.6.2 repository integration, 2026-12-09
+
+C5.6.1 is technically approved. Both existing development branches fetched and merged current `origin/master` normally, without conflicts, rebasing or force pushes. Backend local merge `2ccf9428a8a08bc98e3fc2a49753aa67075fa464` includes master `9919f236c2237a772fbbd83cb396bf6ae8c6e992`; Web local merge `04636be181f74de9d77c525e0bab2290bc753a60` includes master `bd12b68a8f5f82b158f68cf6ba92a2d3c476cc40`. Backend integration changed only README from its pre-merge development tree; Web integration changed no files. Both branches are now zero behind/nine ahead of master and have not been pushed. Six unrelated backend `.idea` files remain untracked and excluded. See `ADMIN_C56_REPOSITORY_INTEGRATION.md` for exact review and owner-side Git/PR steps.
+
+On the merged source, isolated Node 22.23.5 Functions syntax and **65/65** unit tests, the exact **36-export/38-index/73-file** manifest, manifest drift test, Windows Sharp full/thumbnail processing, and Firebase CLI ZIP packaging (**62** Functions files) passed. Functions runtime, deployment-toolchain, emulator-toolchain and Web Admin dependency audits each found **zero vulnerabilities**. Web Admin Node 22 typecheck, lint, non-writing format, **221/221** tests across 36 files including architecture checks, and production build passed. The unchanged backend application/rules tree retains C5.6.1 full rules **43/43**, demo emulator integrations, and Android staging build/lint with **23/23** unit tests as prior local evidence; they were not redundantly rerun. Hosted Linux CI and C5 staging acceptance are pending. The strict default staging audit/WIF gate remains unchanged; the retired C4 exception is inactive. No C5 deployment, migration, live IAM, production access, push or PR creation occurred. A+B deferrals and earlier conditional limitations remain open.
+
+## Historical C5.6.1 pre-deployment preparation — 2026-12-08
 
 C5.5 is locally closed by technical approval. C5.6.1 prepared a consolidated C5 strict deployment manifest (36 exact exports, 38 exact index definitions and 73 hashed source/config/toolchain files), credential-free Linux Sharp packaging CI, reviewed legacy media backfill with deterministic registry IDs and checkpoint, and one-product availability recovery. The existing strict staging audit, WIF boundary, C4 history, checkout semantics and grant isolation remain unchanged. See `ADMIN_C56_PREDEPLOYMENT_READINESS.md` for exact files, commands, IAM, costs and holds. No staging change occurred.
 

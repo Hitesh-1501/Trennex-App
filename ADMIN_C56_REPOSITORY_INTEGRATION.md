@@ -1,0 +1,67 @@
+# C5.6.2 repository integration and hosted CI preparation
+
+**Prepared 2026-12-09.** This record covers local integration preparation for Milestone C, development phase C5, execution step C5.6.2. It is not staging deployment or C5 live acceptance. The original 17 owner requirements, A+B deferrals and C2–C4 conditional limits retain their documented status. C6 remains on hold.
+
+## Repository position and conflict review
+
+| Repository | Existing development branch | Refreshed `origin/master` | Local merge commit | Master behind / development ahead |
+| --- | --- | --- | --- | --- |
+| Android / Firebase backend | `codex/trennex-development` | `9919f236c2237a772fbbd83cb396bf6ae8c6e992` | `2ccf9428a8a08bc98e3fc2a49753aa67075fa464` | 0 / 9 |
+| Web Admin | `codex/trennex-admin-development` | `bd12b68a8f5f82b158f68cf6ba92a2d3c476cc40` | `04636be181f74de9d77c525e0bab2290bc753a60` | 0 / 9 |
+
+Both development branches matched their remote development refs before integration. `git fetch` refreshed master and development refs. The backend master-only tree difference from the common base was a six-line `README.md` removal; Web master had no tree difference. Normal `git merge --no-edit origin/master` completed in both branches without conflicts, rebasing, forced updates or source overwrites. Compared with the pre-merge development tips, backend changed **only `README.md`** and Web changed **no files**. The C4 Sports correction, C5.1–C5.6.1 implementation, all application functionality, rules, lockfiles and workflow source remain present. The backend's six unrelated `.idea` files remain untracked; they must not be staged. Neither merge was pushed.
+
+The backend PR diff against current master includes the committed C4 asset correction and C5 media, inventory, catalog, checkout, rules, indexes, tests, CI and documentation changes listed by `git diff --name-status origin/master...HEAD`. The Web PR diff includes media/inventory features and catalog integration within `src/features`, shared schemas and Firebase initialization within `src/lib`, route composition, design-system styles, tests and documentation. Feature-first ownership remains intact: backend trusted media and inventory modules own privileged operations; catalog validates references; checkout retains actual-stock authority; Web services invoke SDK callables, hooks coordinate data, components render, and shared modules do not import feature internals. The Web architecture test checks feature boundaries and cycles. No new runtime dependency, production configuration, direct Web privileged write or Obsidian & Copper change was introduced in C5.6.2.
+
+## Deployment artifact and security
+
+After both merges, `node deployment-toolchain/scripts/c5-artifact.mjs` verified the unchanged exact reviewed set: **36 Cloud Function exports, 38 composite index definitions, field overrides and 73 hashed source/config/toolchain files**. `functions/package.json` and lockfile pin Sharp **0.35.6**. The Firebase CLI **15.38.1** ZIP check matched **62** Functions source files. The backend PR workflow has a credential-free Ubuntu/Node 22 deployment-toolchain job: clean production install with lifecycle scripts disabled, strict installed and lockfile audits, exact manifest drift tests, native Linux Sharp decode/full-size/thumbnail processing and actual Firebase ZIP packaging. Its emulator job runs rules and media, inventory, catalog, checkout/assistant regressions on demo resources. The Android job builds staging and runs unit tests; catalog validation runs separately. The workflow YAML parsed locally.
+
+The active `deploy-staging.yml` remains master-only, staging-environment protected and explicitly targets `trennex-staging-ebbeb`. It runs strict zero-finding Functions and deployment-toolchain audits before short-lived WIF authentication. The retired C4 controlled exception/workflow remains inactive and its expiry was not extended. The Web PR workflow uses Node 22, `npm ci`, local preview, App Check disabled, read-only checkout, no Firebase credentials, and typecheck/lint/non-writing format/tests/build/audit. No hosted C5 job has run yet. The C5 manifest must be regenerated **only after reviewing any covered file diff** introduced by further integration work; CI never updates the baseline automatically.
+
+The `firebase-tests` lockfile contains ten Firebase JS entries declaring Node `>=24.12.0`: `@firebase/ai`, `app`, `app-compat`, `auth`, `auth-compat`, `firestore`, `firestore-compat`, `rules-unit-testing`, `storage` and `storage-compat`. Local Node **22.23.5** clean installation and demo emulator execution succeeded in C5.6.1 despite those engine warnings. This is a declared-support mismatch, not proof of hosted Node 22 compatibility. Do not upgrade or override them blindly. Hosted Ubuntu Node 22 emulator and Sharp jobs are the compatibility gate. Hold integration if clean installation, emulator discovery, rules, Sharp native processing or package verification fails.
+
+## Verification and evidence boundary
+
+New on the merged tree: Functions syntax and **65/65** unit tests passed on isolated Node 22.23.5; exact C5 artifact validation, manifest drift test **1/1**, Windows Sharp full/thumbnail smoke and CLI ZIP packaging passed. Functions, deployment-toolchain, firebase-tests and Web Admin npm audits each reported **zero vulnerabilities** after read-only registry access. Backend and Web workflow YAML parsed. Web Admin Node 22 typecheck, lint, non-writing format, **221/221 tests across 36 files** (including architecture boundaries), and production build passed. The first sandbox Vitest attempt produced no result and was stopped; the outside-sandbox rerun completed successfully with local fixtures and no live Firebase access. Final `git diff --check` passed in both repositories. No credential, environment, generated-output or `.idea` path appears in either proposed PR diff.
+
+C5.6.1 full applicable tests remain valid for the final merged application source because the backend merge changed only `README.md` and Web merge changed no tree files: Firestore/Storage rules **43/43**, demo media/inventory/catalog/checkout/assistant/admin/dashboard integrations, Android `assembleStaging testStagingUnitTest lintStaging` with **23/23** unit tests, Web typecheck/lint/non-writing format/**221/221** tests/build and zero-finding audits. These are **prior local evidence on identical application source**, not newly rerun emulator, Android or browser tests in C5.6.2. No hosted CI success, staging C5 deployment, migration, visual acceptance or live Web SDK behavior is claimed. Browser control failed before navigation in C5.6.1; the owner checklist remains in `ADMIN_C56_PREDEPLOYMENT_READINESS.md`.
+
+## Exact owner-side Git and PR sequence
+
+The current uncommitted C5.6.2 batch is **documentation only**. Review it first, then stage exactly these paths. Keep all six backend `.idea` files, private `.env.local`, credentials, debug logs, `node_modules`, build outputs and generated artifacts out of commits.
+
+```powershell
+Set-Location 'D:\AndroidStudioProjects\TrenNex'
+git status --short
+git add -- ADMIN_C56_REPOSITORY_INTEGRATION.md DEVELOPMENT_STATUS.md
+git diff --cached --check
+git diff --cached --name-status
+git commit -m 'docs: record C5 repository integration and CI readiness'
+git push origin codex/trennex-development
+
+Set-Location 'D:\web projects\TrenNex-Admin'
+git status --short
+git add -- DEVELOPMENT_STATUS.md
+git diff --cached --check
+git diff --cached --name-status
+git commit -m 'docs: record C5 integration and validation status'
+git push origin codex/trennex-admin-development
+```
+
+The normal master merges are already local. Before pushing, re-fetch and compare `git rev-list --left-right --count origin/master...HEAD` and the remote development refs; if either moved, review and merge the new master history normally, then revalidate any covered artifact changes. Do not force-push. No commit or push in the commands above was executed by this preparation step.
+
+Proposed backend PR title: **Integrate C5 media, inventory and staging validation**. Proposed description: C4 Sports correction; C5 trusted media/catalog integration and inventory/checkout compatibility; guarded backfills; 36-export/38-index exact manifest; Node 22/Sharp/ZIP CI; local Functions 65/65, rules 43/43, demo integrations, Android 23/23; zero-finding audits; hosted and staging acceptance pending. Proposed Web PR title: **Integrate C5 media and inventory admin workflows**. Proposed description: media upload/approval and inventory adjustment/history UI with trusted callable, recovery and grant boundaries; Obsidian & Copper preserved; Node 22 typecheck/lint/format/tests/build/audit evidence; live browser and staging acceptance pending. Create both as draft PRs targeting `master` after the explicit push. Review exact GitHub diff and excluded files before requesting final review. Example commands after pushing:
+
+```powershell
+Set-Location 'D:\AndroidStudioProjects\TrenNex'
+gh pr create --draft --base master --head codex/trennex-development --title 'Integrate C5 media, inventory and staging validation' --body 'Integrates the reviewed C4 correction and C5 media, inventory, catalog and checkout work. Includes guarded migrations, exact deployment manifest and Node 22 CI. Local tests and zero-finding audits passed; hosted CI and staging acceptance remain pending. See ADMIN_C56_REPOSITORY_INTEGRATION.md.'
+Set-Location 'D:\web projects\TrenNex-Admin'
+gh pr create --draft --base master --head codex/trennex-admin-development --title 'Integrate C5 media and inventory admin workflows' --body 'Integrates C5 media and inventory admin UI with trusted callable, recovery and grant boundaries. Local typecheck, lint, format, 221 tests, build and zero-finding audit passed; hosted CI and live acceptance remain pending. See DEVELOPMENT_STATUS.md.'
+```
+
+Expected backend jobs: `android-staging`, `functions`, `firebase-emulators`, `catalog`, `deployment-toolchain`. Expected Web job: `validate`. Merge only after all required jobs pass on the exact proposed commits, security audits remain zero, native Linux Sharp/ZIP evidence passes, no unexpected diff or secret appears, and reviewers approve both PRs. Hosted PR success is not deployment approval.
+
+## Decision and next gate
+
+**C5.6.2 local repository integration: GO for owner-reviewed documentation commits, pushes and draft PRs.** Both branches contain current master history without conflicts; the reviewed C5 artifact remains valid. **C5 staging preflight: NO-GO until hosted CI and PR review pass.** Then seek separate authorization for read-only staging baseline inspection, IAM verification and backup planning. Actual deployment, index build, legacy media and inventory migrations, live combined acceptance and C6 remain separately gated by `ADMIN_C56_PREDEPLOYMENT_READINESS.md` and owner approval.
