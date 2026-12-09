@@ -120,6 +120,12 @@ describe('catalog rules', () => {
     await assertFails(setDoc(doc(admin(), 'catalogMigration/c4'), { state: 'READY' }));
     await assertFails(setDoc(doc(admin(), 'catalogOperationResults/forged'), { response: {} }));
     await assertFails(setDoc(doc(admin(), 'catalogCounters/legacyId'), { next: 1 }));
+    for (const path of ['mediaAssets/med_test', 'mediaUploadTickets/upl_test',
+      'mediaUploadQuotas/test', 'mediaOperationResults/test', 'mediaCleanupAudit/test']) {
+      await seed(path, { status: 'APPROVED' });
+      await assertFails(getDoc(doc(admin(), path)));
+      await assertFails(setDoc(doc(admin(), path), { status: 'FORGED' }));
+    }
     await assertFails(setDoc(doc(admin(), 'products/active-product/variants/forged'), {
       active: true, priceMinor: 1,
     }));
@@ -335,6 +341,17 @@ describe('B5 scoped admin roles', () => {
     await assertSucceeds(getDoc(doc(admin(), 'products/draft-scoped')));
     await assertSucceeds(getDoc(doc(admin(), 'inventory/sku-scoped')));
     await assertSucceeds(getDoc(doc(admin(), 'coupons/code-scoped')));
+  });
+
+  test('inventory movement, operation result and migration records remain server-only', async () => {
+    for (const pathName of ['stockMovements/movement-1',
+      'inventoryOperationResults/operation-1', 'inventoryMigration/c5']) {
+      await seed(pathName, { schemaVersion: 1 });
+      await assertFails(getDoc(doc(admin(), pathName)));
+      await assertFails(getDoc(doc(user('buyer-1'), pathName)));
+      await assertFails(setDoc(doc(admin(), pathName), { schemaVersion: 2 }));
+      await assertFails(setDoc(doc(user('buyer-1'), pathName), { schemaVersion: 2 }));
+    }
   });
 
   test('role claim alone, grant alone, legacy boolean and editable profile cannot grant access', async () => {

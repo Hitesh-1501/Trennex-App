@@ -1,6 +1,18 @@
 # TrenNex plan
 
-## Current Milestone C position, 2026-12-05 — C4.6.2 risk assessment
+## Current Milestone C position, 2026-12-07 — C5.5 local implementation
+
+C5.4 inventory backend is locally complete by technical approval, and C5.5 Inventory Admin UI is locally implemented in the separate Web Admin repository. C5.6 deployment and live acceptance remain open alongside C5.2/C5.3 media holds. See `DEVELOPMENT_STATUS.md`, `ADMIN_INVENTORY_C54_IMPLEMENTATION.md` and Web Admin `ADMIN_INVENTORY_C55_IMPLEMENTATION.md`. Major milestone C remains open; D is next. All 17 owner requirements, A+B deferrals and prior conditional limits remain tracked.
+
+## Historical Milestone C position, 2026-12-06 — C5.1 architecture
+
+The owner has closed C4 and authorized C5.1 architecture/planning. `ADMIN_MEDIA_INVENTORY_C51.md` defines the proposed secure media registry/upload pipeline, revisioned inventory and checkout compatibility, Web Admin/Android boundaries, migration and C5.2–C5.6 acceptance plan. Technical approval is required before C5.2 implementation; no live change was made. Major milestone C remains open, D is next, and the 17 owner requirements, A+B deferrals and prior conditional limitations remain tracked. The historical C4 closure-gate evidence follows.
+
+## Historical Milestone C position, 2026-12-06 — C4.6.4 closure gate
+
+Development phase C4 has reached staging cleanup: backend deployment #7 and post-merge CI passed, and read-only checks verified the archived test product, inactive test brand/category, audit results, inventory consistency and public archive exclusion. The latest Web Admin C4 fixes remain on its development branch, outside protected `master`; hosted Web Admin CI and final visual review remain unverified. C4 final acceptance and C5 start therefore remain on hold. The controlled staging risk exception is time-limited and the strict default deployment gate remains in force. Major milestone C stays open; D is the next major milestone. See `DEVELOPMENT_STATUS.md` for exact evidence. All 17 owner requirements, A+B deferrals and earlier conditional limitations remain intact.
+
+## Historical Milestone C position, 2026-12-05 — C4.6.2 risk assessment
 
 Major milestone C remains open. C4.1–C4.5 and C4.6.1 are locally complete; backend PR #20 and the Web Admin PR are merged, and backend post-merge workflow #22 passed all four jobs. C4.6.2–C4.6.4 remain blocked pending a controlled privileged deployment decision. The existing isolated CI exception does not authorize deployment. The owner now requires actual C4 staging deployment and live acceptance **before C5**; C5 is on hold. D remains the next major milestone. See `C4_CONTROLLED_STAGING_DEPLOYMENT.md`, `C4_DEPLOYMENT_READINESS.md` and `DEVELOPMENT_STATUS.md`. All 17 owner requirements, A+B deferrals and prior conditional limits remain open as recorded.
 

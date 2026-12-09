@@ -102,8 +102,9 @@ function save(data, kind) {
   if (id === undefined && data.expectedRevision !== undefined) throw new CatalogError('invalid-argument');
   if (id !== undefined) revision(data.expectedRevision);
   const allowed = kind === 'category'
-    ? ['name', 'description', 'sortOrder', 'parentId', 'iconSourceCategoryId']
-    : ['name', 'description', 'sortOrder'];
+    ? ['name', 'description', 'sortOrder', 'parentId', 'iconSourceCategoryId',
+      'iconMediaAssetId']
+    : ['name', 'description', 'sortOrder', 'logoMediaAssetId'];
   const patch = object(data.patch, allowed);
   if (Object.keys(patch).length === 0) throw new CatalogError('invalid-argument');
   if (id === undefined && (patch.name === undefined || patch.sortOrder === undefined)) {
@@ -114,6 +115,11 @@ function save(data, kind) {
   if (patch.sortOrder !== undefined) sortOrder(patch.sortOrder);
   if (patch.parentId !== undefined && patch.parentId !== null) identifier(patch.parentId);
   if (patch.iconSourceCategoryId !== undefined) identifier(patch.iconSourceCategoryId);
+  if (patch.iconMediaAssetId !== undefined) {
+    if (patch.iconSourceCategoryId !== undefined) throw new CatalogError('invalid-argument');
+    identifier(patch.iconMediaAssetId);
+  }
+  if (patch.logoMediaAssetId !== undefined) identifier(patch.logoMediaAssetId);
   return { id, expectedRevision: data.expectedRevision, operationId: data.operationId, patch };
 }
 

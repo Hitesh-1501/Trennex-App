@@ -47,7 +47,7 @@ async function invoke(request, services, kind, operation) {
       }
       return { schemaVersion: 1, result };
     }
-    const result = await mutate(services.db, first, kind, operation, input);
+    const result = await mutate(services.db, first, kind, operation, input, services.bucket);
     return { schemaVersion: 1, result };
   } catch (error) {
     throw sanitize(error);

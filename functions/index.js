@@ -1,13 +1,21 @@
 const { onCall, HttpsError } = require('firebase-functions/v2/https');
+const { onDocumentWritten } = require('firebase-functions/v2/firestore');
 const { getFirestore, FieldValue } = require('firebase-admin/firestore');
 const { initializeApp } = require('firebase-admin/app');
 const { getAuth } = require('firebase-admin/auth');
+const { getStorage } = require('firebase-admin/storage');
 const { validateQuestion, formatPrice, selectProducts, parseGroundedAnswer } = require('./assistant-core');
 const { getAdminSession } = require('./admin/sessions/get-admin-session');
 const { getAdminDashboard } = require('./admin/dashboard/get-admin-dashboard');
 const catalog = require('./admin/catalog/catalog-callables');
 const productCatalog = require('./admin/catalog/product-callables');
 const catalogSupport = require('./admin/catalog/catalog-support');
+const media = require('./admin/media/media-callables');
+const inventoryAdmin = require('./admin/inventory/inventory-callables');
+const { quantities } = require('./admin/inventory/inventory-model');
+const { sold, movementId } = require('./admin/inventory/inventory-checkout');
+const { refreshProductAvailability } = require('./admin/inventory/inventory-projection');
+const { InventoryError } = require('./admin/inventory/inventory-validation');
 
 initializeApp();
 
@@ -22,16 +30,51 @@ for (const name of [
   'listAdminBrands', 'saveAdminBrand', 'setAdminBrandActive',
 ]) {
   exports[name] = onCall({ region: REGION, maxInstances: 2, concurrency: 10,
-    timeoutSeconds: 30 }, (request) => catalog[name](request, { auth: getAuth(), db }));
+    timeoutSeconds: 30 }, (request) => catalog[name](request,
+    { auth: getAuth(), db, bucket: getStorage().bucket() }));
 }
+for (const name of ['listAdminInventory', 'getAdminInventory',
+  'listAdminStockMovements', 'adjustAdminStock',
+  'reconcileAdminInventoryOperation']) {
+  exports[name] = onCall({ region: REGION, maxInstances: 2, concurrency: 10,
+    timeoutSeconds: 30 }, (request) => inventoryAdmin[name](request,
+    { auth: getAuth(), db }));
+}
+exports.refreshInventoryAvailability = onDocumentWritten({
+  document: 'inventory/{variantId}', region: REGION, maxInstances: 2,
+  concurrency: 10, retry: true }, async (event) => {
+  const productId = event.data?.after?.data()?.productId
+    ?? event.data?.before?.data()?.productId;
+  if (!productId) return;
+  try { await refreshProductAvailability(db, productId); }
+  catch (error) {
+    if (error instanceof InventoryError) {
+      console.error('Inventory projection held', { code: error.code });
+      return;
+    }
+    throw error;
+  }
+});
 for (const name of Object.keys(productCatalog)) {
   exports[name] = onCall({ region: REGION, maxInstances: 2, concurrency: 10,
-    timeoutSeconds: 30 }, (request) => productCatalog[name](request, { auth: getAuth(), db }));
+    timeoutSeconds: 30 }, (request) => productCatalog[name](request,
+    { auth: getAuth(), db, bucket: getStorage().bucket() }));
 }
 for (const name of ['getAdminCatalogReferences', 'reconcileAdminCatalogOperation',
   'getAdminProductReadiness']) {
   exports[name] = onCall({ region: REGION, maxInstances: 2, concurrency: 10,
     timeoutSeconds: 30 }, (request) => catalogSupport[name](request, { auth: getAuth(), db }));
+}
+for (const name of [
+  'beginAdminMediaUpload', 'finalizeAdminMediaUpload', 'listAdminMedia',
+  'listAdminApprovedMedia', 'getAdminMedia', 'archiveAdminMedia',
+  'listAdminPendingMediaUploads', 'getAdminMediaOperationStatus',
+]) {
+  exports[name] = onCall({ region: REGION, maxInstances: 2,
+    concurrency: name === 'finalizeAdminMediaUpload' ? 2 : 10,
+    memory: name === 'finalizeAdminMediaUpload' ? '1GiB' : '256MiB',
+    timeoutSeconds: name === 'finalizeAdminMediaUpload' ? 120 : 30 },
+  (request) => media[name](request, { auth: getAuth(), db, bucket: getStorage().bucket() }));
 }
 const MAX_QUANTITY = 10;
 const safeId = (value) => typeof value === 'string'
@@ -222,10 +265,10 @@ exports.createOrder = onCall({ region: REGION }, async (request) => {
       const inventoryRef = db.doc(`inventory/${variantSnapshot.id}`);
       const inventorySnapshot = await transaction.get(inventoryRef);
       const inventory = inventorySnapshot.data() || {};
-      const available = Number(inventory.available);
-      const onHand = Number(inventory.onHand);
-      if (!inventorySnapshot.exists || !Number.isInteger(available)
-          || !Number.isInteger(onHand) || available < quantity || onHand < quantity) {
+      let stock;
+      try { stock = quantities(inventory, variantSnapshot.id); } catch { /* fail closed */ }
+      if (!inventorySnapshot.exists || !stock || stock.productId !== productSnapshot.id
+          || stock.available < quantity || stock.onHand < quantity) {
         throw new HttpsError('failed-precondition', 'One or more items are out of stock.');
       }
 
@@ -244,14 +287,16 @@ exports.createOrder = onCall({ region: REGION }, async (request) => {
         lineTotalMinor: priceMinor * quantity,
         returnPolicy: product.returnPolicy || null,
         inventoryRef,
-        available,
-        onHand,
+        available: stock.available,
+        onHand: stock.onHand,
       });
       const reservation = inventoryReservations.get(inventoryRef.path);
       inventoryReservations.set(inventoryRef.path, {
         ref: inventoryRef,
-        available,
-        onHand,
+        available: stock.available,
+        onHand: stock.onHand,
+        productId: productSnapshot.id,
+        stock,
         quantity: (reservation?.quantity || 0) + quantity,
       });
     }
@@ -316,10 +361,19 @@ exports.createOrder = onCall({ region: REGION }, async (request) => {
     });
 
     for (const reservation of inventoryReservations.values()) {
-      transaction.update(reservation.ref, {
-        onHand: reservation.onHand - reservation.quantity,
-        available: reservation.available - reservation.quantity,
-        updatedAt: now,
+      let change;
+      try { change = sold(reservation.stock, reservation.ref.id,
+        reservation.productId, reservation.quantity); }
+      catch { throw new HttpsError('failed-precondition', 'One or more items are out of stock.'); }
+      transaction.update(reservation.ref, { ...change.after, updatedAt: now });
+      transaction.create(db.doc(`stockMovements/${movementId(uid, requestId, reservation.ref.id)}`), {
+        schemaVersion: 1, productId: reservation.productId, variantId: reservation.ref.id,
+        kind: 'CHECKOUT', deltaOnHand: -reservation.quantity,
+        beforeOnHand: change.before.onHand, afterOnHand: change.after.onHand,
+        beforeAvailable: change.before.available, afterAvailable: change.after.available,
+        beforeRevision: change.before.revision, afterRevision: change.after.revision,
+        reasonCode: 'CHECKOUT', note: '', actorUid: null,
+        checkoutOrderId: orderRef.id, createdAt: now,
       });
     }
 

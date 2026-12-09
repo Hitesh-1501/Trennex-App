@@ -92,6 +92,10 @@ jobs:
         run: ./node_modules/.bin/firebase emulators:exec --config ../firebase.json --project demo-trennex --only auth,firestore,functions 'node ../functions/admin/catalog/catalog-integration-test.js'
       - name: Product, variant and recovery integration
         run: ./node_modules/.bin/firebase emulators:exec --config ../firebase.json --project demo-trennex --only auth,firestore,functions 'node ../functions/admin/catalog/product-integration-test.js'
+      - name: Media approval, catalog assignment and cleanup integration
+        run: ./node_modules/.bin/firebase emulators:exec --config ../firebase.json --project demo-trennex --only firestore,storage 'node ../functions/admin/media/media-integration-test.js'
+      - name: Inventory adjustment, checkout and revision migration integration
+        run: ./node_modules/.bin/firebase emulators:exec --config ../firebase.json --project demo-trennex --only auth,firestore,functions 'node ../functions/admin/inventory/inventory-integration-test.js'
 
   catalog:
     runs-on: ubuntu-latest
@@ -122,7 +126,17 @@ jobs:
         run: npm audit --prefix deployment-toolchain --package-lock-only --audit-level=low
       - name: Install deployment toolchain
         run: npm ci --prefix deployment-toolchain --ignore-scripts --no-audit --no-fund
+      - name: Install production Functions dependencies for Linux packaging
+        run: npm ci --prefix functions --omit=dev --ignore-scripts --no-audit --no-fund
       - name: Audit installed deployment dependencies
         run: npm audit --prefix deployment-toolchain --audit-level=low
+      - name: Audit installed Functions runtime dependencies
+        run: npm audit --prefix functions --omit=dev --audit-level=low
+      - name: Verify exact C5 deployment manifest
+        run: node deployment-toolchain/scripts/c5-artifact.mjs
+      - name: Verify C5 manifest drift tests
+        run: node --test deployment-toolchain/scripts/c5-artifact.test.mjs
+      - name: Decode and generate images with Linux Sharp
+        run: node deployment-toolchain/scripts/sharp-smoke.mjs
       - name: Verify Functions packaging
         run: node deployment-toolchain/scripts/pack-clean.mjs

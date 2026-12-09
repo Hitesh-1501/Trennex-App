@@ -11,7 +11,7 @@
     { "id": "beauty", "name": "Beauty", "slug": "beauty", "sortOrder": 7, "iconAsset": "categories_beauty.png" },
     { "id": "furniture", "name": "Furniture", "slug": "furniture", "sortOrder": 8, "iconAsset": "categories_furniture.png" },
     { "id": "toys-books", "name": "Toys & Books", "slug": "toys-books", "sortOrder": 9, "iconAsset": "iv_toys.png" },
-    { "id": "sports", "name": "Sports", "slug": "sports", "sortOrder": 10, "iconAsset": "iv_sports.png" }
+    { "id": "sports", "name": "Sports", "slug": "sports", "sortOrder": 10, "iconAsset": "category_sports.png" }
   ],
   "brands": [
     { "id": "samsung", "name": "Samsung", "slug": "samsung", "sortOrder": 1 },

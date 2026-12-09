@@ -7,6 +7,7 @@ const { keyPath, reserve } = require('./catalog-keys');
 const { encodeCursor, decodeCursor } = require('./catalog-cursor');
 const { MIGRATION, validRevision, openMutation, recordMutation } = require('./catalog-repository');
 const { mediaFromProduct, productAfter, derivedFromVariants, publishable } = require('./catalog-lifecycle');
+const { resolveApproved } = require('../media/media-repository');
 
 const MAX_VARIANTS = 50;
 const COUNTER = 'catalogCounters/legacyId';
@@ -146,7 +147,7 @@ async function archiveDependencies(tx, db, id) {
   if (!banner.empty || !curated.empty) throw new CatalogError('failed-precondition');
 }
 
-async function mutateProduct(db, session, action, input) {
+async function mutateProduct(db, session, action, input, bucket) {
   const id = input.productId ?? productIdFor(session.uid, input.operationId);
   const ref = db.doc(`products/${id}`);
   return db.runTransaction(async (tx) => {
@@ -174,6 +175,16 @@ async function mutateProduct(db, session, action, input) {
         if (!source.exists) throw new CatalogError('failed-precondition');
         patch.media = mediaFromProduct(source.data());
         delete patch.approvedMediaRef;
+      }
+      if (patch.approvedMediaAssetIds) {
+        try {
+          const images = [];
+          for (const [index, assetId] of patch.approvedMediaAssetIds.entries()) {
+            images.push(await resolveApproved(tx, db, bucket, assetId, undefined, index + 1));
+          }
+          patch.media = { thumbnail: images[0], images };
+          delete patch.approvedMediaAssetIds;
+        } catch { throw new CatalogError('failed-precondition'); }
       }
       let legacyId = before?.legacyId;
       if (!before) {
