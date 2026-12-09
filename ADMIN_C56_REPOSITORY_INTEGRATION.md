@@ -2,6 +2,88 @@
 
 **Prepared 2026-12-09.** This record covers local integration preparation for Milestone C, development phase C5, execution step C5.6.2. It is not staging deployment or C5 live acceptance. The original 17 owner requirements, A+B deferrals and C2–C4 conditional limits retain their documented status. C6 remains on hold.
 
+## Current PR #26 manifest correction — 2026-12-09
+
+[Backend PR #26](https://github.com/Hitesh-1501/Trennex-App/pull/26) at head `300cb62522a0e5f02404570c596297525e708b7d` failed [PR validation run 48340947377](https://github.com/Hitesh-1501/Trennex-App/actions/runs/48340947377) in `deployment-toolchain` at the exact C5 manifest step. Android staging, Functions, Firebase emulators and catalog jobs passed. The deployment-toolchain lockfile/install/runtime audits passed with **zero vulnerabilities**; drift tests, Linux Sharp and ZIP packaging were skipped after the manifest failure. GitHub's synthetic PR merge commit `9f6b987919157409105403294883707f88cb8cc6` has **no file differences** from the PR head according to the commit comparison, so repository integration did not cause the mismatch.
+
+**Confirmed cause:** Local Git has `core.autocrlf=true`, `.gitattributes` pins only `gradlew` to LF, and `git ls-files --eol` shows Git-index LF versus Windows-worktree CRLF for protected files. The C5.6.1 manifest recorded SHA-256 of the raw Windows worktree bytes. On Linux, `actions/checkout` materialized the committed LF bytes. Comparing all 73 reviewed paths with `git show HEAD:<path>` found **49 mismatches, all exactly CRLF-to-LF conversions**, zero other byte differences. The other 24 paths matched. The 49 paths were:
+
+```text
+.github/workflows/deploy-staging.yml
+.github/workflows/pr-validation.yml
+deployment-toolchain/package-lock.json
+deployment-toolchain/package.json
+deployment-toolchain/scripts/pack-clean.mjs
+firebase.json
+firestore.indexes.json
+firestore.rules
+functions/admin-authorization.js
+functions/admin-authorization.test.js
+functions/admin-roles.js
+functions/admin-roles.test.js
+functions/admin/catalog/catalog-callables.js
+functions/admin/catalog/catalog-cursor.js
+functions/admin/catalog/catalog-integration-test.js
+functions/admin/catalog/catalog-keys.js
+functions/admin/catalog/catalog-lifecycle.js
+functions/admin/catalog/catalog-migration.js
+functions/admin/catalog/catalog-repository.js
+functions/admin/catalog/catalog-response.test.js
+functions/admin/catalog/catalog-support.js
+functions/admin/catalog/catalog-support.test.js
+functions/admin/catalog/catalog-validation.js
+functions/admin/catalog/catalog-validation.test.js
+functions/admin/catalog/migrate-catalog.js
+functions/admin/catalog/product-callables.js
+functions/admin/catalog/product-integration-test.js
+functions/admin/catalog/product-repository.js
+functions/admin/catalog/product-validation.js
+functions/admin/catalog/product-validation.test.js
+functions/admin/catalog/variant-repository.js
+functions/admin/dashboard/dashboard-metrics.js
+functions/admin/dashboard/dashboard-metrics.test.js
+functions/admin/dashboard/dashboard-repository.js
+functions/admin/dashboard/dashboard-repository.test.js
+functions/admin/dashboard/dashboard-service.js
+functions/admin/dashboard/dashboard-validation.js
+functions/admin/dashboard/get-admin-dashboard.js
+functions/admin/dashboard/get-admin-dashboard.test.js
+functions/admin/sessions/get-admin-session.js
+functions/admin/sessions/get-admin-session.test.js
+functions/assistant-core.js
+functions/assistant-core.test.js
+functions/index.js
+functions/integration-test.js
+functions/manage-staging-admin.js
+functions/package-lock.json
+functions/package.json
+storage.rules
+```
+
+Exports, all 38 index definitions, field overrides, target and Sharp version were identical. No protected file was missing or ignored, path separator or sort order differed, and the PR merge tree added no content. The hosted job ran `npm ci` before comparison; the local lockfile still matches the committed LF blob after line-ending normalization, and the hosted log reports no lockfile rewrite. Thus there is no evidence of dependency-installation drift.
+
+The validator now hashes strict UTF-8 text after normalizing only CRLF to LF, the canonical Git form. It rejects invalid UTF-8, NUL and lone CR. It still compares exact file paths and SHA-256 values, export names, index definitions, field overrides, staging target and pinned Sharp. Diagnostics identify missing, added and changed file paths separately, without printing file contents or secrets. The reviewed manifest changed **50 hashes** only: the 49 proven line-ending equivalences above and the validator's own reviewed source hash. Every unchanged field and file path was asserted before recording those new hashes. The drift tests now cover LF/CRLF equivalence, actual content drift, missing/extra paths, index/field/export/Sharp/target drift and invalid bytes.
+
+**Targeted verification:** Windows Node 22.23.5 exact validation passed (36 exports, 38 indexes, 73 files); drift tests **2/2** passed; Firebase CLI 15.38.1 ZIP matched **62** Functions files. A temporary clean `git archive HEAD` checkout with the three reviewed correction files overlaid, LF bytes and its own minimal Git index passed exact validation and tests **2/2**. That temporary tree was removed. `git diff --check` passed. WSL exposes only the Docker Desktop utility distribution; a usable local Linux Node 22 environment was unavailable. Hosted Linux validation remains pending a PR rerun. The strict deployment workflow, security audits, credential isolation, application source and lockfiles were not changed.
+
+**Current staging and commit instructions** (owner review only; not executed here):
+
+```powershell
+Set-Location 'D:\AndroidStudioProjects\TrenNex'
+git status --short
+git add -- deployment-toolchain/scripts/c5-artifact.mjs deployment-toolchain/scripts/c5-artifact.test.mjs deployment-toolchain/c5-reviewed-manifest.json ADMIN_C56_REPOSITORY_INTEGRATION.md DEVELOPMENT_STATUS.md
+git diff --cached --check
+git diff --cached --name-status
+git commit -m 'fix: make C5 manifest validation line-ending independent'
+git push origin codex/trennex-development
+```
+
+Do not stage the six unrelated `.idea` files. PR #26 already exists; pushing the reviewed commit would rerun its five jobs. Do not create another PR. Merge or staging preflight remains **NO-GO** until the deployment-toolchain job completes its Linux manifest, Sharp and ZIP steps and all required jobs pass on the reviewed head. A successful PR run does not authorize Firebase deployment, IAM changes or migrations.
+
+## Historical pre-PR C5.6.2 preparation snapshot
+
+The remaining sections record the state before PR #26 and its hosted failure. The current correction and staging commands above supersede their older PR creation and validation instructions.
+
 ## Repository position and conflict review
 
 | Repository | Existing development branch | Refreshed `origin/master` | Local merge commit | Master behind / development ahead |

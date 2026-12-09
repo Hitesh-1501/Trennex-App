@@ -1,6 +1,12 @@
 # TrenNex development status
 
-## Current Milestone C position — C5.6.2 repository integration, 2026-12-09
+## Current Milestone C position — C5.6.2 hosted manifest correction, 2026-12-09
+
+Backend PR #26 hosted validation run `48340947377` passed Android staging, Functions, Firebase emulators and catalog; `deployment-toolchain` passed dependency installation and zero-finding audits, then failed exact C5 manifest validation. GitHub's synthetic PR merge had no file difference from head `300cb62522a0e5f02404570c596297525e708b7d`. The exact cause was 49 of 73 reviewed SHA-256 entries recorded from Windows CRLF working files while Git and Linux checkout use LF. All 49 normalized bytes matched committed Git blobs; exports, indexes, overrides, target, lockfile content and path set had no other drift. The validator now hashes strict UTF-8 Git-canonical LF text, rejects malformed/lone-CR/binary content and reports precise missing/added/changed paths. The reviewed manifest updates only those 49 digests and the changed validator's own digest. The strict deployment workflow, zero-vulnerability gates, WIF boundary and application functionality remain unchanged. See `ADMIN_C56_REPOSITORY_INTEGRATION.md` for the complete file list, evidence and exact selective staging commands.
+
+Targeted Windows Node 22.23.5 validation passed: 36 exact exports, 38 exact indexes, 73 reviewed files; drift tests **2/2**; Firebase CLI ZIP **62** Functions files; temporary LF clean Git archive validation and tests **2/2**; `git diff --check`. Local WSL had no usable Linux Node 22 distribution, so the hosted Linux rerun remains the acceptance gate for Sharp and ZIP. The six unrelated `.idea` files remain untracked. No commit, push, merge, deployment, migration, IAM change, production access or C6 work occurred in this correction. Earlier A+B deferrals and C2–C4 limitations remain unchanged.
+
+## Historical C5.6.2 repository integration snapshot — 2026-12-09
 
 C5.6.1 is technically approved. Both existing development branches fetched and merged current `origin/master` normally, without conflicts, rebasing or force pushes. Backend local merge `2ccf9428a8a08bc98e3fc2a49753aa67075fa464` includes master `9919f236c2237a772fbbd83cb396bf6ae8c6e992`; Web local merge `04636be181f74de9d77c525e0bab2290bc753a60` includes master `bd12b68a8f5f82b158f68cf6ba92a2d3c476cc40`. Backend integration changed only README from its pre-merge development tree; Web integration changed no files. Both branches are now zero behind/nine ahead of master and have not been pushed. Six unrelated backend `.idea` files remain untracked and excluded. See `ADMIN_C56_REPOSITORY_INTEGRATION.md` for exact review and owner-side Git/PR steps.
 
