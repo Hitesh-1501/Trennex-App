@@ -2,7 +2,33 @@
 
 **Prepared 2026-12-09.** This record covers local integration preparation for Milestone C, development phase C5, execution step C5.6.2. It is not staging deployment or C5 live acceptance. The original 17 owner requirements, A+B deferrals and C2–C4 conditional limits retain their documented status. C6 remains on hold.
 
-## Current PR #26 manifest correction — 2026-12-09
+## Current PR #26 Linux Sharp and packaging correction — 2026-12-09
+
+[Backend PR #26](https://github.com/Hitesh-1501/Trennex-App/pull/26) at head `3b118134f04c1d290b9b3cdbf055b2b99c5c7107` ran [PR validation 48344211912](https://github.com/Hitesh-1501/Trennex-App/actions/runs/48344211912). Android staging, Functions, Firebase emulators and catalog passed. In `deployment-toolchain`, clean installs, strict zero-finding audits, exact 36-export/38-index/73-file manifest and drift tests **2/2** passed. The Linux Sharp step failed before image processing at `sharp-smoke.mjs:9`: `require.resolve('@img/sharp-linux-x64')` raised `ERR_PACKAGE_PATH_NOT_EXPORTED`. ZIP packaging was skipped. Node was **22.23.5**.
+
+**Confirmed package contract:** pinned `@img/sharp-linux-x64@0.35.6` exports `./sharp.node`, `./package` and `./versions`, but no root. Pinned `@img/sharp-libvips-linux-x64@1.3.5` exports `./binary`, `./package`, `./lib` and `./versions`, but no root. The installed Windows native package has the same root restriction; the regression test reproduces it locally. Both Linux packages are present as optional entries with integrity digests in the unchanged `functions/package-lock.json`; the hosted failure path proves the native Sharp package was installed. The smoke script now resolves only supported subpaths, checks package versions and nonempty native files, loads Sharp, decodes PNG, generates full and thumbnail WebP, verifies dimensions and independently checks both output SHA-256 values. It does not skip processing or relax the native check.
+
+**Remaining workflow review:** `npm ci --prefix functions --omit=dev --ignore-scripts` installs pinned production dependencies and platform-selected optional binaries before Sharp executes; `require('sharp')` itself loaded in the failed hosted run. The current Ubuntu packaging step uses Python 3 standard-library `zipfile` to inspect Firebase CLI 15.38.1's ZIP, with no credentials or deployment authority. A concrete integrity gap was found: `pack-clean.mjs` previously compared ZIP entry names only. It now also compares SHA-256 of every archived file byte-for-byte with the reviewed Functions source, including `package.json` and `package-lock.json`. The dependency graph is not shipped inside this ZIP; the lockfile, npm integrity fields, clean install and strict audits govern dependency selection. No workflow, lockfile, runtime dependency, application feature or deployment approval gate changed.
+
+Only **two** reviewed C5 manifest digests changed after exact field/path review: `deployment-toolchain/scripts/sharp-smoke.mjs` and `deployment-toolchain/scripts/pack-clean.mjs`. Exports, indexes, overrides, Sharp pin, target and all other 71 file hashes remained identical. The manifest and test scripts remain separate from application code; feature-first boundaries and strict staging WIF/audit policy remain unchanged.
+
+**Targeted results on Windows Node 22.23.5:** exact C5 manifest **36/38/73** passed; native-export/line-ending/drift tests **3/3** passed; Sharp decoded PNG and produced validated full/thumbnail WebP; Firebase CLI ZIP matched **62/62 names and byte hashes**. A temporary clean LF Git archive with the reviewed correction files overlaid passed the manifest, tests **3/3** and Sharp smoke, then was removed. A separate execution of the same Python `zipfile` digest expression used on Linux matched all **62** files. Deployment-toolchain lockfile, installed deployment graph and Functions production audits each found **zero vulnerabilities**. PR and deployment workflow YAML, Node 22 step ordering, credential-free preparation and the unchanged strict staging gate were verified; `git diff --check` passed. Docker's Linux engine is not running and WSL has no usable Linux Node distribution, so genuine Linux execution remains **pending the hosted PR rerun**. The reviewed package export metadata and local Python ZIP path reduce, but do not replace, that hosted evidence.
+
+**Current owner-side staging commands** (review and execute separately; not run here):
+
+```powershell
+Set-Location 'D:\AndroidStudioProjects\TrenNex'
+git status --short
+git add -- deployment-toolchain/scripts/sharp-smoke.mjs deployment-toolchain/scripts/pack-clean.mjs deployment-toolchain/scripts/c5-artifact.test.mjs deployment-toolchain/c5-reviewed-manifest.json ADMIN_C56_REPOSITORY_INTEGRATION.md DEVELOPMENT_STATUS.md
+git diff --cached --check
+git diff --cached --name-status
+git commit -m 'fix: verify exported Sharp binaries and packaged source in CI'
+git push origin codex/trennex-development
+```
+
+Leave the six unrelated `.idea` files untracked. The existing PR #26 will rerun on a reviewed push. Do not merge or begin staging preflight until **all five jobs** pass and the deployment-toolchain log shows Linux Sharp image generation plus 62-file byte-verified ZIP packaging. Successful hosted CI is not authorization to deploy, change IAM, migrate or access production.
+
+## Historical PR #26 manifest correction — 2026-12-09
 
 [Backend PR #26](https://github.com/Hitesh-1501/Trennex-App/pull/26) at head `300cb62522a0e5f02404570c596297525e708b7d` failed [PR validation run 48340947377](https://github.com/Hitesh-1501/Trennex-App/actions/runs/48340947377) in `deployment-toolchain` at the exact C5 manifest step. Android staging, Functions, Firebase emulators and catalog jobs passed. The deployment-toolchain lockfile/install/runtime audits passed with **zero vulnerabilities**; drift tests, Linux Sharp and ZIP packaging were skipped after the manifest failure. GitHub's synthetic PR merge commit `9f6b987919157409105403294883707f88cb8cc6` has **no file differences** from the PR head according to the commit comparison, so repository integration did not cause the mismatch.
 

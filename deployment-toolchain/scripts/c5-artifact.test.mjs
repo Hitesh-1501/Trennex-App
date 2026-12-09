@@ -1,6 +1,20 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
 import { canonicalSha, compare } from './c5-artifact.mjs';
+
+test('Sharp native addon uses its exported subpath, not the package root', () => {
+  if (!['win32', 'linux'].includes(process.platform) || process.arch !== 'x64') return;
+  const require = createRequire(new URL('../../functions/package.json', import.meta.url));
+  const name = `@img/sharp-${process.platform}-x64`;
+  assert.throws(() => require.resolve(name), { code: 'ERR_PACKAGE_PATH_NOT_EXPORTED' });
+  assert.ok(require.resolve(`${name}/sharp.node`));
+  assert.equal(require(`${name}/package`).version, '0.35.6');
+  if (process.platform === 'linux') {
+    assert.ok(require.resolve('@img/sharp-libvips-linux-x64/binary'));
+    assert.equal(require('@img/sharp-libvips-linux-x64/package').version, '1.3.5');
+  }
+});
 
 test('Git LF and Windows CRLF checkout bytes have one reviewed text digest', () => {
   const lf = Buffer.from('const value = 1;\nconst next = 2;\n');
