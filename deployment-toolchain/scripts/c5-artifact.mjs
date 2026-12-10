@@ -21,6 +21,8 @@ const exactFiles = ['firebase.json', 'firestore.rules', 'storage.rules',
   'deployment-toolchain/scripts/c5-artifact.mjs',
   'deployment-toolchain/scripts/pack-clean.mjs',
   'deployment-toolchain/scripts/sharp-smoke.mjs',
+  'deployment-toolchain/scripts/c5-retry-deploy-guard.mjs',
+  'deployment-toolchain/scripts/c5-retry-deploy-guard.test.mjs',
   '.github/workflows/pr-validation.yml', '.github/workflows/deploy-staging.yml'];
 function sourcePaths(repo) {
   return execFileSync('git', ['ls-files', '--cached', '--others', '--exclude-standard', '-z',

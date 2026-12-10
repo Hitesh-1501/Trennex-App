@@ -136,6 +136,8 @@ jobs:
         run: node deployment-toolchain/scripts/c5-artifact.mjs
       - name: Verify C5 manifest drift tests
         run: node --test deployment-toolchain/scripts/c5-artifact.test.mjs
+      - name: Verify scoped retry deployment safeguards
+        run: node --test deployment-toolchain/scripts/c5-retry-deploy-guard.test.mjs
       - name: Decode and generate images with Linux Sharp
         run: node deployment-toolchain/scripts/sharp-smoke.mjs
       - name: Verify Functions packaging
