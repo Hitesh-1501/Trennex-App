@@ -1,6 +1,6 @@
 # C5.6.3A staging preflight and backup preparation
 
-**Historical baseline (9 December 2026).** The 26-index baseline and 38-index target below predate the partial C5 deployment and C5.6.3B correction. Current staging has 27 indexes and the retry-enabled inventory trigger; the revised target is **36 composites**. Follow `C5_INDEX_COMPATIBILITY.md` and the current `DEVELOPMENT_STATUS.md` for any resumed deployment. Do not repeat the completed backup solely because of this index correction.
+**Historical baseline (9 December 2026).** The 26-index baseline and 38-index target below predate the C5 deployment and C5.6.3B correction. The revised target is **36 composites**; all 36 are now READY, and both reviewed staging migrations completed in C5.6.3D. Follow `C5_INDEX_COMPATIBILITY.md`, `ADMIN_C56_STAGING_MIGRATION_EXECUTION.md` and the current `DEVELOPMENT_STATUS.md` for present status. The completed backup was not repeated during migration.
 
 **9 December 2026. Read-only preparation only. Target: `trennex-staging-ebbeb`.** No deployment, backup write, IAM change, migration write, or production access occurred. C5 live acceptance and C6 remain on hold. Preserve the original 17 owner requirements, A+B deferrals, and prior conditional acceptance limits.
 

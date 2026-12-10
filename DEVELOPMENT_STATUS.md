@@ -1,6 +1,46 @@
 # TrenNex development status
 
-## Current Milestone C position — C5.6.3B Firestore index deployment correction, 2026-12-10
+## Current Milestone C position — C5.6.3D staging migrations completed, 2026-12-10
+
+The owner explicitly authorized the legacy media registry and inventory revision migrations on `trennex-staging-ebbeb`. Mandatory preflight verified staging project number `1022979690987`, the active ADC identity and existing staging role, no emulator overrides, reviewed migration source, exact 36 ACTIVE Functions, 36 READY indexes, four field overrides and matching released Rules. The existing protected C5 backup evidence contained a successful Firestore export and isolated restore operation, 38 verified asset copies and 11 matching evidence-file hashes. The temporary restore-test database had since been removed, so its contents could not be re-read; the successful restore operation record remains. The approved private media manifest SHA-256 was `ec9e22acccb698677c076c0aceeebc320ab42fe07a9d81256d9b197f7d5333d3`. No IAM grant, deployment, new backup or production access occurred.
+
+Fresh media inspection and the final four-page dry-run matched all **50** manifest entries: 11 categories, 0 brands, 24 products, 15 variants, 21 distinct Storage objects, zero blockers or unmatched entries. The reviewed checkpointed CLI applied **50** legacy registry records across four pages (11/0/24/15). Post-migration `verify` returned **50/50, zero issues**. All records are `APPROVED` and `LEGACY_APPROVED`, with the reviewed source and Storage evidence; `mediaMigration/c5` is complete with `position:null`. Catalog and variant document data hashes remained unchanged; the 21 distinct objects retained their generations and SHA-256 hashes. No Storage object or catalog reference was rewritten.
+
+Fresh inventory inspection and dry-run each found **16** valid records missing revision, zero issues and zero writes. The reviewed CLI then initialized **16** revisions to `1` in one page. Post-inspection found **0** missing revisions or invalid records. Every original inventory field and per-record quantity matched the private preapply baseline; total on-hand/reserved/available remained **483/0/483**. `inventoryMigration/c5` is complete with the final cursor. Orders (8), grants (1), audit records (18) and stock movements (0) remained unchanged. All 12 products passed the read-only availability reconciliation inspector. The inventory trigger had 16 observed HTTP 204 requests and no ERROR log entry in the inspected two-hour window; per-event correlation was not established, and no repair was run. The reviewed guard still found 36 ACTIVE Functions.
+
+Full execution evidence, before/after counts and recovery limitations are in `ADMIN_C56_STAGING_MIGRATION_EXECUTION.md`. **C5.6.3D is complete; C5.6.4 live Web Admin/Android acceptance remains next. C5 is not yet complete and C6 remains on hold.** No application code, dependency, rules, IAM, deployment workflow, migration utility or Web Admin functionality changed. No commit or push was made. The original 17 requirements, A+B deferrals and prior conditional acceptance limits retain their recorded status.
+
+## Historical C5.6.3C postdeployment verification and dry-runs — 2026-12-10
+
+The owner-reported C5 staging deployment was checked directly against `trennex-staging-ebbeb` using read-only access. The existing deployed-function guard confirmed the **exact 36 reviewed Cloud Function exports, all ACTIVE**, including `refreshInventoryAvailability` with retry enabled. The existing index guard confirmed the **exact 36 reviewed composite definitions and four matching field overrides**; a later state check found **36/36 READY**. The released Firestore Rules source (`6eca72ab-7f2b-4454-abd7-63997018d4df`) and Storage Rules source (`1b5b691e-cb5b-4b5a-b4d9-8ac4dba80657`) matched the corresponding reviewed repository files after newline normalization.
+
+The inventory Eventarc trigger `refreshinventoryavailability-911393` is in `nam5`, listens for `google.cloud.firestore.document.v1.written`, and targets the `asia-south1` `refreshInventoryAvailability` Function. Its trigger and runtime identity are both `1022979690987-compute@developer.gserviceaccount.com`. Cloud Run revision `refreshinventoryavailability-00001-duw` has Ready, ConfigurationsReady and RoutesReady conditions true; no Cloud Run error entries were returned for the prior 24 hours. **Event delivery and stock-projection behavior were not exercised by this read-only check** and remain live acceptance requirements.
+
+Complete write-free legacy media inspection covered all four sources and all pagination: categories **11** references, brands **0**, products **24**, variants **15**; one page per source. All **50** were UNREGISTERED but eligible, with verified current source references, Storage generations, object SHA-256 hashes, MIME, byte lengths and image dimensions. A 50-entry reviewed manifest was written outside Git at `C:\Users\Asus\AppData\Local\TrenNex-C5-Migration\legacy-media-manifest.json` (private user-profile directory), SHA-256 **`ec9e22acccb698677c076c0aceeebc320ab42fe07a9d81256d9b197f7d5333d3`**. The actual migration CLI dry-run traversed all four pages and inspected all 50 entries: **zero blocked, zero unmatched, zero applied**. This manifest is a snapshot: repeat inspection and dry-run if references or object generations change before an approved write.
+
+Inventory revision inspection and dry-run each covered **all 16 records in one page**. All 16 lack revision and are eligible for revision `1`; both passes found **zero issues and zero writes**. Variant references and quantity invariants passed. Aggregate `onHand=483`, `reserved=0`, `available=483`, with `available=onHand-reserved`. Neither `mediaMigration/c5` nor `inventoryMigration/c5` marker exists. Expected migration effects, after separate owner authorization, are up to **50 legacy-approved media registry records plus page checkpoints** and **16 inventory revision updates plus checkpoint**; no catalog URLs, Storage objects or stock quantities are intended to change.
+
+**Next gate:** obtain separate approval for each migration write. Reverify staging project, current backups, marker absence, manifest hash, Rules, indexes and source/object drift immediately before apply. Use the exact guarded CLI commands below, inspecting every returned page and stopping on `HELD`, blocked/unmatched records or changed evidence. Do not begin C5 live acceptance or C6 until separately approved migrations, post-migration verification and combined Web Admin/Android acceptance pass. No migration write, backup, deployment, IAM change or production access occurred in C5.6.3C. The six unrelated `.idea` files remain untouched. Original owner requirements and previous deferrals retain their recorded status.
+
+```powershell
+Set-Location 'D:\AndroidStudioProjects\TrenNex'
+$P = 'trennex-staging-ebbeb'
+if ((gcloud config get-value project).Trim() -ne $P) { throw 'Wrong project' }
+if ($env:FIRESTORE_EMULATOR_HOST -or $env:FIREBASE_STORAGE_EMULATOR_HOST) { throw 'Emulator override' }
+$env:GCLOUD_PROJECT = $P
+$Manifest = 'C:\Users\Asus\AppData\Local\TrenNex-C5-Migration\legacy-media-manifest.json'
+$Sha = (Get-FileHash -Algorithm SHA256 -LiteralPath $Manifest).Hash.ToLowerInvariant()
+if ($Sha -ne 'ec9e22acccb698677c076c0aceeebc320ab42fe07a9d81256d9b197f7d5333d3') { throw 'Manifest changed' }
+# Only after separate owner approval for the media write; repeat until next is null.
+node functions/admin/media/migrate-legacy-media.js apply $P $Manifest $Sha "BACKFILL-LEGACY-MEDIA:$P"
+# After the final page:
+node functions/admin/media/migrate-legacy-media.js verify $P $Manifest $Sha
+# Only after separate owner approval for the inventory write; repeat until nextCursor is null.
+node functions/admin/inventory/migrate-inventory.js apply $P "BACKFILL-INVENTORY-REVISION:$P"
+node functions/admin/inventory/migrate-inventory.js inspect $P
+```
+
+## Historical C5.6.3B Firestore index deployment correction — 2026-12-10
 
 The latest owner-approved staging deployment passed the retry-policy and IAM stages, created the retry-enabled `refreshInventoryAvailability` trigger, uploaded but did not release new Rules, and began Firestore indexes. Cloud rejected the `mediaUploadTickets(expiresAt ASC, __name__ ASC)` declaration with HTTP 400: a single-field index with its implicit document-name suffix is not a necessary composite. Review of all 38 declarations found the same latent defect in `inventory(productId ASC, __name__ ASC)`. Both are removed; default ascending single-field indexes remain enabled and support the corresponding existing queries. The final plan is **36 composites (26 C4 + 8 media + 2 inventory)** and four unchanged field overrides. `C5_INDEX_COMPATIBILITY.md` records every original index, its query role and the disposition.
 
