@@ -119,6 +119,8 @@ test('workflow permits force only on the guarded single-function step', () => {
   assert.match(workflow, /c5-retry-deploy-guard\.mjs before/);
   assert.match(workflow, /c5-retry-deploy-guard\.mjs after/);
   assert.match(workflow, /c5-retry-deploy-guard\.mjs final/);
+  assert.match(workflow, /c5-artifact\.mjs --live-indexes before/);
+  assert.match(workflow, /c5-artifact\.mjs --live-indexes after/);
   assert.match(workflow, /--only functions,firestore,storage --non-interactive/);
   assert.match(workflow, /Audit Functions lockfile/);
   assert.match(workflow, /Audit deployment lockfile/);

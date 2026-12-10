@@ -495,20 +495,6 @@
       ]
     },
     {
-      "collectionGroup": "mediaUploadTickets",
-      "queryScope": "COLLECTION",
-      "fields": [
-        {
-          "fieldPath": "expiresAt",
-          "order": "ASCENDING"
-        },
-        {
-          "fieldPath": "__name__",
-          "order": "ASCENDING"
-        }
-      ]
-    },
-    {
       "collectionGroup": "mediaAssets",
       "queryScope": "COLLECTION",
       "fields": [
@@ -623,20 +609,6 @@
           "order": "ASCENDING"
         },
         {
-          "fieldPath": "__name__",
-          "order": "ASCENDING"
-        }
-      ]
-    },
-    {
-      "collectionGroup": "inventory",
-      "queryScope": "COLLECTION",
-      "fields": [
-        {
-          "fieldPath": "productId",
-          "order": "ASCENDING"
-        },
-        {
           "fieldPath": "available",
           "order": "ASCENDING"
         },
@@ -692,18 +664,19 @@
     "firebase.json": "b63e3faddf689b759da8b0ed53b77f8cc1ff0734f4718a7001dcf1e4f90c518d",
     "firestore.rules": "24260f80f4ce842c084eb56efe2c42b88375277fc5eb38f25141f97db5eb68c3",
     "storage.rules": "760780d29469b7815dcca481d29bb1b611941051b0065aae01e5c62e94e23755",
-    "firestore.indexes.json": "4ca6ee08671be12ae7b1863390e5d20dba363f9c424e7c3aa22f8302d3ba46d6",
+    "firestore.indexes.json": "4d5e0154ee4046337a41874d940c09b94dae6da45ecd8f5db5def814f355407c",
     "functions/package.json": "1905871cd7d0d53b759d7f023a973f159ecf23e67d885a8deb7d1ecd4ca9275d",
     "functions/package-lock.json": "8c75ac96104f07d742593aade91bc6071ebf80f1523c6624ec3e07a708639b71",
     "deployment-toolchain/package.json": "ce649509c689a106a5f339a5d4308a93ee79b1f51d354260e91fb1d975437fff",
     "deployment-toolchain/package-lock.json": "1263c68681865925942c0cb8f314762da536996ee72f7c812c4b8dd0da4f6a5d",
-    "deployment-toolchain/scripts/c5-artifact.mjs": "2996fb0e4e285d24edd513dc0255c3c4b2e8d4f29d191a44062d29ad256c25ae",
+    "deployment-toolchain/scripts/c5-artifact.mjs": "eec68c650f3bed78137fd711ad6aff8238aacdbbf44199f597d2dd353edaf322",
+    "deployment-toolchain/scripts/c5-artifact.test.mjs": "5dbb8a6ed3ca7a9d26f2d1203f016471c9d0453fb6fc27c2062e3d035cdcdb71",
     "deployment-toolchain/scripts/pack-clean.mjs": "ffd87b087190f7e3744ea9a6e288107242eb9fc1e2ae2f639d4f10fed2698ff8",
     "deployment-toolchain/scripts/sharp-smoke.mjs": "fcbf1beccc163e3177298e5eb58af1d71a9266e39f76aad37db20615ba3bee29",
     "deployment-toolchain/scripts/c5-retry-deploy-guard.mjs": "d80169aee838134e96df2092c250af8c89bae98a2e04abf1dfb3136159d98bf7",
-    "deployment-toolchain/scripts/c5-retry-deploy-guard.test.mjs": "ba400fb07123a6af256fd9f39063b093402b0e8317567eedd01cf13388e84ed9",
+    "deployment-toolchain/scripts/c5-retry-deploy-guard.test.mjs": "3143a6fe5ab287fc6fc504edeec04623158c37cd069c6c57629f9598a7ff030a",
     ".github/workflows/pr-validation.yml": "168d675f794e3678ac9c61ad8b27e9767fa6c20512e0b205cab86aeffb217fae",
-    ".github/workflows/deploy-staging.yml": "3b5ecf44d2d3573df4aefc3837b65083579878643b6e9167878094376c836927",
+    ".github/workflows/deploy-staging.yml": "44482d6bde6760ac3db9a5029ab04947eb0afdb40b98465f3c5850c8c2b6f26c",
     "functions/admin-authorization.js": "eb3c80af0fa86445666119c41ff925c10047c2e469a502def7f8daa4df68b4c0",
     "functions/admin-authorization.test.js": "08fb8ff6af65d8cea0fae64337a1ff6b01a2218d038af2f893ca6c330137c612",
     "functions/admin-roles.js": "ddb3dbae7177ecde353f5344c5d3d0535aaaebaf2202995e2358bb70787b5b2c",

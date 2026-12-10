@@ -58,6 +58,8 @@ jobs:
           project_id: trennex-staging-ebbeb
           workload_identity_provider: ${{ vars.STAGING_WIF_PROVIDER }}
           service_account: ${{ vars.STAGING_DEPLOY_SERVICE_ACCOUNT }}
+      - name: Verify nondeleting live Firestore index baseline
+        run: node deployment-toolchain/scripts/c5-artifact.mjs --live-indexes before
       - name: Verify deployed functions before scoped retry opt-in
         id: retry_guard
         run: node deployment-toolchain/scripts/c5-retry-deploy-guard.mjs before
@@ -68,5 +70,7 @@ jobs:
         run: node deployment-toolchain/scripts/c5-retry-deploy-guard.mjs after
       - name: Deploy Functions, Firestore rules and indexes, and Storage rules
         run: node deployment-toolchain/node_modules/firebase-tools/lib/bin/firebase.js deploy --config firebase.json --project trennex-staging-ebbeb --only functions,firestore,storage --non-interactive
+      - name: Verify exact reviewed live Firestore index inventory
+        run: node deployment-toolchain/scripts/c5-artifact.mjs --live-indexes after
       - name: Verify exact reviewed deployed function inventory
         run: node deployment-toolchain/scripts/c5-retry-deploy-guard.mjs final

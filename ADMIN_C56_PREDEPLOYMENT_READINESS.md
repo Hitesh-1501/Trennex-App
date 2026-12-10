@@ -1,5 +1,7 @@
 # C5.6.1 consolidated pre-deployment readiness
 
+**Historical preparation snapshot.** The 38-index, 12-addition and 73-file counts below describe the 8 December plan and are superseded by `C5_INDEX_COMPATIBILITY.md` and the current `DEVELOPMENT_STATUS.md`. The current reviewed plan has **36 indexes, 10 C5 additions and 76 protected files**. A partial staging deployment already created the retry-enabled inventory trigger and one media index; use the current guarded resume procedure, not the initial-deployment assumptions below.
+
 **Prepared 2026-12-08.** C5.5 is locally technically accepted. This is preparation for C5.6.2 repository integration, not authorization to deploy or migrate. Target: `trennex-staging-ebbeb` only. Major milestone C remains open. The original 17 owner requirements, A+B deferrals and earlier conditional limitations retain their recorded status.
 
 ## Source, history and security boundary
