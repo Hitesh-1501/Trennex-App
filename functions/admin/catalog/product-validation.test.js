@@ -4,7 +4,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const v = require('./product-validation');
 const life = require('./catalog-lifecycle');
-const { productIdFor } = require('./product-repository');
+const { productIdFor, defaultVariantIdFor } = require('./product-repository');
 const { variantIdFor } = require('./variant-repository');
 
 test('product requests reject unknown authority, derived fields and unsupported filters', () => {
@@ -44,6 +44,21 @@ test('server identity allocation is deterministic and actor scoped', () => {
   assert.equal(productIdFor('admin', 'operation-001'), productIdFor('admin', 'operation-001'));
   assert.notEqual(productIdFor('admin', 'operation-001'), productIdFor('other', 'operation-001'));
   assert.notEqual(variantIdFor('admin', 'operation-001'), variantIdFor('other', 'operation-001'));
+  assert.equal(defaultVariantIdFor('product_1'), defaultVariantIdFor('product_1'));
+  assert.notEqual(defaultVariantIdFor('product_1'), defaultVariantIdFor('product_2'));
+});
+
+test('simple product request requires trusted SKU and prices', () => {
+  const request = { operationId: 'simple-create-01', patch: { name: 'Simple Shirt',
+    productType: 'SIMPLE', simpleVariant: { sku: 'shirt-01', priceMinor: 49900,
+      mrpMinor: 69900 } } };
+  assert.equal(v.saveProduct(request).patch.simpleVariant.sku, 'SHIRT-01');
+  for (const patch of [
+    { ...request.patch, simpleVariant: undefined },
+    { ...request.patch, simpleVariant: { sku: 'bad sku', priceMinor: 49900, mrpMinor: 69900 } },
+    { ...request.patch, simpleVariant: { sku: 'shirt-01', priceMinor: 70000, mrpMinor: 69900 } },
+    { ...request.patch, productType: 'VARIABLE' },
+  ]) assert.throws(() => v.saveProduct({ ...request, patch }), { code: 'invalid-argument' });
 });
 
 test('variant derivation preserves valid zero stock and rejects invalid inventory', () => {

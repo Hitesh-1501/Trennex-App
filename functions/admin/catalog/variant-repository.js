@@ -77,6 +77,7 @@ async function mutateVariant(db, session, action, input, bucket) {
     if (!productSnap.exists) throw new CatalogError('not-found');
     const product = productSnap.data();
     validRevision(product);
+    if (product.productType === 'SIMPLE') throw new CatalogError('failed-precondition');
     if (product.status === 'ARCHIVED') throw new CatalogError('failed-precondition');
     const before = variantSnap.exists ? variantSnap.data() : null;
     if (action === 'SAVE' && !input.variantId ? variantSnap.exists : !variantSnap.exists) {

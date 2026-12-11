@@ -30,6 +30,7 @@ object CatalogDocumentMapper {
             featured = data["featured"] as? Boolean ?: false,
             newArrival = data["newArrival"] as? Boolean ?: false,
             sortOrder = data.number("sortOrder")?.toInt() ?: Int.MAX_VALUE,
+            productType = if (data.string("productType") == "SIMPLE") "SIMPLE" else "VARIABLE",
         )
     }
 
