@@ -14,7 +14,12 @@ const entry = (id) => ({ id, project: 'trennex-staging-ebbeb',
   region: 'asia-south1', codebase: 'default', platform: 'gcfv2', state: 'ACTIVE',
   hash: `reviewed-${id}`, runtime: 'nodejs22', runServiceId: id,
   serviceAccount: 'runtime@example.test',
-  ...(id === trigger ? { eventTrigger: { retry: true } } : {}) });
+  ...(id === trigger ? { eventTrigger: {
+    retry: true, eventType: 'google.cloud.firestore.document.v1.written',
+    region: 'nam5', eventFilters: { database: '(default)', namespace: '(default)' },
+    eventFilterPathPatterns: { document: 'inventory/{variantId}' },
+  }, runServiceId: 'refreshinventoryavailability',
+  serviceAccount: '1022979690987-compute@developer.gserviceaccount.com' } : {}) });
 const report = (names) => ({ status: 'success', result: names.map(entry) });
 const snapshot = () => ({ project: 'trennex-staging-ebbeb',
   baseline: BASELINE.map((id) => {
@@ -23,20 +28,41 @@ const snapshot = () => ({ project: 'trennex-staging-ebbeb',
       runServiceId: item.runServiceId, serviceAccount: item.serviceAccount };
   }) });
 
-test('only exact reviewed C4 baseline or its single retry addition is permitted before full deploy', () => {
+test('only reviewed C4, scoped retry or full C5 inventory is permitted before deploy', () => {
   const before = validateInventory(report(BASELINE), reviewed, 'before');
   assert.equal(before.triggerPresent, false);
   const after = validateInventory(report([...BASELINE, trigger]), reviewed, 'after');
   assert.equal(after.triggerPresent, true);
   assertScopedChange(snapshot(), after);
+  const recovery = validateInventory(report([...BASELINE, trigger]), reviewed, 'before');
+  assert.equal(recovery.triggerPresent, true);
+  assert.equal(recovery.fullyDeployed, false);
+  assert.equal(recovery.functions.length, 23);
   assert.equal(validateInventory(report(reviewed.exports), reviewed, 'final').functions.length, 36);
+  const redeploy = validateInventory(report(reviewed.exports), reviewed, 'before');
+  assert.equal(redeploy.fullyDeployed, true);
+  assert.equal(redeploy.triggerPresent, true);
+  const fullSnapshot = { project: 'trennex-staging-ebbeb',
+    baseline: redeploy.functions.map((item) => ({ id: item.id, hash: item.hash,
+      runtime: item.runtime, runServiceId: item.runServiceId,
+      serviceAccount: item.serviceAccount })) };
+  assertScopedChange(fullSnapshot,
+    validateInventory(report(reviewed.exports), reviewed, 'after'));
+  const drifted = report(reviewed.exports);
+  drifted.result.find((item) => item.id === 'saveAdminProduct').hash = 'unexpected';
+  assert.throws(() => assertScopedChange(fullSnapshot,
+    validateInventory(drifted, reviewed, 'after')), /changed an existing function/);
+  assert.throws(() => validateInventory(report(reviewed.exports.slice(1)),
+    reviewed, 'before'), /full C5 baseline/);
+  assert.throws(() => validateInventory(report([...reviewed.exports, 'unknownAdmin']),
+    reviewed, 'before'), /full C5 baseline/);
   assert.throws(() => validateInventory(report(BASELINE), reviewed, 'after'), /missing/);
   assert.throws(() => validateInventory(report([...BASELINE, 'unknownAdmin']),
-    reviewed, 'before'), /reviewed C4 baseline/);
+    reviewed, 'before'), /reviewed C4/);
   assert.throws(() => validateInventory(report(BASELINE.slice(1)),
-    reviewed, 'before'), /reviewed C4 baseline/);
+    reviewed, 'before'), /reviewed C4/);
   assert.throws(() => validateInventory(report([...BASELINE, trigger, 'extra']),
-    reviewed, 'before'), /reviewed C4 baseline/);
+    reviewed, 'before'), /reviewed C4/);
   assert.throws(() => validateInventory(report([...BASELINE, trigger, trigger]),
     reviewed, 'before'), /Duplicate/);
   assert.throws(() => validateInventory(report([...BASELINE, trigger]),
@@ -48,7 +74,7 @@ test('project, region, state, codebase, hash and retry drift fail closed', () =>
   for (const changed of [
     { project: 'production' }, { region: 'us-central1' },
     { codebase: 'other' }, { platform: 'gcfv1' },
-    { state: 'DEPLOY_IN_PROGRESS' }, { hash: '' },
+    { state: 'DEPLOY_IN_PROGRESS' }, { hash: '' }, { runtime: 'nodejs20' },
   ]) {
     const value = report(names);
     Object.assign(value.result[0], changed);
@@ -57,6 +83,13 @@ test('project, region, state, codebase, hash and retry drift fail closed', () =>
   const noRetry = report(names);
   noRetry.result.at(-1).eventTrigger.retry = false;
   assert.throws(() => validateInventory(noRetry, reviewed, 'after'), /retry policy/);
+  const wrongPath = report(reviewed.exports);
+  wrongPath.result.find((item) => item.id === trigger)
+    .eventTrigger.eventFilterPathPatterns.document = 'inventory/{otherId}';
+  assert.throws(() => validateInventory(wrongPath, reviewed, 'before'), /trigger or retry policy/);
+  const wrongIdentity = report(reviewed.exports);
+  wrongIdentity.result.find((item) => item.id === trigger).serviceAccount = 'other@example.test';
+  assert.throws(() => validateInventory(wrongIdentity, reviewed, 'before'), /trigger or retry policy/);
   for (const malformed of [null, {}, { status: 'error', result: [] },
     { status: 'success', result: {} }]) {
     assert.throws(() => validateInventory(malformed, reviewed, 'before'));
