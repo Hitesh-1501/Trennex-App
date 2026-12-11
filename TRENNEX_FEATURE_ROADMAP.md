@@ -1,6 +1,8 @@
 # TrenNex app development roadmap
 
-> **Current C5.5 position, 2026-12-07:** C5.4 backend is locally complete by technical approval and C5.5 Web Admin inventory UI is locally implemented. C5.6 deployment and live acceptance remain open, including prior C5.2/C5.3 media holds. Major milestone C remains open; D is next. See `DEVELOPMENT_STATUS.md`, `ADMIN_INVENTORY_C54_IMPLEMENTATION.md` and Web Admin `ADMIN_INVENTORY_C55_IMPLEMENTATION.md`. All 17 owner requirements, A+B deferrals and prior conditional limits remain tracked.
+> **Current C5.6.4 position, 2026-12-11:** SIMPLE/VARIABLE product support is locally implemented and verified across backend, Web Admin and Android. Development branch integration, hosted CI and live staging/browser/Android acceptance remain open; C5 and major milestone C are not closed, C6 is on hold, and D is next. No existing-product migration is required. See `DEVELOPMENT_STATUS.md`. All 17 owner requirements, A+B deferrals and prior conditional limits remain tracked.
+
+> **Historical C5.5 position, 2026-12-07:** C5.4 backend is locally complete by technical approval and C5.5 Web Admin inventory UI is locally implemented. C5.6 deployment and live acceptance remain open, including prior C5.2/C5.3 media holds. Major milestone C remains open; D is next. See `DEVELOPMENT_STATUS.md`, `ADMIN_INVENTORY_C54_IMPLEMENTATION.md` and Web Admin `ADMIN_INVENTORY_C55_IMPLEMENTATION.md`. All 17 owner requirements, A+B deferrals and prior conditional limits remain tracked.
 
 > **Historical C5.1 position, 2026-12-06:** The owner has closed development phase C4 and authorized C5.1 media/inventory architecture. `ADMIN_MEDIA_INVENTORY_C51.md` proposes C5.2–C5.6 and awaits technical approval. Major milestone C remains open; D is next. Earlier C4 integration/visual evidence limits remain historical, not newly verified. All 17 owner requirements, A+B deferrals and prior conditional limits remain tracked.
 

@@ -116,7 +116,11 @@ function getAdminProductReadiness(request, services) {
       Boolean(product.shippingInformation?.trim()), Boolean(product.returnPolicy?.trim()),
       Boolean(category?.exists && category.data().active && category.data().parentId === null),
       Boolean(brand?.exists && brand.data().active), imageValid,
-      active.length > 0, active.every((doc) => validPrice(doc.data())),
+      product.productType === 'SIMPLE'
+        ? active.length === 1 && variants.size === 1
+          && active[0].id === product.defaultVariantId
+        : active.length > 0,
+      active.every((doc) => validPrice(doc.data())),
       active.every((doc, index) => {
         const item = stock[index]?.data();
         return item && item.productId === productId && item.variantId === doc.id

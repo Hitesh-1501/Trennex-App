@@ -1,6 +1,10 @@
 # TrenNex plan
 
-## Current Milestone C position, 2026-12-07 — C5.5 local implementation
+## Current Milestone C position, 2026-12-11 — C5.6.4 local product-type verification
+
+SIMPLE/VARIABLE product support is implemented locally across the trusted catalog backend, Web Admin and Android. Final local product verification and dependency audits passed; backend and Web development branches still require reviewed master integration and hosted Node 22 CI. No product migration or live deployment has occurred. C5.6.4 live staging, browser and Android acceptance remains open, so C5 and major milestone C are not complete; C6 remains on hold and D is the next major milestone. See `DEVELOPMENT_STATUS.md`. All 17 owner requirements, A+B deferrals and previous conditional limits retain their recorded status.
+
+## Historical Milestone C position, 2026-12-07 — C5.5 local implementation
 
 C5.4 inventory backend is locally complete by technical approval, and C5.5 Inventory Admin UI is locally implemented in the separate Web Admin repository. C5.6 deployment and live acceptance remain open alongside C5.2/C5.3 media holds. See `DEVELOPMENT_STATUS.md`, `ADMIN_INVENTORY_C54_IMPLEMENTATION.md` and Web Admin `ADMIN_INVENTORY_C55_IMPLEMENTATION.md`. Major milestone C remains open; D is next. All 17 owner requirements, A+B deferrals and prior conditional limits remain tracked.
 

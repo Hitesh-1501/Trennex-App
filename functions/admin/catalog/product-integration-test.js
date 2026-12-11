@@ -9,6 +9,7 @@ const support = require('./catalog-support');
 const { inventory, backfill } = require('./catalog-migration');
 const { keyPath } = require('./catalog-keys');
 const { variantIdFor } = require('./variant-repository');
+const inventoryApi = require('../inventory/inventory-callables');
 
 async function main() {
   assert.ok(process.env.FIRESTORE_EMULATOR_HOST, 'Firestore emulator is required.');
@@ -198,6 +199,66 @@ async function main() {
   { code: 'failed-precondition' });
   assert.equal((await db.doc(`inventory/${variantId}`).get()).data().available, 0);
 
+  const simpleRequest = { operationId: 'simple-create-001', patch: {
+    name: 'Simple Test Product', productType: 'SIMPLE',
+    simpleVariant: { sku: 'SIMPLE-TEST-01', priceMinor: 49900, mrpMinor: 69900 },
+    categoryId: 'new-cat', brandId: 'new-brand', shortDescription: 'Simple test product',
+    description: 'A simple product with trusted inventory.', shippingInformation: 'Standard delivery',
+    returnPolicy: 'Seven day return', approvedMediaRef: { sourceProductId: 'source-product' },
+  } };
+  const simple = await api.saveAdminProduct(request(simpleRequest), services);
+  const simpleId = simple.result.product.id;
+  const defaultId = simple.result.product.simpleVariant.id;
+  assert.equal(simple.result.product.productType, 'SIMPLE');
+  assert.deepEqual(await api.saveAdminProduct(request(simpleRequest), services), simple);
+  assert.equal((await db.doc(`products/${simpleId}`).collection('variants').get()).size, 1);
+  const defaultVariant = await db.doc(`products/${simpleId}/variants/${defaultId}`).get();
+  const defaultStock = await db.doc(`inventory/${defaultId}`).get();
+  assert.equal(defaultVariant.data().active, true);
+  assert.deepEqual([defaultStock.data().revision, defaultStock.data().onHand,
+    defaultStock.data().reserved, defaultStock.data().available], [1, 0, 0, 0]);
+  assert.equal((await support.getAdminProductReadiness(request({ productId: simpleId }), services)).result.ready, true);
+  await assert.rejects(api.saveAdminVariant(request({ productId: simpleId,
+    operationId: 'simple-extra-variant', patch: variantCreate.patch }), services),
+  { code: 'failed-precondition' });
+  await assert.rejects(api.saveAdminProduct(request({ productId: simpleId,
+    expectedRevision: 1, operationId: 'simple-convert-01',
+    patch: { productType: 'VARIABLE' } }), services), { code: 'failed-precondition' });
+  const editedSimple = await api.saveAdminProduct(request({ productId: simpleId,
+    expectedRevision: 1, operationId: 'simple-price-01', patch: {
+      simpleVariant: { sku: 'SIMPLE-TEST-01', priceMinor: 45000, mrpMinor: 69900 },
+    } }), services);
+  assert.equal(editedSimple.result.product.minPriceMinor, 45000);
+  assert.equal((await db.doc(`inventory/${defaultId}`).get()).data().revision, 1);
+  const publishedSimple = await api.publishAdminProduct(request({ productId: simpleId,
+    expectedRevision: 2, operationId: 'simple-publish-01' }), services);
+  assert.equal(publishedSimple.result.product.status, 'ACTIVE');
+  await db.doc('adminRoleGrants/catalog-admin').set(grant(true, ['catalog', 'inventory']));
+  const adjustedSimple = await inventoryApi.adjustAdminStock(request({
+    variantId: defaultId, expectedRevision: 1, operationId: 'simple-stock-01',
+    mode: 'DELTA', deltaOnHand: 3, reasonCode: 'RECEIPT', note: 'Simple product stock test',
+  }), services);
+  assert.equal(adjustedSimple.result.inventory.available, 3);
+  assert.equal((await db.doc(`inventory/${defaultId}`).get()).data().revision, 2);
+  await db.doc('adminRoleGrants/catalog-admin').set(grant(true));
+  const activeSimpleEdit = { productId: simpleId, expectedRevision: 3,
+    operationId: 'simple-active-price-01', patch: {
+      simpleVariant: { sku: 'SIMPLE-TEST-02', priceMinor: 42500, mrpMinor: 69900 },
+    } };
+  const activeEditResult = await api.saveAdminProduct(request(activeSimpleEdit), services);
+  assert.deepEqual(await api.saveAdminProduct(request(activeSimpleEdit), services), activeEditResult);
+  assert.equal(activeEditResult.result.product.minPriceMinor, 42500);
+  assert.equal(activeEditResult.result.product.simpleVariant.sku, 'SIMPLE-TEST-02');
+  assert.equal((await db.doc(`products/${simpleId}`).get()).get('minPriceMinor'), 42500);
+  assert.equal((await db.doc(`products/${simpleId}/variants/${defaultId}`).get()).get('priceMinor'), 42500);
+  assert.deepEqual([(await db.doc(`inventory/${defaultId}`).get()).get('revision'),
+    (await db.doc(`inventory/${defaultId}`).get()).get('available')], [2, 3]);
+  await assert.rejects(api.saveAdminProduct(request({ productId: id,
+    expectedRevision: 4, operationId: 'variable-convert-01',
+    patch: { productType: 'SIMPLE', simpleVariant: {
+      sku: 'INVALID-CONVERSION', priceMinor: 100, mrpMinor: 120,
+    } } }), services), { code: 'failed-precondition' });
+
   const products = await api.listAdminProducts(request({ limit: 1, status: 'ACTIVE' }), services);
   assert.equal(products.result.items.length, 1);
   assert.ok(products.result.nextCursor);
@@ -205,8 +266,8 @@ async function main() {
     cursor: products.result.nextCursor }), services)).result.items.length, 1);
   assert.equal((await api.listAdminProducts(request({ searchPrefix: 'new', order: 'nameAsc' }),
     services)).result.items[0].id, id);
-  assert.equal((await api.listAdminProducts(request({ status: 'ACTIVE', categoryId: 'new-cat',
-    limit: 5 }), services)).result.items[0].id, id);
+  assert.ok((await api.listAdminProducts(request({ status: 'ACTIVE', categoryId: 'new-cat',
+    limit: 5 }), services)).result.items.some((item) => item.id === id));
   assert.equal((await api.getAdminProduct(request({ productId: id }), services)).result.product.id, id);
   const listedVariants = await api.listAdminVariants(request({ productId: id }), services);
   assert.equal(listedVariants.result.items.length, 1);

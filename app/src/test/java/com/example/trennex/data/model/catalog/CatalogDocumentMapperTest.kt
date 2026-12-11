@@ -108,4 +108,26 @@ class CatalogDocumentMapperTest {
 
         assertNull(product)
     }
+
+    @Test
+    fun `simple product hides selectors but retains default variant for cart and checkout`() {
+        val product = CatalogProduct(
+            documentId = "prd_simple", legacyId = 201, name = "Simple Shirt",
+            description = "Simple shirt", shortDescription = "Shirt", brandId = "brand",
+            categoryId = "shirts", tags = emptyList(), thumbnail = CatalogImage(url = "shirt.png"),
+            images = emptyList(), minPriceMinor = 49900, discountPercent = 0.0,
+            ratingAverage = 0.0, ratingCount = 0, availability = "OUT_OF_STOCK",
+            shippingInformation = "Delivery", warrantyInformation = "", returnPolicy = "Returns",
+            specifications = emptyMap(), featured = false, newArrival = false, sortOrder = 0,
+            productType = "SIMPLE",
+        )
+        val variant = CatalogVariant("var_default", "SHIRT-01", "Default", emptyMap(),
+            49900, 69900, true, 0)
+        val response = product.toProductResponse(listOf(variant))
+        assertEquals(null, response.variants)
+        assertEquals(null, response.colors)
+        assertEquals("var_default", response.catalogVariants.single().id)
+        assertEquals("SHIRT-01", response.sku)
+        assertEquals(499.0, response.catalogVariants.single().price, 0.0)
+    }
 }

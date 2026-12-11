@@ -31,6 +31,7 @@ function productAfter(before, patch, id, legacyId, now) {
   const categoryId = patch.categoryId ?? before?.categoryId ?? null;
   const brandId = patch.brandId ?? before?.brandId ?? null;
   const after = { ...(before || {}), schemaVersion: 1, legacyId,
+    productType: before?.productType ?? patch.productType ?? 'VARIABLE',
     slug: before?.slug ?? slugFromName(name), normalizedName: normalizedName(name), name,
     status: before?.status ?? 'DRAFT', categoryId, brandId,
     categoryPath: categoryId ? [categoryId] : [],
@@ -104,6 +105,9 @@ function derivedFromVariants(variants, inventory) {
 }
 
 function publishable(product, activeCount) {
+  if (product.productType === 'SIMPLE' && activeCount !== 1) {
+    throw new CatalogError('failed-precondition');
+  }
   if (product.status === 'ARCHIVED' || !product.categoryId || !product.brandId
       || !product.name || !product.shortDescription || !product.description
       || !product.shippingInformation || !product.returnPolicy || !activeCount

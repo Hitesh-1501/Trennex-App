@@ -16,12 +16,17 @@ function productIdFor(uid, operationId) {
   return `prd_${createHash('sha256').update(`${uid}:${operationId}`).digest('hex').slice(0, 20)}`;
 }
 
+function defaultVariantIdFor(productId) {
+  return `var_${createHash('sha256').update(`${productId}:default`).digest('hex').slice(0, 20)}`;
+}
+
 function timestamp(value) {
   return value instanceof Timestamp ? value.toDate().toISOString() : null;
 }
 
 function summary(id, data) {
   return { id, legacyId: data.legacyId, name: data.name, status: data.status,
+    productType: data.productType ?? 'VARIABLE',
     categoryId: data.categoryId ?? null, brandId: data.brandId ?? null,
     minPriceMinor: data.minPriceMinor ?? null, thumbnail: data.thumbnail ?? null,
     updatedAt: timestamp(data.updatedAt), revision: data.revision };
@@ -29,6 +34,10 @@ function summary(id, data) {
 
 function detail(id, data) {
   return { ...summary(id, data), slug: data.slug,
+    simpleVariant: data.productType === 'SIMPLE' ? {
+      id: data.defaultVariantId, sku: data.simpleSku,
+      priceMinor: data.simplePriceMinor, mrpMinor: data.simpleMrpMinor,
+    } : null,
     shortDescription: data.shortDescription ?? '', description: data.description ?? '',
     tags: data.tags ?? [], specifications: data.specifications ?? {},
     shippingInformation: data.shippingInformation ?? '',
@@ -167,9 +176,53 @@ async function mutateProduct(db, session, action, input, bucket) {
     let after;
     const planned = [];
     let counter;
+    let defaultVariant;
+    let defaultInventory;
+    let defaultVariantRef;
+    let defaultInventoryRef;
+    let simpleState;
     if (action === 'SAVE') {
       if (before?.status === 'ARCHIVED') throw new CatalogError('failed-precondition');
       const patch = { ...input.patch };
+      const type = before?.productType ?? (before ? 'VARIABLE' : patch.productType ?? 'VARIABLE');
+      if (before && patch.productType !== undefined && patch.productType !== type) {
+        throw new CatalogError('failed-precondition');
+      }
+      if (patch.simpleVariant && type !== 'SIMPLE') throw new CatalogError('failed-precondition');
+      if (type === 'SIMPLE') {
+        const variantId = before?.defaultVariantId ?? defaultVariantIdFor(id);
+        defaultVariantRef = ref.collection('variants').doc(variantId);
+        defaultInventoryRef = db.doc(`inventory/${variantId}`);
+        const [variantSnap, inventorySnap] = await Promise.all([
+          tx.get(defaultVariantRef), tx.get(defaultInventoryRef),
+        ]);
+        if (before && (!variantSnap.exists || !inventorySnap.exists)) {
+          throw new CatalogError('failed-precondition');
+        }
+        if (!before && (variantSnap.exists || inventorySnap.exists)) {
+          throw new CatalogError('already-exists');
+        }
+        if (patch.simpleVariant) {
+          const next = patch.simpleVariant;
+          const prior = variantSnap.data();
+          defaultVariant = { ...(prior || {}), schemaVersion: 1, productId: id,
+            sku: next.sku, name: 'Default', attributes: {},
+            priceMinor: next.priceMinor, mrpMinor: next.mrpMinor, currency: 'INR',
+            image: prior?.image ?? null, active: true, sortOrder: 0,
+            revision: (prior?.revision || 0) + 1,
+            createdAt: prior?.createdAt ?? now, updatedAt: now };
+          if (!before) defaultInventory = { schemaVersion: 1, productId: id,
+            variantId, onHand: 0, reserved: 0, available: 0,
+            lowStockThreshold: 5, revision: 1, updatedAt: now };
+          for (const [kind, value] of [['variantId', variantId], ['variantSku', next.sku]]) {
+            const reservation = await reserve(tx, db, kind, value, defaultVariantRef.path, now);
+            if (reservation) planned.push(reservation);
+          }
+        }
+        if (!before && !defaultVariant) throw new CatalogError('failed-precondition');
+        patch.productType = 'SIMPLE';
+        delete patch.simpleVariant;
+      }
       if (patch.approvedMediaRef) {
         const source = await tx.get(db.doc(`products/${patch.approvedMediaRef.sourceProductId}`));
         if (!source.exists) throw new CatalogError('failed-precondition');
@@ -195,9 +248,27 @@ async function mutateProduct(db, session, action, input, bucket) {
         }
       }
       after = productAfter(before, patch, id, legacyId, now);
+      if (type === 'SIMPLE') {
+        after.defaultVariantId = defaultVariantRef.id;
+        after.simpleSku = defaultVariant?.sku ?? before.simpleSku;
+        after.simplePriceMinor = defaultVariant?.priceMinor ?? before.simplePriceMinor;
+        after.simpleMrpMinor = defaultVariant?.mrpMinor ?? before.simpleMrpMinor;
+        simpleState = await variantState(tx, db, id, defaultVariant && {
+          id: defaultVariantRef.id, ...defaultVariant,
+          ...(defaultInventory ? { newInventory: defaultInventory } : {}),
+        });
+        if (simpleState.variants.length !== 1 || simpleState.activeCount !== 1) {
+          throw new CatalogError('failed-precondition');
+        }
+        after = { ...after, ...simpleState.derived };
+      }
       await references(tx, db, after, after.status === 'ACTIVE');
       if (after.status === 'ACTIVE') {
-        const state = await variantState(tx, db, id);
+        const state = simpleState ?? await variantState(tx, db, id);
+        if (type === 'SIMPLE' && (state.variants.length !== 1
+            || state.variants[0].id !== after.defaultVariantId)) {
+          throw new CatalogError('failed-precondition');
+        }
         after = { ...after, ...state.derived };
         publishable(after, state.activeCount);
       }
@@ -213,6 +284,10 @@ async function mutateProduct(db, session, action, input, bucket) {
       if (action === 'PUBLISH') {
         await references(tx, db, after, true);
         const state = await variantState(tx, db, id);
+        if (after.productType === 'SIMPLE' && (state.variants.length !== 1
+            || state.variants[0].id !== after.defaultVariantId)) {
+          throw new CatalogError('failed-precondition');
+        }
         after = { ...after, ...state.derived, status: 'ACTIVE', publishedAt: now };
         publishable(after, state.activeCount);
       } else {
@@ -223,6 +298,8 @@ async function mutateProduct(db, session, action, input, bucket) {
     const response = { product: detail(id, after) };
     for (const reservation of planned) tx.create(reservation.ref, reservation.data);
     if (counter) tx.update(db.doc(COUNTER), { next: after.legacyId + 1, updatedAt: now });
+    if (defaultInventory) tx.create(defaultInventoryRef, defaultInventory);
+    if (defaultVariant) tx.set(defaultVariantRef, defaultVariant);
     tx.set(ref, after);
     recordMutation(tx, db, session, 'product', action, input, opened.requestHash,
       id, before, after, response);
@@ -231,4 +308,4 @@ async function mutateProduct(db, session, action, input, bucket) {
 }
 
 module.exports = { MAX_VARIANTS, COUNTER, productIdFor, summary, detail,
-  listProducts, getProduct, references, variantState, mutateProduct };
+  defaultVariantIdFor, listProducts, getProduct, references, variantState, mutateProduct };

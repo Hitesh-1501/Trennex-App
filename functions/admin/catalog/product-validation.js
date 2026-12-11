@@ -104,7 +104,7 @@ function saveProduct(data) {
   const fields = ['name', 'shortDescription', 'description', 'categoryId', 'brandId',
     'tags', 'shippingInformation', 'warrantyInformation', 'returnPolicy',
     'specifications', 'featured', 'newArrival', 'sortOrder', 'approvedMediaRef',
-    'approvedMediaAssetIds'];
+    'approvedMediaAssetIds', 'productType', 'simpleVariant'];
   const patch = v.object(data.patch, fields);
   if (!Object.keys(patch).length || (!productId && patch.name === undefined)) {
     throw new v.CatalogError('invalid-argument');
@@ -122,6 +122,23 @@ function saveProduct(data) {
   if (patch.featured !== undefined) flag(patch.featured);
   if (patch.newArrival !== undefined) flag(patch.newArrival);
   if (patch.sortOrder !== undefined) v.sortOrder(patch.sortOrder);
+  if (patch.productType !== undefined && !['SIMPLE', 'VARIABLE'].includes(patch.productType)) {
+    throw new v.CatalogError('invalid-argument');
+  }
+  if (patch.simpleVariant !== undefined) {
+    v.object(patch.simpleVariant, ['sku', 'priceMinor', 'mrpMinor']);
+    patch.simpleVariant.sku = sku(patch.simpleVariant.sku);
+    price(patch.simpleVariant.priceMinor);
+    price(patch.simpleVariant.mrpMinor);
+    if (patch.simpleVariant.mrpMinor < patch.simpleVariant.priceMinor) {
+      throw new v.CatalogError('invalid-argument');
+    }
+  }
+  if ((!productId && patch.productType === 'SIMPLE' && !patch.simpleVariant)
+      || (!productId && patch.productType !== 'SIMPLE' && patch.simpleVariant)
+      || (patch.productType === 'VARIABLE' && patch.simpleVariant)) {
+    throw new v.CatalogError('invalid-argument');
+  }
   if (patch.approvedMediaRef !== undefined) mediaRef(patch.approvedMediaRef);
   if (patch.approvedMediaAssetIds !== undefined) {
     if (patch.approvedMediaRef !== undefined || !Array.isArray(patch.approvedMediaAssetIds)

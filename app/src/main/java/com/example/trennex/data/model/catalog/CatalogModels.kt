@@ -34,6 +34,7 @@ data class CatalogProduct(
     val featured: Boolean,
     val newArrival: Boolean,
     val sortOrder: Int,
+    val productType: String = "VARIABLE",
 ) {
     fun toProductResponse(variants: List<CatalogVariant> = emptyList()): ProductResponse {
         val imageUrls = images
@@ -41,11 +42,11 @@ data class CatalogProduct(
             .map(CatalogImage::url)
             .filter(String::isNotBlank)
             .ifEmpty { listOf(thumbnail.url).filter(String::isNotBlank) }
-        val colorOptions = variants
+        val colorOptions = variants.takeIf { productType != "SIMPLE" }.orEmpty()
             .mapNotNull { it.attributes["color"] ?: it.attributes["shade"] }
             .distinct()
             .takeIf(List<String>::isNotEmpty)
-        val variantOptions = variants
+        val variantOptions = variants.takeIf { productType != "SIMPLE" }.orEmpty()
             .sortedBy(CatalogVariant::sortOrder)
             .map(CatalogVariant::name)
             .filter(String::isNotBlank)
