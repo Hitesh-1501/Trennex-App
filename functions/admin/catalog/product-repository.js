@@ -8,6 +8,7 @@ const { encodeCursor, decodeCursor } = require('./catalog-cursor');
 const { MIGRATION, validRevision, openMutation, recordMutation } = require('./catalog-repository');
 const { mediaFromProduct, productAfter, derivedFromVariants, publishable } = require('./catalog-lifecycle');
 const { resolveApproved } = require('../media/media-repository');
+const { hasActiveDestination } = require('../marketing/banner-references');
 
 const MAX_VARIANTS = 50;
 const COUNTER = 'catalogCounters/legacyId';
@@ -147,13 +148,14 @@ async function variantState(tx, db, productId, replacement) {
 }
 
 async function archiveDependencies(tx, db, id) {
-  const [banner, curated] = await Promise.all([
+  const [banner, curated, marketingBanner] = await Promise.all([
     tx.get(db.collection('banners').where('active', '==', true)
       .where('actionType', '==', 'PRODUCT').where('actionValue', '==', id).limit(1)),
     tx.get(db.collectionGroup('items').where('active', '==', true)
       .where('productId', '==', id).limit(1)),
+    hasActiveDestination(tx, db, 'PRODUCT', id),
   ]);
-  if (!banner.empty || !curated.empty) throw new CatalogError('failed-precondition');
+  if (!banner.empty || !curated.empty || marketingBanner) throw new CatalogError('failed-precondition');
 }
 
 async function mutateProduct(db, session, action, input, bucket) {

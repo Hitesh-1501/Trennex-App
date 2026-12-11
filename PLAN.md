@@ -1,6 +1,14 @@
 # TrenNex plan
 
-## Current Milestone C position, 2026-12-11 — C5 accepted
+## Current Milestone C position, 2026-12-11 — C6.3 local Banner Admin UI
+
+C5 remains accepted. C6.1 architecture and C6.2 trusted banner backend are followed by C6.3 Banner Admin UI implemented locally for technical review. Backend followups add a promotions-only destination list and transaction-serialized publication cap; they require hosted CI and a newly reviewed C6.7 deployment artifact. C6.4 campaign/coupon and Home-section backend is next after review. No C6 staging deployment or live acceptance is claimed. Milestone C remains open and D is next; all original requirements and prior deferrals remain tracked.
+
+## Historical Milestone C position, 2026-12-11 — C6.2 local banner backend
+
+C5 is accepted for staging. C6.1 architecture is approved, and the C6.2 trusted banner backend is implemented locally for technical review (`ADMIN_C6_BANNER_C62_IMPLEMENTATION.md`). Legacy v1 Android reads remain intact; v2 banner sources use a private marketing collection and bounded public callable. No C6 deployment or live data write has occurred. The next development work is C6.3 Banner Admin UI after review, then C6.4 campaign/coupon **and Home section backend**, C6.5 marketing Admin UI, C6.6 Android/checkout integration, and C6.7 reviewed staging acceptance. C7 later owns order management, shipment/simulated delivery tracking, cancellation/returns/refunds and review moderation. Milestone C remains open, D is the next major milestone, and all 17 owner requirements, A+B deferrals and earlier conditions remain tracked.
+
+## Historical Milestone C position, 2026-12-11 — C5 accepted
 
 C5 Media Library and Inventory is complete after backend staging deployment #12 on `fd73c3b`, passing hosted validation/deployment, owner-confirmed live Media Library, SIMPLE product, inventory, Android and COD flows, and read-only checkout/cleanup verification. SIMPLE uses a trusted default variant and revisioned inventory; legacy and explicit VARIABLE products keep manual variants. The expired media ticket requires separately authorized manual cleanup, and numeric price validation wording is a minor usability follow-up. C6 — Banners and Promotions is the next development phase **for planning only**; no C6 implementation has started. Major milestone C remains open and D remains the next major milestone. All 17 owner requirements, A+B deferrals and prior conditional limitations retain their recorded status. See `DEVELOPMENT_STATUS.md`.
 

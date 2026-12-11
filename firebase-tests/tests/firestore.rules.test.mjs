@@ -58,6 +58,19 @@ after(async () => {
 });
 
 describe('catalog rules', () => {
+  test('legacy Android banner query works and private v2 banners remain server-writable only', async () => {
+    await seed('banners/legacy-one', { schemaVersion: 1, active: true, title: 'Legacy' });
+    await seed('marketingBanners/private-one', { schemaVersion: 2, active: true,
+      status: 'PUBLISHED', title: 'Private source' });
+    const legacy = await assertSucceeds(getDocs(query(collection(publicClient(), 'banners'),
+      where('active', '==', true))));
+    assert.equal(legacy.size, 1);
+    await assertFails(getDoc(doc(publicClient(), 'marketingBanners/private-one')));
+    await assertSucceeds(getDoc(doc(admin(), 'marketingBanners/private-one')));
+    await assertFails(setDoc(doc(admin(), 'marketingBanners/forged'), { active: true }));
+    await assertFails(setDoc(doc(admin(), 'marketingOperationResults/forged'), { response: {} }));
+    await assertFails(setDoc(doc(admin(), 'marketingBannerCapacity/homeHero'), { revision: 99 }));
+  });
   test('inactive variants and variants of drafts or archived products are hidden from customers', async () => {
     await seed('products/active-product', { status: 'ACTIVE', name: 'Active' });
     await seed('products/draft-product', { status: 'DRAFT', name: 'Draft' });

@@ -10,7 +10,9 @@ const { getAdminDashboard } = require('./admin/dashboard/get-admin-dashboard');
 const catalog = require('./admin/catalog/catalog-callables');
 const productCatalog = require('./admin/catalog/product-callables');
 const catalogSupport = require('./admin/catalog/catalog-support');
+const { listAdminBannerDestinations } = require('./admin/catalog/banner-destinations');
 const media = require('./admin/media/media-callables');
+const banners = require('./admin/marketing/banner-callables');
 const inventoryAdmin = require('./admin/inventory/inventory-callables');
 const { quantities } = require('./admin/inventory/inventory-model');
 const { sold, movementId } = require('./admin/inventory/inventory-checkout');
@@ -25,6 +27,8 @@ exports.getAdminSession = onCall({ region: REGION, maxInstances: 2, concurrency:
   timeoutSeconds: 15 }, (request) => getAdminSession(request, { auth: getAuth(), db }));
 exports.getAdminDashboard = onCall({ region: REGION, maxInstances: 2, concurrency: 10,
   timeoutSeconds: 60 }, (request) => getAdminDashboard(request, { auth: getAuth(), db }));
+exports.listAdminBannerDestinations = onCall({ region: REGION, maxInstances: 2, concurrency: 10,
+  timeoutSeconds: 30 }, (request) => listAdminBannerDestinations(request, { auth: getAuth(), db }));
 for (const name of [
   'listAdminCategories', 'saveAdminCategory', 'setAdminCategoryActive',
   'listAdminBrands', 'saveAdminBrand', 'setAdminBrandActive',
@@ -69,12 +73,18 @@ for (const name of [
   'beginAdminMediaUpload', 'finalizeAdminMediaUpload', 'listAdminMedia',
   'listAdminApprovedMedia', 'getAdminMedia', 'archiveAdminMedia',
   'listAdminPendingMediaUploads', 'getAdminMediaOperationStatus',
+  'listAdminApprovedBannerMedia',
 ]) {
   exports[name] = onCall({ region: REGION, maxInstances: 2,
     concurrency: name === 'finalizeAdminMediaUpload' ? 2 : 10,
     memory: name === 'finalizeAdminMediaUpload' ? '1GiB' : '256MiB',
     timeoutSeconds: name === 'finalizeAdminMediaUpload' ? 120 : 30 },
   (request) => media[name](request, { auth: getAuth(), db, bucket: getStorage().bucket() }));
+}
+for (const name of Object.keys(banners).filter((value) => value !== 'sanitize')) {
+  exports[name] = onCall({ region: REGION, maxInstances: 2, concurrency: 10,
+    timeoutSeconds: 30 }, (request) => banners[name](request,
+    { auth: getAuth(), db, bucket: getStorage().bucket() }));
 }
 const MAX_QUANTITY = 10;
 const safeId = (value) => typeof value === 'string'
