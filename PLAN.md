@@ -1,6 +1,10 @@
 # TrenNex plan
 
-## Current Milestone C position, 2026-12-11 — C5.6.4 local product-type verification
+## Current Milestone C position, 2026-12-11 — C5 accepted
+
+C5 Media Library and Inventory is complete after backend staging deployment #12 on `fd73c3b`, passing hosted validation/deployment, owner-confirmed live Media Library, SIMPLE product, inventory, Android and COD flows, and read-only checkout/cleanup verification. SIMPLE uses a trusted default variant and revisioned inventory; legacy and explicit VARIABLE products keep manual variants. The expired media ticket requires separately authorized manual cleanup, and numeric price validation wording is a minor usability follow-up. C6 — Banners and Promotions is the next development phase **for planning only**; no C6 implementation has started. Major milestone C remains open and D remains the next major milestone. All 17 owner requirements, A+B deferrals and prior conditional limitations retain their recorded status. See `DEVELOPMENT_STATUS.md`.
+
+## Historical Milestone C position, 2026-12-11 — C5.6.4 local product-type verification
 
 SIMPLE/VARIABLE product support is implemented locally across the trusted catalog backend, Web Admin and Android. Final local product verification and dependency audits passed; backend and Web development branches still require reviewed master integration and hosted Node 22 CI. No product migration or live deployment has occurred. C5.6.4 live staging, browser and Android acceptance remains open, so C5 and major milestone C are not complete; C6 remains on hold and D is the next major milestone. See `DEVELOPMENT_STATUS.md`. All 17 owner requirements, A+B deferrals and previous conditional limits retain their recorded status.
 
