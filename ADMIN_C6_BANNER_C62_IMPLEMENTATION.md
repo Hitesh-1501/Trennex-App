@@ -1,5 +1,9 @@
 # C6.2 — Trusted banner backend implementation
 
+## C6.4 followup, 11 December 2026
+
+Published `PROMOTION` destinations now require a published, active and unexpired campaign; the public Home read checks the same campaign eligibility and excludes invalid references. Campaign archival fails while an active published banner or Home section still references it. `getHomeMarketing` now also includes bounded campaign summaries and Home sections; its response and read-cost contract are documented in `ADMIN_C6_MARKETING_C64_IMPLEMENTATION.md`. The C6.2 implementation and verification below are historical; no C6 deployment is claimed.
+
 ## C6.3 followup, 11 December 2026
 
 The approved Web Admin implementation needed bounded destination references for promotions-only users. `functions/admin/catalog/banner-destinations.js` owns `listAdminBannerDestinations`: exact `{type,limit?,cursor?}` input, at most 25 document-ID-ordered source rows per read, eligible active PRODUCT/CATEGORY/BRAND output restricted to `{id,name,availability?}`, cursor tied to UID/grant/type, and administrator grant revalidation after the read. It does not expose catalog mutation or full media management. `functions/index.js` registers one additional export, bringing local source to **46**. No C6 composite index was added.

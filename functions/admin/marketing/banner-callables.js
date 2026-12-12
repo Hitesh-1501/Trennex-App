@@ -4,6 +4,9 @@ const { HttpsError } = require('firebase-functions/v2/https');
 const { AdminAuthorizationError, requireAdminSession } = require('../../admin-authorization');
 const v = require('./banner-validation');
 const repository = require('./banner-repository');
+const marketing = require('./marketing-core');
+const campaigns = require('./campaign-repository');
+const sections = require('./home-section-repository');
 
 const messages = Object.freeze({
   'unauthenticated': 'Sign in again to continue.',
@@ -59,11 +62,19 @@ const setAdminBannerActive = (request, services) => write(request, services,
 const archiveAdminBanner = (request, services) => write(request, services,
   (data) => v.transition(data), 'ARCHIVE');
 const reconcileAdminMarketingOperation = (request, services) => read(request, services, v.reconcile,
-  (session, input) => repository.reconcile(services.db, session, input.operationId));
+  (session, input) => marketing.reconcile(services.db, session, input.operationId));
 async function getHomeMarketing(request, services) {
   try {
     v.empty(request?.data);
-    return { schemaVersion: 1, result: await repository.publicHome(services.db) };
+    const now = Date.now();
+    const eligibleCampaigns = await campaigns.publicActive(services.db, now);
+    const [banners, homeSections] = await Promise.all([
+      repository.publicHome(services.db, now, eligibleCampaigns),
+      sections.publicSections(services.db, now, eligibleCampaigns),
+    ]);
+    return { schemaVersion: 1, result: { ...banners, homeSections,
+      campaigns: eligibleCampaigns.map((item) => ({ id: item.id, label: item.label,
+        kind: item.kind, priority: item.priority, endAt: item.endAt })) } };
   } catch (error) { throw sanitize(error); }
 }
 module.exports = { listAdminBanners, getAdminBanner, saveAdminBanner, publishAdminBanner,

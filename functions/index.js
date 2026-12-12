@@ -10,7 +10,7 @@ const { getAdminDashboard } = require('./admin/dashboard/get-admin-dashboard');
 const catalog = require('./admin/catalog/catalog-callables');
 const productCatalog = require('./admin/catalog/product-callables');
 const catalogSupport = require('./admin/catalog/catalog-support');
-const { listAdminBannerDestinations } = require('./admin/catalog/banner-destinations');
+const { listAdminBannerDestinations, listAdminMarketingTargets } = require('./admin/catalog/banner-destinations');
 const media = require('./admin/media/media-callables');
 const banners = require('./admin/marketing/banner-callables');
 const inventoryAdmin = require('./admin/inventory/inventory-callables');
@@ -29,6 +29,8 @@ exports.getAdminDashboard = onCall({ region: REGION, maxInstances: 2, concurrenc
   timeoutSeconds: 60 }, (request) => getAdminDashboard(request, { auth: getAuth(), db }));
 exports.listAdminBannerDestinations = onCall({ region: REGION, maxInstances: 2, concurrency: 10,
   timeoutSeconds: 30 }, (request) => listAdminBannerDestinations(request, { auth: getAuth(), db }));
+exports.listAdminMarketingTargets = onCall({ region: REGION, maxInstances: 2, concurrency: 10,
+  timeoutSeconds: 30 }, (request) => listAdminMarketingTargets(request, { auth: getAuth(), db }));
 for (const name of [
   'listAdminCategories', 'saveAdminCategory', 'setAdminCategoryActive',
   'listAdminBrands', 'saveAdminBrand', 'setAdminBrandActive',
@@ -85,6 +87,13 @@ for (const name of Object.keys(banners).filter((value) => value !== 'sanitize'))
   exports[name] = onCall({ region: REGION, maxInstances: 2, concurrency: 10,
     timeoutSeconds: 30 }, (request) => banners[name](request,
     { auth: getAuth(), db, bucket: getStorage().bucket() }));
+}
+const marketing = require('./admin/marketing/marketing-callables');
+const publicMarketing = require('./admin/marketing/public-marketing');
+for (const [name, handler] of Object.entries({ ...marketing, ...publicMarketing })
+  .filter(([name]) => name !== 'sanitize')) {
+  exports[name] = onCall({ region: REGION, maxInstances: 2, concurrency: 10,
+    timeoutSeconds: 30 }, (request) => handler(request, { auth: getAuth(), db }));
 }
 const MAX_QUANTITY = 10;
 const safeId = (value) => typeof value === 'string'

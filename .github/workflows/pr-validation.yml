@@ -98,6 +98,8 @@ jobs:
         run: ./node_modules/.bin/firebase emulators:exec --config ../firebase.json --project demo-trennex --only auth,firestore,functions 'node ../functions/admin/inventory/inventory-integration-test.js'
       - name: Banner management and publication integration
         run: ./node_modules/.bin/firebase emulators:exec --config ../firebase.json --project demo-trennex --only firestore,storage 'node ../functions/admin/marketing/banner-integration-test.js'
+      - name: Campaign, coupon and Home section integration
+        run: ./node_modules/.bin/firebase emulators:exec --config ../firebase.json --project demo-trennex --only firestore,storage 'node ../functions/admin/marketing/marketing-integration-test.js'
 
   catalog:
     runs-on: ubuntu-latest

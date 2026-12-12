@@ -124,12 +124,15 @@ function record(tx, db, session, action, input, requestHash, id, before, after, 
 }
 async function destination(tx, db, value) {
   if (value.type === 'DISPLAY_ONLY') return;
-  if (value.type === 'PROMOTION') throw new BannerError('failed-precondition');
-  const group = { PRODUCT: 'products', CATEGORY: 'categories', BRAND: 'brands' }[value.type];
+  const group = { PRODUCT: 'products', CATEGORY: 'categories', BRAND: 'brands',
+    PROMOTION: 'marketingCampaigns' }[value.type];
   const snap = await tx.get(db.doc(`${group}/${value.id}`));
   if (!snap.exists) throw new BannerError('failed-precondition');
   const data = snap.data();
-  if (value.type === 'PRODUCT'
+  if (value.type === 'PROMOTION'
+    ? data.status !== 'PUBLISHED' || data.active !== true
+      || (data.endAt && data.endAt.toMillis() <= Date.now())
+    : value.type === 'PRODUCT'
       ? data.status !== 'ACTIVE' || !['IN_STOCK', 'LOW_STOCK'].includes(data.availability)
       : data.active !== true) throw new BannerError('failed-precondition');
 }
@@ -226,20 +229,26 @@ async function reconcile(db, session, operationId) {
   }
   return { state: 'COMMITTED', operationId, result: result.data().response };
 }
-async function destinationEligible(db, value) {
+async function destinationEligible(db, value, campaignIds = null) {
   if (!value || typeof value !== 'object') return false;
   if (value.type === 'DISPLAY_ONLY') return value.id === undefined;
-  if (value.type === 'PROMOTION' || !/^[A-Za-z0-9_-]{1,128}$/.test(value.id ?? '')) return false;
-  const group = { PRODUCT: 'products', CATEGORY: 'categories', BRAND: 'brands' }[value.type];
+  if (!/^[A-Za-z0-9_-]{1,128}$/.test(value.id ?? '')) return false;
+  if (value.type === 'PROMOTION' && campaignIds) return campaignIds.has(value.id);
+  const group = { PRODUCT: 'products', CATEGORY: 'categories', BRAND: 'brands',
+    PROMOTION: 'marketingCampaigns' }[value.type];
   if (!group) return false;
   const target = await db.doc(`${group}/${value.id}`).get();
   if (!target.exists) return false;
-  return group === 'products'
+  return group === 'marketingCampaigns'
+    ? target.data().status === 'PUBLISHED' && target.data().active === true
+      && (!target.data().startAt || target.data().startAt.toMillis() <= Date.now())
+      && (!target.data().endAt || target.data().endAt.toMillis() > Date.now())
+    : group === 'products'
     ? target.data().status === 'ACTIVE'
       && ['IN_STOCK', 'LOW_STOCK'].includes(target.data().availability)
     : target.data().active === true;
 }
-async function eligible(db, id, data, now) {
+async function eligible(db, id, data, now, campaignIds = null) {
   if (data.placement !== 'HOME_HERO' || data.active !== true
       || typeof data.title !== 'string' || data.title.length < 1 || data.title.length > 120
       || !Number.isSafeInteger(data.sortOrder) || data.sortOrder < 0 || data.sortOrder > 999) return null;
@@ -250,7 +259,7 @@ async function eligible(db, id, data, now) {
     const legacyType = data.actionType;
     const destination = legacyType === 'DISPLAY_ONLY' ? { type: legacyType }
       : { type: legacyType, id: data.actionValue };
-    if (!await destinationEligible(db, destination)) return null;
+    if (!await destinationEligible(db, destination, campaignIds)) return null;
     return { id, title: data.title, subtitle: data.subtitle ?? '', image,
       placement: 'HOME_HERO', sortOrder: data.sortOrder ?? 0,
       destination };
@@ -265,19 +274,20 @@ async function eligible(db, id, data, now) {
       || !asset.data().full?.storagePath || !asset.data().thumbnail?.storagePath) return null;
   const image = imageDTO(data.image);
   if (!image || image.storagePath !== asset.data().full.storagePath) return null;
-  if (!await destinationEligible(db, data.destination)) return null;
+  if (!await destinationEligible(db, data.destination, campaignIds)) return null;
   return { id, title: data.title, subtitle: data.subtitle, altText: data.altText,
     image, placement: data.placement, destination: data.destination,
     sortOrder: data.sortOrder };
 }
-async function publicHome(db, now = Date.now()) {
+async function publicHome(db, now = Date.now(), campaigns = null) {
   const [legacy, modern] = await Promise.all([
     db.collection('banners').where('active', '==', true).limit(SOURCE_LIMIT + 1).get(),
     db.collection(collection).where('active', '==', true).limit(SOURCE_LIMIT + 1).get(),
   ]);
   if (legacy.size + modern.size > SOURCE_LIMIT) throw new BannerError('resource-exhausted');
+  const campaignIds = campaigns ? new Set(campaigns.map((item) => item.id)) : null;
   const items = await Promise.all([...legacy.docs, ...modern.docs]
-    .map((doc) => eligible(db, doc.id, doc.data(), now)));
+    .map((doc) => eligible(db, doc.id, doc.data(), now, campaignIds)));
   return { banners: items.filter(Boolean).sort((a, b) => a.sortOrder - b.sortOrder || a.id.localeCompare(b.id))
     .slice(0, DISPLAY_LIMIT) };
 }

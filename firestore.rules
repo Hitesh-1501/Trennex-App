@@ -125,6 +125,16 @@ service cloud.firestore {
       allow write: if false;
     }
 
+    match /marketingCampaigns/{campaignId} {
+      allow read: if hasAdminScope('promotions');
+      allow write: if false;
+    }
+
+    match /marketingHomeSections/{sectionId} {
+      allow read: if hasAdminScope('promotions');
+      allow write: if false;
+    }
+
     match /homeSections/{sectionId} {
       allow read: if hasAdminScope('catalog') || resource.data.active == true;
       allow write: if false;
@@ -176,6 +186,22 @@ service cloud.firestore {
         allow read: if hasAdminScope('promotions');
         allow write: if false;
       }
+    }
+
+    match /couponCodes/{codeHash} {
+      allow read, write: if false;
+    }
+
+    match /couponUserCounts/{id} {
+      allow read, write: if false;
+    }
+
+    match /couponRedemptions/{orderId} {
+      allow read, write: if false;
+    }
+
+    match /couponValidationQuotas/{id} {
+      allow read, write: if false;
     }
 
     match /users/{userId} {
@@ -394,6 +420,14 @@ service cloud.firestore {
     }
 
     match /marketingBannerCapacity/{id} {
+      allow read, write: if false;
+    }
+
+    match /marketingCampaignCapacity/{id} {
+      allow read, write: if false;
+    }
+
+    match /marketingHomeCapacity/{id} {
       allow read, write: if false;
     }
 

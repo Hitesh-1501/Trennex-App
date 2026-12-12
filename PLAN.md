@@ -1,6 +1,14 @@
 # TrenNex plan
 
-## Current Milestone C position, 2026-12-11 — C6.3 local Banner Admin UI
+## Current position — C6.5 local Admin UI, 2026-12-12
+
+C6.5 Web Admin marketing UI is local for technical review, with one narrowly scoped read-only backend target callable. Local source has 66 Functions exports; the C5 deployment guard remains strict and C6 has not been deployed. C6.6 checkout/Android integration and C6.7 hosted verification, reviewed deployment artifact and live acceptance remain next. C5 is accepted; milestone C remains open, D next. Original owner requirements and deferrals remain unchanged.
+
+## Historical Milestone C position, 2026-12-11 — C6.4 local marketing backend
+
+C6.4 campaigns, coupons, trusted integer-minor-unit pricing and managed Home sections are implemented locally for technical review (`ADMIN_C6_MARKETING_C64_IMPLEMENTATION.md`). The 20-campaign and 12-section caps use transaction-written server-only capacity markers; coupon codes are server-generated and recoverable only through the original owner/grant-bound operation. Legacy Android reads and current checkout behavior remain unchanged. The local inventory is 65 Functions exports, 36 composite indexes and four field overrides. C6.5 is the next Admin UI phase after review; C6.6 owns Android/checkout enablement, and C6.7 owns a new reviewed deployment manifest, hosted Node 22 CI and staging/live acceptance. No C6 deployment or customer discounts are claimed. C5 remains accepted, milestone C open and D next; original requirements and all prior deferrals remain tracked.
+
+## Historical Milestone C position, 2026-12-11 — C6.3 local Banner Admin UI
 
 C5 remains accepted. C6.1 architecture and C6.2 trusted banner backend are followed by C6.3 Banner Admin UI implemented locally for technical review. Backend followups add a promotions-only destination list and transaction-serialized publication cap; they require hosted CI and a newly reviewed C6.7 deployment artifact. C6.4 campaign/coupon and Home-section backend is next after review. No C6 staging deployment or live acceptance is claimed. Milestone C remains open and D is next; all original requirements and prior deferrals remain tracked.
 

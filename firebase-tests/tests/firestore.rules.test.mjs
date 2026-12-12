@@ -70,6 +70,13 @@ describe('catalog rules', () => {
     await assertFails(setDoc(doc(admin(), 'marketingBanners/forged'), { active: true }));
     await assertFails(setDoc(doc(admin(), 'marketingOperationResults/forged'), { response: {} }));
     await assertFails(setDoc(doc(admin(), 'marketingBannerCapacity/homeHero'), { revision: 99 }));
+    for (const pathName of ['marketingCampaigns/forged', 'marketingHomeSections/forged',
+      'marketingCampaignCapacity/published', 'marketingHomeCapacity/published',
+      'couponCodes/forged', 'couponUserCounts/forged', 'couponRedemptions/forged',
+      'couponValidationQuotas/forged']) {
+      await assertFails(setDoc(doc(admin(), pathName), { revision: 99 }));
+      await assertFails(getDoc(doc(publicClient(), pathName)));
+    }
   });
   test('inactive variants and variants of drafts or archived products are hidden from customers', async () => {
     await seed('products/active-product', { status: 'ACTIVE', name: 'Active' });
