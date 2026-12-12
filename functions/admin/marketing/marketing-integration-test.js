@@ -32,7 +32,9 @@ async function main() {
   const campaignInput = (name) => ({ operationId: randomUUID(), expectedRevision: 0,
     label: name, kind: 'FLASH_SALE', target: { type: 'PRODUCT', ids: [productId] },
     discount: { type: 'PERCENT_BPS', valueMinorOrBps: 1000 }, priority: 7,
-    startAt: null, endAt: null, minEligibleMinor: 0, maxDiscountMinor: null });
+    startAt: new Date(Date.now() - 60_000).toISOString(),
+    endAt: new Date(Date.now() + 3_600_000).toISOString(),
+    minEligibleMinor: 0, maxDiscountMinor: null });
   await grant.update({ scopes: ['catalog'], version: 2 });
   await assert.rejects(api.listAdminCampaigns(request({}), services), { code: 'permission-denied' });
   await grant.update({ scopes: ['promotions'], version: 1 });
@@ -191,6 +193,10 @@ async function main() {
   assert.equal(JSON.stringify(publicResult).includes(created.result.code), false);
   assert.ok((await publicMarketing.listPromotionProducts(request({ limit: 12 }), services))
     .result.productIds.includes(productId));
+  assert.ok((await publicMarketing.listPromotionProducts(request({ limit: 12,
+    campaignId: firstId }), services)).result.productIds.includes(productId));
+  assert.deepEqual((await publicMarketing.listPromotionProducts(request({ limit: 12,
+    campaignId: 'cmp_missing' }), services)).result.productIds, []);
   const disabledCampaign = await api.setAdminCampaignActive(request({
     operationId: randomUUID(), campaignId: firstId, expectedRevision: 2, active: false }), services);
   assert.equal(disabledCampaign.result.campaign.active, false);

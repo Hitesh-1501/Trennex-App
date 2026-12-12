@@ -350,9 +350,19 @@ service cloud.firestore {
         allow create: if owns(userId)
           && onlyFields([
             'schemaVersion', 'status', 'items', 'itemCount',
-            'shippingAddress', 'recipient', 'payment', 'createdAt'
+            'shippingAddress', 'recipient', 'payment', 'createdAt',
+            'couponCode', 'acceptedTotalMinor'
           ])
-          && request.resource.data.schemaVersion == 1
+          && request.resource.data.schemaVersion in [1, 2]
+          && (request.resource.data.schemaVersion == 1
+            ? !request.resource.data.keys().hasAny(['couponCode', 'acceptedTotalMinor'])
+            : request.resource.data.acceptedTotalMinor is int
+              && request.resource.data.acceptedTotalMinor >= 0
+              && request.resource.data.acceptedTotalMinor <= 1000000000000
+              && (!request.resource.data.keys().hasAny(['couponCode'])
+                || (request.resource.data.couponCode is string
+                  && request.resource.data.couponCode.matches('^[A-Za-z0-9-]{8,64}$')))
+          )
           && request.resource.data.status == 'PENDING'
           && request.resource.data.items is list
           && request.resource.data.items.size() >= 1

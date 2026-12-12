@@ -158,6 +158,12 @@
                         android:overScrollMode="never"
                         android:visibility="gone"/>
 
+                    <LinearLayout
+                        android:id="@+id/marketingSections"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical" />
+
                 </LinearLayout>
 
             </androidx.core.widget.NestedScrollView>

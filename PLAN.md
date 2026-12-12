@@ -1,6 +1,10 @@
 # TrenNex plan
 
-## Current position — C6.5 local Admin UI, 2026-12-12
+## Current position — C6.6 local Android marketing and trusted checkout, 2026-12-12
+
+C6.6 is locally implemented for technical review in Android and the Firebase backend. A demo-emulator-only feature gate protects accepted staging checkout until C6.7. The local backend has 67 exports, 36 indexes and four overrides; the C5 deployment guard remains strict. C6.7 next owns reviewed artifact/hosted Node 22 validation, authorized staging deployment, latency/cost measurement and combined Android/Web/customer acceptance. No C6 deployment or live discount is claimed. C5 remains accepted, milestone C open and D next; original requirements and deferrals remain unchanged. See `ADMIN_C6_ANDROID_CHECKOUT_C66_IMPLEMENTATION.md`.
+
+## Historical position — C6.5 local Admin UI, 2026-12-12
 
 C6.5 Web Admin marketing UI is local for technical review, with one narrowly scoped read-only backend target callable. Local source has 66 Functions exports; the C5 deployment guard remains strict and C6 has not been deployed. C6.6 checkout/Android integration and C6.7 hosted verification, reviewed deployment artifact and live acceptance remain next. C5 is accepted; milestone C remains open, D next. Original owner requirements and deferrals remain unchanged.
 

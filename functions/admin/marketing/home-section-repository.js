@@ -126,7 +126,8 @@ async function mutate(db, session, action, input) {
     return response;
   });
 }
-async function publicSections(db, now = Date.now(), activeCampaignInput = null) {
+async function publicSections(db, now = Date.now(), activeCampaignInput = null,
+  read = (ref) => ref.get()) {
   const [modern, legacy] = await Promise.all([
     db.collection(COLLECTION).where('active', '==', true).limit(MAX_SECTIONS + 1).get(),
     db.collection('homeSections').where('active', '==', true).limit(MAX_SECTIONS + 1).get(),
@@ -136,7 +137,7 @@ async function publicSections(db, now = Date.now(), activeCampaignInput = null) 
     && c.inSchedule(doc.data(), now));
   const ids = [...new Set(candidates.flatMap((doc) => doc.data().productIds ?? []))];
   if (ids.length > MAX_SECTIONS * MAX_ITEMS) throw new BannerError('resource-exhausted');
-  const products = new Map((await Promise.all(ids.map((id) => db.doc(`products/${id}`).get())))
+  const products = new Map((await Promise.all(ids.map((id) => read(db.doc(`products/${id}`)))))
     .filter((doc) => doc.exists).map((doc) => [doc.id, doc.data()]));
   const [featured, arrivals] = await Promise.all([
     db.collection('products').where('featured', '==', true).limit(MAX_ITEMS + 1).get(),
@@ -173,7 +174,7 @@ async function publicSections(db, now = Date.now(), activeCampaignInput = null) 
           : curated.docs.sort((a, b) => (a.data().sortOrder ?? 0) - (b.data().sortOrder ?? 0)
             || a.id.localeCompare(b.id)).map((item) => item.data().productId);
       const missing = source.filter((id) => !products.has(id) && c.ID.test(id ?? ''));
-      const fetched = await Promise.all(missing.slice(0, MAX_ITEMS).map((id) => db.doc(`products/${id}`).get()));
+      const fetched = await Promise.all(missing.slice(0, MAX_ITEMS).map((id) => read(db.doc(`products/${id}`))));
       for (const product of fetched) if (product.exists) products.set(product.id, product.data());
       items.push({ id: doc.id, title: data.title, type: data.type,
         sortOrder: Number.isSafeInteger(data.sortOrder) ? data.sortOrder : 0,

@@ -100,17 +100,19 @@ async function mutate(db, session, action, input) {
 async function active(db, now = Date.now()) {
   const snap = await db.collection(COLLECTION).where('status', '==', 'PUBLISHED').limit(MAX_PUBLISHED + 1).get();
   if (snap.size > MAX_PUBLISHED) throw new BannerError('resource-exhausted');
-  return snap.docs.filter((doc) => doc.data().active === true && c.inSchedule(doc.data(), now))
+  return snap.docs.filter((doc) => doc.data().active === true && c.inSchedule(doc.data(), now)
+    && (doc.data().kind !== 'FLASH_SALE'
+      || (doc.data().startAt && doc.data().endAt)))
     .map((doc) => dto(doc.id, doc.data()));
 }
-async function publicActive(db, now = Date.now()) {
+async function publicActive(db, now = Date.now(), read = (ref) => ref.get()) {
   const candidates = await active(db, now);
   const pairs = candidates.flatMap((item) => {
     const group = { PRODUCT: 'products', CATEGORY: 'categories', BRAND: 'brands' }[item.target.type];
     return item.target.ids.map((id) => [item.id, db.doc(`${group}/${id}`)]);
   });
   if (pairs.length > MAX_PUBLISHED * 20) throw new BannerError('resource-exhausted');
-  const snaps = await Promise.all(pairs.map(([, ref]) => ref.get()));
+  const snaps = await Promise.all(pairs.map(([, ref]) => read(ref)));
   const eligible = new Map(candidates.map((item) => [item.id, true]));
   snaps.forEach((snap, index) => {
     const item = candidates.find((candidate) => candidate.id === pairs[index][0]);

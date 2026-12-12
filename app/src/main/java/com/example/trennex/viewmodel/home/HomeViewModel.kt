@@ -1,13 +1,16 @@
 package com.example.trennex.viewmodel.home
 
 import androidx.lifecycle.ViewModel
+import com.example.trennex.BuildConfig
 import androidx.lifecycle.viewModelScope
 import com.example.trennex.repository.product.ProductRepository
+import com.example.trennex.repository.marketing.MarketingRepository
 import com.example.trennex.crash.AppCrash
 import com.example.trennex.crash.CrashArea
 import com.example.trennex.repository.user.AddressEntity
 import com.example.trennex.repository.user.UserRepository
 import com.example.trennex.ui.home.HomeUiState
+import com.example.trennex.ui.home.MarketingProductSection
 import com.example.trennex.ui.home.model.CategoryModel
 import com.example.trennex.ui.home.model.ProductModel
 import kotlinx.coroutines.async
@@ -27,6 +30,7 @@ import kotlinx.coroutines.TimeoutCancellationException
 
 class HomeViewModel : ViewModel() {
     private val productRepository = ProductRepository()
+    private val marketingRepository = MarketingRepository()
     private val userRepository = UserRepository()
 
     private val _uiState = MutableStateFlow(HomeUiState())
@@ -46,20 +50,35 @@ class HomeViewModel : ViewModel() {
                 withTimeout(20_000) { coroutineScope {
                     val categoriesDeferred = async { productRepository.getCategory() }
                     val homeCatalogDeferred = async { productRepository.getHomeCatalogContent() }
+                    val marketingDeferred = async {
+                        if (BuildConfig.ENABLE_C6_MARKETING)
+                            runCatching { marketingRepository.home() }.getOrNull() else null
+                    }
 
                     val categories = categoriesDeferred.await().mapIndexed { index, category ->
                         CategoryModel(id = index + 1, title = category.name, slug = category.slug)
                     }
                     val homeCatalog = homeCatalogDeferred.await()
+                    val marketing = marketingDeferred.await()
 
                     if (homeCatalog != null) {
+                        val byId = homeCatalog.products.mapNotNull { product ->
+                            product.catalogProductId?.let { it to product }
+                        }.toMap()
+                        val sections = marketing?.sections.orEmpty().map { section ->
+                            MarketingProductSection(section.id, section.title, section.type,
+                                section.campaignId, section.productIds.mapNotNull(byId::get)
+                                    .toProductModels())
+                        }.filter { it.products.isNotEmpty() }
                         _uiState.update {
                             it.copy(
                                 categories = listOf(CategoryModel(0, "All", null)) + categories,
                                 products = homeCatalog.products.toProductModels(),
                                 topDeals = homeCatalog.featuredProducts.toProductModels(),
                                 newArrivals = homeCatalog.newArrivals.toProductModels(),
-                                banners = homeCatalog.banners,
+                                banners = if (marketing == null) homeCatalog.banners else emptyList(),
+                                marketing = marketing,
+                                marketingSections = sections,
                                 isLoading = false,
                             )
                         }
@@ -77,7 +96,10 @@ class HomeViewModel : ViewModel() {
                                 products = products.toProductModels(),
                                 topDeals = topDeals.toProductModels(),
                                 newArrivals = newArrivals.toProductModels(),
-                                banners = products.mapNotNull { product -> product.thumbnail.takeIf(String::isNotBlank) }.take(5),
+                                banners = if (marketing == null) products.mapNotNull { product ->
+                                    product.thumbnail.takeIf(String::isNotBlank) }.take(5) else emptyList(),
+                                marketing = marketing,
+                                marketingSections = emptyList(),
                                 isLoading = false,
                             )
                         }

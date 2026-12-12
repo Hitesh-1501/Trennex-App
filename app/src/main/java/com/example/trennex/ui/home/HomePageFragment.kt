@@ -13,6 +13,7 @@ import com.example.trennex.analytics.AnalyticsEvent
 import com.example.trennex.analytics.AnalyticsNames
 import com.example.trennex.analytics.AnalyticsParams
 import com.example.trennex.databinding.FragmentHomePageBinding
+import com.example.trennex.ui.home.model.BannerModel
 
 class HomePageFragment : Fragment(R.layout.fragment_home_page) {
     private var _binding : FragmentHomePageBinding? = null
@@ -29,9 +30,13 @@ class HomePageFragment : Fragment(R.layout.fragment_home_page) {
         super.onViewCreated(view, savedInstanceState)
         val banner = requireArguments().getString("banner").orEmpty()
         binding.pageBanner.setOnClickListener {
+            val type = requireArguments().getString("destination_type").orEmpty()
+            val id = requireArguments().getString("destination_id")
+            if (type == "DISPLAY_ONLY" || id.isNullOrBlank()) return@setOnClickListener
             AppAnalytics.get().track(AnalyticsEvent(AnalyticsNames.SELECT_PROMOTION,
                 mapOf(AnalyticsParams.PROMOTION_ID to
                     "home_banner_${requireArguments().getInt("banner_id")}")))
+            (parentFragment as? HomeFragment)?.openMarketingDestination(type, id)
         }
         Glide.with(this)
             .load(banner)
@@ -41,11 +46,13 @@ class HomePageFragment : Fragment(R.layout.fragment_home_page) {
     }
 
     companion object {
-        fun newInstance(banner: String, bannerId: Int): HomePageFragment {
+        fun newInstance(banner: BannerModel): HomePageFragment {
             val fragment = HomePageFragment()
             fragment.arguments = bundleOf(
-                "banner" to banner,
-                "banner_id" to bannerId
+                "banner" to banner.banner,
+                "banner_id" to banner.id,
+                "destination_type" to banner.destinationType,
+                "destination_id" to banner.destinationId,
             )
             return fragment
         }

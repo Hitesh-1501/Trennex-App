@@ -67,14 +67,21 @@ async function getHomeMarketing(request, services) {
   try {
     v.empty(request?.data);
     const now = Date.now();
-    const eligibleCampaigns = await campaigns.publicActive(services.db, now);
+    const snapshots = new Map();
+    const read = (ref) => {
+      if (!snapshots.has(ref.path)) snapshots.set(ref.path, ref.get());
+      return snapshots.get(ref.path);
+    };
+    const eligibleCampaigns = await campaigns.publicActive(services.db, now, read);
     const [banners, homeSections] = await Promise.all([
-      repository.publicHome(services.db, now, eligibleCampaigns),
-      sections.publicSections(services.db, now, eligibleCampaigns),
+      repository.publicHome(services.db, now, eligibleCampaigns, read),
+      sections.publicSections(services.db, now, eligibleCampaigns, read),
     ]);
     return { schemaVersion: 1, result: { ...banners, homeSections,
+      serverTime: new Date(now).toISOString(),
       campaigns: eligibleCampaigns.map((item) => ({ id: item.id, label: item.label,
-        kind: item.kind, priority: item.priority, endAt: item.endAt })) } };
+        kind: item.kind, priority: item.priority, startAt: item.startAt,
+        endAt: item.endAt })) } };
   } catch (error) { throw sanitize(error); }
 }
 module.exports = { listAdminBanners, getAdminBanner, saveAdminBanner, publishAdminBanner,

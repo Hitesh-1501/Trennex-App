@@ -21,10 +21,12 @@ import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
 import android.widget.PopupWindow
 import android.widget.TextView
+import android.widget.LinearLayout
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.core.content.ContextCompat
+import androidx.core.os.bundleOf
 import androidx.core.view.isVisible
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.Lifecycle
@@ -51,6 +53,8 @@ import com.example.trennex.ui.home.adapters.SaveAddressAdapter
 import com.example.trennex.ui.home.model.BannerModel
 import com.example.trennex.ui.home.model.CategoryModel
 import com.example.trennex.ui.home.model.ProductModel
+import com.example.trennex.data.model.marketing.HomeMarketing
+import com.example.trennex.repository.product.ProductRepository
 import com.example.trennex.viewmodel.home.HomeViewModel
 import com.example.trennex.repository.user.AddressEntity
 import com.example.trennex.ui.common.NetworkStatus
@@ -73,6 +77,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import java.util.Locale
+import java.time.Instant
 
 class HomeFragment : Fragment(R.layout.fragment_home) {
     private var _binding: FragmentHomeBinding? = null
@@ -85,6 +90,8 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
     private lateinit var saveAddressAdapter: SaveAddressAdapter
     
     private var bannerJob: Job? = null
+    private var countdownJob: Job? = null
+    private val catalogRepository = ProductRepository()
     private var bannerPageCallbacks: ViewPager2.OnPageChangeCallback? = null
     
     private var bottomSheetBinding: BottomSheetSelectLocationBinding? = null
@@ -159,10 +166,14 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
                     }
                     
                     setupProducts(state.products)
-                    setupTopDeals(state.topDeals)
-                    setupNewArrivals(state.newArrivals)
+                    setupTopDeals(if (state.marketing == null) state.topDeals else emptyList())
+                    setupNewArrivals(if (state.marketing == null) state.newArrivals else emptyList())
                     setupCategories(state.categories)
-                    setupBanners(state.banners)
+                    setupBanners(state.marketing?.banners?.mapIndexed { index, banner ->
+                        BannerModel(index + 1, banner.imageUrl, banner.destination.type.name,
+                            banner.destination.id)
+                    } ?: state.banners.mapIndexed { index, url -> BannerModel(index + 1, url) })
+                    setupMarketingSections(state.marketing, state.marketingSections)
                     loginUserName = state.userName
                     renderSaveAddresses(state.savedAddresses, state.selectedAddress)
                     
@@ -499,16 +510,16 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
         }
     }
 
-    private var currentBanners: List<String>? = null
+    private var currentBanners: List<BannerModel>? = null
     @SuppressLint("ClickableViewAccessibility")
-    private fun setupBanners(images: List<String>) {
-        if (currentBanners == images) return
-        currentBanners = images
+    private fun setupBanners(banners: List<BannerModel>) {
+        if (currentBanners == banners) return
+        currentBanners = banners
         
         stopBannerAutoScroll()
         bannerMediator?.detach()
 
-        if(images.isEmpty()) {
+        if(banners.isEmpty()) {
             binding.rvBanners.visibility = View.GONE
             binding.bannerIndicator.visibility = View.GONE
             return
@@ -517,7 +528,7 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
         binding.rvBanners.visibility = View.VISIBLE
         binding.bannerIndicator.visibility = View.VISIBLE
         
-        val banner = images.take(5).mapIndexed { index, image -> BannerModel(index + 1 , image) }
+        val banner = banners.take(5)
 
         if(banner.size == 1){
             val adapter = HomeFragmentPagerAdapter(this, banner)
@@ -595,6 +606,87 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
         bannerJob = null
     }
 
+    private var displayedMarketing: Pair<HomeMarketing?, List<MarketingProductSection>>? = null
+    private fun setupMarketingSections(marketing: HomeMarketing?, sections: List<MarketingProductSection>) {
+        val value = marketing to sections
+        if (displayedMarketing == value) return
+        displayedMarketing = value
+        countdownJob?.cancel()
+        binding.marketingSections.removeAllViews()
+        if (marketing == null) return
+        val countdowns = mutableListOf<Pair<TextView, Instant>>()
+        for (section in sections) {
+            val campaign = marketing.campaigns.find { it.id == section.campaignId }
+            if (campaign?.endAt != null && campaign.endAt <= marketing.serverTime) continue
+            val heading = TextView(requireContext()).apply {
+                text = section.title
+                textSize = 16f
+                setTextColor(ContextCompat.getColor(requireContext(), R.color.black))
+                setPadding(24, 24, 24, 8)
+                contentDescription = section.title
+            }
+            binding.marketingSections.addView(heading)
+            val list = androidx.recyclerview.widget.RecyclerView(requireContext()).apply {
+                layoutManager = GridLayoutManager(requireContext(), 2)
+                isNestedScrollingEnabled = false
+                adapter = ProductAdapter(section.products) { product ->
+                    val action = HomeFragmentDirections.actionHomeFragmentToProductDetailFragment(product.id)
+                    findNavController().navigate(action)
+                }
+            }
+            binding.marketingSections.addView(list, LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+            if (section.type == "FLASH_SALES" && campaign?.endAt != null) {
+                countdowns += heading to campaign.endAt
+            }
+        }
+        if (countdowns.isNotEmpty() || marketing.campaigns.any { it.endAt != null }) {
+            val offset = marketing.serverTime.toEpochMilli() - System.currentTimeMillis()
+            countdownJob = viewLifecycleOwner.lifecycleScope.launch {
+                viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                  while (_binding != null) {
+                    val now = System.currentTimeMillis() + offset
+                    var expired = marketing.campaigns.any { campaign ->
+                        campaign.endAt?.toEpochMilli()?.let { it <= now } == true
+                    }
+                    for ((heading, end) in countdowns) {
+                        val remaining = (end.toEpochMilli() - now).coerceAtLeast(0)
+                        heading.text = if (remaining == 0L) {
+                            expired = true
+                            "Flash sale ended"
+                        } else "${heading.contentDescription} · ${remaining / 3_600_000}h " +
+                            "${(remaining / 60_000) % 60}m ${(remaining / 1000) % 60}s"
+                    }
+                    if (expired) {
+                        binding.marketingSections.removeAllViews()
+                        viewModel.refreshData()
+                        break
+                    }
+                    delay(1000)
+                  }
+                }
+            }
+        }
+    }
+
+    fun openMarketingDestination(type: String, id: String) {
+        if (!Regex("[A-Za-z0-9_-]{1,128}").matches(id)) return
+        when (type) {
+            "PRODUCT" -> viewLifecycleOwner.lifecycleScope.launch {
+                val product = runCatching { catalogRepository.getActiveCatalogProductById(id) }.getOrNull()
+                if (product == null || product.id < 0) {
+                    Toast.makeText(requireContext(), "This product is unavailable.", Toast.LENGTH_SHORT).show()
+                } else {
+                    findNavController().navigate(
+                        HomeFragmentDirections.actionHomeFragmentToProductDetailFragment(product.id))
+                }
+            }
+            "CATEGORY", "BRAND", "PROMOTION" -> findNavController().navigate(
+                R.id.action_homeFragment_to_marketingProductsFragment,
+                bundleOf("destinationType" to type, "destinationId" to id))
+        }
+    }
+
     override fun onResume() {
         super.onResume()
         if (currentBanners?.isNotEmpty() == true) startBannerAutoScroll()
@@ -608,6 +700,8 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
     override fun onDestroyView() {
         super.onDestroyView()
         stopBannerAutoScroll()
+        countdownJob?.cancel()
+        countdownJob = null
         if (bannerPageCallbacks != null) {
             binding.rvBanners.unregisterOnPageChangeCallback(bannerPageCallbacks!!)
         }
@@ -625,6 +719,7 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
         currentTopDeals = null
         currentNewArrivals = null
         currentBanners = null
+        displayedMarketing = null
         
         _binding = null
     }

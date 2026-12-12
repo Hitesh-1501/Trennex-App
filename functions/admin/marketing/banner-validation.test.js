@@ -74,3 +74,22 @@ test('public Home ordering is deterministic and capped at five across legacy and
   assert.deepEqual(result.banners.map((item) => item.id),
     ['bnr_0', 'bnr_2', 'bnr_4', 'bnr_6', 'bnr_1']);
 });
+
+test('public Home prefers an approved v2 banner over the same legacy image and destination', async () => {
+  const image = { storagePath: 'catalog/media/shared/full.webp', url: 'https://example.test/shared' };
+  const legacy = { id: 'legacy', data: () => ({ schemaVersion: 1, title: 'Old', image,
+    placement: 'HOME_HERO', active: true, sortOrder: 0, actionType: 'PRODUCT',
+    actionValue: 'prd_test' }) };
+  const modern = { id: 'modern', data: () => ({ schemaVersion: 2, title: 'New', subtitle: '',
+    altText: 'New banner', mediaAssetId: 'med_test', image, placement: 'HOME_HERO',
+    active: true, status: 'PUBLISHED', sortOrder: 1,
+    destination: { type: 'PRODUCT', id: 'prd_test' } }) };
+  const db = { collection: (name) => ({ where: () => ({ limit: () => ({
+    get: async () => ({ docs: name === 'banners' ? [legacy] : [modern], size: 1 }),
+  }) }) }), doc: (path) => ({ get: async () => ({ exists: true, data: () =>
+    path.startsWith('mediaAssets/') ? { status: 'APPROVED', full: image,
+      thumbnail: { storagePath: 'catalog/media/shared/thumb.webp' } }
+      : { status: 'ACTIVE', availability: 'IN_STOCK' } }) }) };
+  const result = await publicHome(db);
+  assert.deepEqual(result.banners.map((item) => item.id), ['modern']);
+});

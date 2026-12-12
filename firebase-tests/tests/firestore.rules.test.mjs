@@ -321,6 +321,17 @@ describe('B4 access boundaries', () => {
     await assertFails(setDoc(doc(user('buyer-1'), 'users/buyer-1/orderRequests/a'), { ...valid, payment: { method: 'UPI' } }));
     await assertFails(setDoc(doc(user('buyer-1'), 'users/buyer-1/orderRequests/a'), { ...valid, totalMinor: 1 }));
     await assertSucceeds(setDoc(doc(user('buyer-1'), 'users/buyer-1/orderRequests/a'), valid));
+    const current = { ...valid, schemaVersion: 2, acceptedTotalMinor: 49900,
+      couponCode: 'TN-VALIDCODE' };
+    await assertSucceeds(setDoc(doc(user('buyer-1'), 'users/buyer-1/orderRequests/v2'), current));
+    await assertFails(setDoc(doc(user('buyer-1'), 'users/buyer-1/orderRequests/b'),
+      { ...current, acceptedTotalMinor: -1 }));
+    await assertFails(setDoc(doc(user('buyer-1'), 'users/buyer-1/orderRequests/c'),
+      { ...current, couponCode: 'bad code' }));
+    await assertFails(setDoc(doc(user('buyer-1'), 'users/buyer-1/orderRequests/d'),
+      { ...current, promotionDiscountMinor: 100 }));
+    await assertFails(setDoc(doc(user('buyer-1'), 'users/buyer-1/orderRequests/e'),
+      { ...valid, couponCode: 'TN-VALIDCODE' }));
     await assertFails(updateDoc(doc(user('buyer-1'), 'users/buyer-1/orderRequests/a'), { status: 'PROCESSED' }));
   });
 });

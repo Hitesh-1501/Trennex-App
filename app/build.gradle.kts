@@ -28,9 +28,12 @@ val useFirebaseAuthEmulator = localProperties.getProperty("USE_FIREBASE_AUTH_EMU
     ?.toBooleanStrictOrNull()
     ?: false
 
-val useFirebaseEmulators = localProperties.getProperty("USE_FIREBASE_EMULATORS")
+val useFirebaseEmulators = (providers.gradleProperty("useFirebaseEmulators").orNull
+    ?: localProperties.getProperty("USE_FIREBASE_EMULATORS"))
     ?.toBooleanStrictOrNull()
     ?: false
+val enableC6Marketing = useFirebaseEmulators &&
+    (providers.gradleProperty("enableC6Marketing").orNull?.toBooleanStrictOrNull() == true)
 
 // Explicit, local-only opt-in for a private staging debug APK. Never read from Firebase data.
 val useStagingAppCheckDebug = localProperties.getProperty("APP_CHECK_STAGING_DEBUG_PROVIDER")
@@ -60,6 +63,7 @@ android {
             buildConfigField("boolean", "USE_FIREBASE_AUTH_EMULATOR", useFirebaseAuthEmulator.toString())
             buildConfigField("String", "FIREBASE_EMULATOR_HOST", "\"$firebaseEmulatorHost\"")
             buildConfigField("boolean", "APP_CHECK_STAGING_DEBUG_PROVIDER", "false")
+            buildConfigField("boolean", "ENABLE_C6_MARKETING", enableC6Marketing.toString())
         }
         create("staging") {
             initWith(getByName("debug"))
@@ -75,6 +79,7 @@ android {
             buildConfigField("boolean", "USE_FIREBASE_AUTH_EMULATOR", "false")
             buildConfigField("String", "FIREBASE_EMULATOR_HOST", "\"\"")
             buildConfigField("boolean", "APP_CHECK_STAGING_DEBUG_PROVIDER", "false")
+            buildConfigField("boolean", "ENABLE_C6_MARKETING", "false")
             @Suppress("UnstableApiUsage")
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),

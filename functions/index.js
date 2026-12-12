@@ -4,6 +4,7 @@ const { getFirestore, FieldValue } = require('firebase-admin/firestore');
 const { initializeApp } = require('firebase-admin/app');
 const { getAuth } = require('firebase-admin/auth');
 const { getStorage } = require('firebase-admin/storage');
+const { createHash } = require('node:crypto');
 const { validateQuestion, formatPrice, selectProducts, parseGroundedAnswer } = require('./assistant-core');
 const { getAdminSession } = require('./admin/sessions/get-admin-session');
 const { getAdminDashboard } = require('./admin/dashboard/get-admin-dashboard');
@@ -18,6 +19,24 @@ const { quantities } = require('./admin/inventory/inventory-model');
 const { sold, movementId } = require('./admin/inventory/inventory-checkout');
 const { refreshProductAvailability } = require('./admin/inventory/inventory-projection');
 const { InventoryError } = require('./admin/inventory/inventory-validation');
+const checkoutPricing = require('./admin/marketing/checkout-pricing');
+const couponRepository = require('./admin/marketing/coupon-repository');
+
+function canonical(value) {
+  if (Array.isArray(value)) return value.map(canonical);
+  if (value && typeof value === 'object') {
+    return Object.fromEntries(Object.keys(value).sort().map((key) => [key, canonical(value[key])]));
+  }
+  return value;
+}
+function checkoutHash(checkout) {
+  return createHash('sha256').update(JSON.stringify(canonical({
+    schemaVersion: checkout.schemaVersion, items: checkout.items,
+    shippingAddress: checkout.shippingAddress, recipient: checkout.recipient,
+    payment: checkout.payment, couponCode: checkout.couponCode ?? null,
+    acceptedTotalMinor: checkout.acceptedTotalMinor ?? null,
+  }))).digest('hex');
+}
 
 initializeApp();
 
@@ -199,8 +218,23 @@ exports.createOrder = onCall({ region: REGION }, async (request) => {
     }
 
     const checkout = requestSnapshot.data();
-    if (checkout.status !== 'PENDING') {
-      throw new HttpsError('failed-precondition', 'This checkout request was already processed.');
+    const requestHash = checkoutHash(checkout);
+    if (checkout.status === 'PROCESSED') {
+      if (!safeId(checkout.orderId) || (checkout.requestHash && checkout.requestHash !== requestHash)) {
+        throw new HttpsError('failed-precondition', 'Checkout request no longer matches its result.');
+      }
+      const priorOrder = await transaction.get(db.doc(`orders/${checkout.orderId}`));
+      if (!priorOrder.exists || priorOrder.data().userId !== uid) {
+        throw new HttpsError('failed-precondition', 'Checkout result is unavailable.');
+      }
+      return { orderId: checkout.orderId, orderNumber: priorOrder.data().orderNumber };
+    }
+    if (checkout.status !== 'PENDING' || ![1, 2].includes(checkout.schemaVersion)) {
+      throw new HttpsError('failed-precondition', 'This checkout request is unavailable.');
+    }
+    if (checkout.schemaVersion === 2 && (!Number.isSafeInteger(checkout.acceptedTotalMinor)
+        || checkout.acceptedTotalMinor < 0)) {
+      throw new HttpsError('invalid-argument', 'An accepted checkout total is required.');
     }
 
     const rawItems = Array.isArray(checkout.items) ? checkout.items : [];
@@ -308,6 +342,8 @@ exports.createOrder = onCall({ region: REGION }, async (request) => {
         inventoryRef,
         available: stock.available,
         onHand: stock.onHand,
+        product: { id: productSnapshot.id, categoryId: product.categoryId,
+          brandId: product.brandId },
       });
       const reservation = inventoryReservations.get(inventoryRef.path);
       inventoryReservations.set(inventoryRef.path, {
@@ -326,17 +362,39 @@ exports.createOrder = onCall({ region: REGION }, async (request) => {
       }
     }
 
-    const subtotalMinor = resolvedItems.reduce((total, item) => total + item.lineTotalMinor, 0);
+    const lines = resolvedItems.map((item) => ({ product: item.product,
+      variantId: item.variantId, quantity: item.quantity,
+      unitPriceMinor: item.unitPriceMinor, unitMrpMinor: item.unitMrpMinor,
+      available: true, productActive: true, variantActive: true }));
+    const selection = checkout.schemaVersion === 2
+      ? await checkoutPricing.select(transaction, db, uid, lines, checkout.couponCode)
+      : null;
+    const priced = selection?.quote;
+    const subtotalMinor = priced?.baseSubtotalMinor
+      ?? resolvedItems.reduce((total, item) => total + item.lineTotalMinor, 0);
     const shippingMinor = 0;
     const discountMinor = resolvedItems.reduce((total, item) => total + item.discountMinor, 0);
     const taxMinor = 0;
-    const totalMinor = subtotalMinor + shippingMinor + taxMinor;
+    const totalMinor = (priced?.totalMinor ?? subtotalMinor) + shippingMinor + taxMinor;
+    if (checkout.schemaVersion === 2 && totalMinor > checkout.acceptedTotalMinor) {
+      throw new HttpsError('failed-precondition', 'Price changed. Review the updated total before placing the order.');
+    }
     const orderRef = db.collection('orders').doc();
     const orderNumber = `TNX-${Date.now().toString(36).toUpperCase()}-${orderRef.id.slice(0, 6).toUpperCase()}`;
     const now = FieldValue.serverTimestamp();
 
+    if (selection?.coupon) {
+      await couponRepository.redeem(transaction, db, selection.coupon,
+        orderRef.id, uid, priced.couponDiscountMinor);
+    }
+
     transaction.set(orderRef, {
-      schemaVersion: 1,
+      schemaVersion: checkout.schemaVersion === 2 ? 2 : 1,
+      ...(priced ? { pricingVersion: 2, baseSellingSubtotalMinor: priced.baseSubtotalMinor,
+        catalogMrpSavingsMinor: priced.catalogMrpSavingsMinor,
+        promotionDiscountMinor: priced.promotionDiscountMinor,
+        couponDiscountMinor: priced.couponDiscountMinor,
+        effectiveSubtotalMinor: priced.totalMinor } : {}),
       orderNumber,
       userId: uid,
       status: 'CONFIRMED',
@@ -346,7 +404,9 @@ exports.createOrder = onCall({ region: REGION }, async (request) => {
       shippingMinor,
       taxMinor,
       totalMinor,
-      coupon: null,
+      coupon: selection?.coupon ? { id: selection.coupon.id,
+        codeLast4: selection.coupon.data.codeLast4,
+        discountMinor: priced.couponDiscountMinor } : null,
       shippingAddress: checkout.shippingAddress || {},
       recipient: checkout.recipient || {},
       payment: { method: 'COD' },
@@ -361,6 +421,7 @@ exports.createOrder = onCall({ region: REGION }, async (request) => {
     });
 
     resolvedItems.forEach((item, index) => {
+      const line = priced?.lines[index];
       transaction.set(orderRef.collection('items').doc(String(index + 1)), {
         productId: item.productId,
         variantId: item.variantId,
@@ -373,7 +434,12 @@ exports.createOrder = onCall({ region: REGION }, async (request) => {
         unitPriceMinor: item.unitPriceMinor,
         unitMrpMinor: item.unitMrpMinor,
         discountMinor: item.discountMinor,
-        lineTotalMinor: item.lineTotalMinor,
+        lineTotalMinor: line?.effectiveLineTotalMinor ?? item.lineTotalMinor,
+        ...(line ? { pricingVersion: 2, baseSellingLineTotalMinor: line.baseMinor,
+          catalogMrpSavingsMinor: line.catalogMrpSavingsMinor,
+          promotionDiscountMinor: line.promotionDiscountMinor,
+          couponDiscountMinor: line.couponDiscountMinor,
+          campaignId: line.campaignId } : {}),
         returnPolicy: item.returnPolicy,
         reviewStatus: 'NOT_ELIGIBLE',
       });
@@ -398,6 +464,7 @@ exports.createOrder = onCall({ region: REGION }, async (request) => {
 
     transaction.update(requestRef, {
       status: 'PROCESSED',
+      requestHash,
       orderId: orderRef.id,
       processedAt: now,
       updatedAt: now,

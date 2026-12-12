@@ -217,14 +217,19 @@ class UserRepository {
     }
 
     suspend fun submitOrderRequest(
+        requestId: String,
         items: List<Map<String, Any>>,
         shippingAddress: Map<String, Any>,
         recipient: Map<String, Any>,
         paymentMethod: String,
+        couponCode: String? = null,
+        acceptedTotalMinor: Long? = null,
     ): String {
         val uid = getUserId() ?: throw IllegalStateException("User is not authenticated")
-        val request = mapOf(
-            "schemaVersion" to 1,
+        require(Regex("[A-Za-z0-9_-]{1,128}").matches(requestId))
+        require(couponCode == null || acceptedTotalMinor != null)
+        val request = mapOf<String, Any>(
+            "schemaVersion" to if (acceptedTotalMinor == null) 1 else 2,
             "status" to "PENDING",
             "items" to items,
             "itemCount" to items.sumOf { (it["quantity"] as? Int ?: 1) },
@@ -232,13 +237,14 @@ class UserRepository {
             "recipient" to recipient,
             "payment" to mapOf("method" to paymentMethod),
             "createdAt" to FieldValue.serverTimestamp(),
-        )
-        val requestId = firestore.collection("users")
+        ) + (if (acceptedTotalMinor != null) mapOf("acceptedTotalMinor" to acceptedTotalMinor)
+            else emptyMap()) + (if (couponCode != null) mapOf("couponCode" to couponCode)
+            else emptyMap())
+        val requestRef = firestore.collection("users")
             .document(uid)
             .collection("orderRequests")
-            .add(request)
-            .await()
-            .id
+            .document(requestId)
+        if (!requestRef.get(Source.SERVER).await().exists()) requestRef.set(request).await()
         val result = functions
             .getHttpsCallable("createOrder")
             .call(mapOf("requestId" to requestId))

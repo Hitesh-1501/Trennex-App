@@ -30,6 +30,9 @@ function save(value) {
     maxDiscountMinor: data.maxDiscountMinor === null || data.maxDiscountMinor === undefined
       ? null : c.integer(data.maxDiscountMinor, 1, 1000000000),
     ...c.schedule(data.startAt, data.endAt) };
+  if (result.kind === 'FLASH_SALE' && (!result.startAt || !result.endAt)) {
+    throw new BannerError();
+  }
   return result;
 }
 function transition(value, active = false) {

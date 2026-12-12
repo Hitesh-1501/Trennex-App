@@ -8,6 +8,53 @@ const coupon = require('./coupon-repository');
 const campaign = require('./campaign-repository');
 const pricing = require('./pricing');
 const c = require('./marketing-core');
+const checkoutPricing = require('./checkout-pricing');
+
+async function getCheckoutQuote(request, services) {
+  if (!request?.auth?.uid) throw new HttpsError('unauthenticated', 'Sign in to review checkout.');
+  let cart;
+  try {
+    const data = c.object(request.data, ['cart']);
+    if (!Array.isArray(data.cart) || data.cart.length < 1 || data.cart.length > 50) throw new Error();
+    cart = data.cart.map((raw) => {
+      const line = c.object(raw, ['productId', 'variantId', 'quantity']);
+      return { productId: c.id(line.productId), variantId: c.id(line.variantId),
+        quantity: c.integer(line.quantity, 1, 10) };
+    });
+    if (new Set(cart.map((line) => `${line.productId}:${line.variantId}`)).size !== cart.length) {
+      throw new Error();
+    }
+  } catch { throw new HttpsError('invalid-argument', 'Invalid checkout cart.'); }
+  return services.db.runTransaction(async (tx) => {
+    const lines = [];
+    for (const item of cart) {
+      const product = await tx.get(services.db.doc(`products/${item.productId}`));
+      const variant = await tx.get(services.db.doc(`products/${item.productId}/variants/${item.variantId}`));
+      const inventory = await tx.get(services.db.doc(`inventory/${item.variantId}`));
+      let stock;
+      try { stock = inventory.exists ? quantities(inventory.data(), item.variantId) : null; }
+      catch { stock = null; }
+      if (!product.exists || product.data().status !== 'ACTIVE'
+          || !variant.exists || variant.data().active !== true
+          || !stock || stock.productId !== item.productId
+          || stock.available < item.quantity || stock.onHand < item.quantity) {
+        throw new HttpsError('failed-precondition', 'A cart item is no longer available.');
+      }
+      lines.push({ product: { id: item.productId,
+        categoryId: product.data().categoryId, brandId: product.data().brandId },
+      variantId: item.variantId, quantity: item.quantity,
+      unitPriceMinor: variant.data().priceMinor, unitMrpMinor: variant.data().mrpMinor,
+      available: true, productActive: true, variantActive: true });
+    }
+    const { quote, campaigns } = await checkoutPricing.select(tx, services.db, request.auth.uid, lines);
+    const byId = new Map(campaigns.map((item) => [item.id, item]));
+    return { schemaVersion: 1, result: { ...quote,
+      lines: quote.lines.map((line) => ({ ...line,
+        campaignLabel: line.campaignId ? byId.get(line.campaignId)?.label ?? null : null,
+        campaignEndAt: line.campaignId ? byId.get(line.campaignId)?.endAt ?? null : null })),
+      serverTime: new Date().toISOString(), validUntil: new Date(Date.now() + 60000).toISOString() } };
+  });
+}
 
 async function validateCoupon(request, services) {
   if (!request?.auth?.uid) throw new HttpsError('unauthenticated', 'Sign in to check a coupon.');
@@ -68,11 +115,13 @@ async function validateCoupon(request, services) {
 }
 async function listPromotionProducts(request, services) {
   try {
-    const data = c.object(request?.data ?? {}, ['limit', 'cursor']);
+    const data = c.object(request?.data ?? {}, ['limit', 'cursor', 'campaignId']);
     const limit = c.integer(data.limit ?? 12, 1, 12);
+    const campaignId = data.campaignId === undefined ? null : c.id(data.campaignId);
     const session = { uid: 'public', grantVersion: 0 };
-    const last = c.parseCursor(session, { limit }, data.cursor);
-    const campaigns = await campaign.publicActive(services.db);
+    const last = c.parseCursor(session, { limit, campaignId }, data.cursor);
+    const campaigns = (await campaign.publicActive(services.db))
+      .filter((item) => campaignId === null || item.id === campaignId);
     let query = services.db.collection('products').orderBy(FieldPath.documentId());
     if (last) query = query.startAfter(last);
     const snap = await query.limit(limit + 1).get();
@@ -82,7 +131,7 @@ async function listPromotionProducts(request, services) {
         && campaigns.some((item) => pricing.targetMatches(item.target, {
           id: doc.id, categoryId: doc.data().categoryId, brandId: doc.data().brandId })))
       .map((doc) => doc.id), ...(snap.size > limit
-        ? { nextCursor: c.cursor(session, { limit }, snap.docs[limit - 1].id) } : {}) } };
+        ? { nextCursor: c.cursor(session, { limit, campaignId }, snap.docs[limit - 1].id) } : {}) } };
   } catch (error) {
     if (error instanceof BannerError) {
       throw new HttpsError('invalid-argument', 'Invalid promotion product request.');
@@ -90,4 +139,4 @@ async function listPromotionProducts(request, services) {
     throw new HttpsError('unavailable', 'Promotion products are temporarily unavailable.');
   }
 }
-module.exports = { validateCoupon, listPromotionProducts };
+module.exports = { validateCoupon, listPromotionProducts, getCheckoutQuote };
