@@ -9,6 +9,7 @@ const campaign = require('./campaign-repository');
 const pricing = require('./pricing');
 const c = require('./marketing-core');
 const checkoutPricing = require('./checkout-pricing');
+const cardPricing = require('./public-card-pricing');
 
 async function getCheckoutQuote(request, services) {
   if (!request?.auth?.uid) throw new HttpsError('unauthenticated', 'Sign in to review checkout.');
@@ -120,17 +121,26 @@ async function listPromotionProducts(request, services) {
     const campaignId = data.campaignId === undefined ? null : c.id(data.campaignId);
     const session = { uid: 'public', grantVersion: 0 };
     const last = c.parseCursor(session, { limit, campaignId }, data.cursor);
-    const campaigns = (await campaign.publicActive(services.db))
+    const now = Date.now();
+    const snapshots = new Map();
+    const read = (ref) => {
+      if (!snapshots.has(ref.path)) snapshots.set(ref.path, ref.get());
+      return snapshots.get(ref.path);
+    };
+    const campaigns = (await campaign.publicActive(services.db, now, read))
       .filter((item) => campaignId === null || item.id === campaignId);
     let query = services.db.collection('products').orderBy(FieldPath.documentId());
     if (last) query = query.startAfter(last);
     const snap = await query.limit(limit + 1).get();
-    return { schemaVersion: 1, result: { productIds: snap.docs.slice(0, limit)
+    const eligible = snap.docs.slice(0, limit)
       .filter((doc) => doc.data().status === 'ACTIVE')
       .filter((doc) => ['IN_STOCK', 'LOW_STOCK'].includes(doc.data().availability)
         && campaigns.some((item) => pricing.targetMatches(item.target, {
-          id: doc.id, categoryId: doc.data().categoryId, brandId: doc.data().brandId })))
-      .map((doc) => doc.id), ...(snap.size > limit
+          id: doc.id, categoryId: doc.data().categoryId, brandId: doc.data().brandId })));
+    return { schemaVersion: 1, result: { productIds: eligible.map((doc) => doc.id),
+      prices: eligible.map((doc) => cardPricing.cardPrice(doc.id, doc.data(), campaigns, now))
+        .filter(Boolean), serverTime: new Date(now).toISOString(),
+      ...(snap.size > limit
         ? { nextCursor: c.cursor(session, { limit, campaignId }, snap.docs[limit - 1].id) } : {}) } };
   } catch (error) {
     if (error instanceof BannerError) {
@@ -139,4 +149,63 @@ async function listPromotionProducts(request, services) {
     throw new HttpsError('unavailable', 'Promotion products are temporarily unavailable.');
   }
 }
-module.exports = { validateCoupon, listPromotionProducts, getCheckoutQuote };
+async function getPublicCampaignQuote(request, services) {
+  let productId;
+  let variantId;
+  try {
+    const data = c.object(request?.data, ['productId', 'variantId']);
+    productId = c.id(data.productId);
+    variantId = c.id(data.variantId);
+  } catch { throw new HttpsError('invalid-argument', 'Invalid product price request.'); }
+  const now = Date.now();
+  const [product, variant, inventory] = await Promise.all([
+    services.db.doc(`products/${productId}`).get(),
+    services.db.doc(`products/${productId}/variants/${variantId}`).get(),
+    services.db.doc(`inventory/${variantId}`).get(),
+  ]);
+  let stock;
+  try { stock = inventory.exists ? quantities(inventory.data(), variantId) : null; }
+  catch { stock = null; }
+  if (!product.exists || product.data().status !== 'ACTIVE'
+      || !variant.exists || variant.data().active !== true
+      || !stock || stock.productId !== productId || stock.available < 1 || stock.onHand < 1) {
+    throw new HttpsError('failed-precondition', 'Product price is unavailable.');
+  }
+  try {
+    const snapshots = new Map();
+    const read = (ref) => {
+      if (!snapshots.has(ref.path)) snapshots.set(ref.path, ref.get());
+      return snapshots.get(ref.path);
+    };
+    const active = await campaign.publicActive(services.db, now, read,
+      { id: productId, categoryId: product.data().categoryId,
+        brandId: product.data().brandId });
+    const result = pricing.quote([{ product: { id: productId,
+      categoryId: product.data().categoryId, brandId: product.data().brandId },
+    variantId, quantity: 1, unitPriceMinor: variant.data().priceMinor,
+    unitMrpMinor: variant.data().mrpMinor, available: true,
+    productActive: true, variantActive: true }], active);
+    const byId = new Map(active.map((item) => [item.id, item]));
+    return { schemaVersion: 1, result: { pricingVersion: result.pricingVersion,
+      baseSubtotalMinor: result.baseSubtotalMinor,
+      catalogMrpSavingsMinor: result.catalogMrpSavingsMinor,
+      promotionDiscountMinor: result.promotionDiscountMinor,
+      totalMinor: result.totalMinor,
+      lines: result.lines.map((line) => ({ key: line.key, baseMinor: line.baseMinor,
+        catalogMrpSavingsMinor: line.catalogMrpSavingsMinor,
+        promotionDiscountMinor: line.promotionDiscountMinor,
+        effectiveLineTotalMinor: line.effectiveLineTotalMinor,
+        campaignId: line.campaignId,
+        campaignLabel: line.campaignId ? byId.get(line.campaignId)?.label ?? null : null,
+        campaignEndAt: line.campaignId ? byId.get(line.campaignId)?.endAt ?? null : null })),
+      serverTime: new Date(now).toISOString(),
+      validUntil: new Date(Math.min(now + 60000,
+        ...result.lines.map((line) => line.campaignId
+          ? Date.parse(byId.get(line.campaignId)?.endAt) || Number.POSITIVE_INFINITY
+          : Number.POSITIVE_INFINITY))).toISOString() } };
+  } catch {
+    throw new HttpsError('unavailable', 'Product price is temporarily unavailable.');
+  }
+}
+module.exports = { validateCoupon, listPromotionProducts, getCheckoutQuote,
+  getPublicCampaignQuote };

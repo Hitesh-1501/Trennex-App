@@ -7,6 +7,7 @@ const repository = require('./banner-repository');
 const marketing = require('./marketing-core');
 const campaigns = require('./campaign-repository');
 const sections = require('./home-section-repository');
+const cardPricing = require('./public-card-pricing');
 
 const messages = Object.freeze({
   'unauthenticated': 'Sign in again to continue.',
@@ -64,8 +65,10 @@ const archiveAdminBanner = (request, services) => write(request, services,
 const reconcileAdminMarketingOperation = (request, services) => read(request, services, v.reconcile,
   (session, input) => marketing.reconcile(services.db, session, input.operationId));
 async function getHomeMarketing(request, services) {
+  let requested;
+  try { requested = cardPricing.requestedProductIds(request?.data ?? {}); }
+  catch { throw new HttpsError('invalid-argument', 'Invalid Home product request.'); }
   try {
-    v.empty(request?.data);
     const now = Date.now();
     const snapshots = new Map();
     const read = (ref) => {
@@ -77,7 +80,10 @@ async function getHomeMarketing(request, services) {
       repository.publicHome(services.db, now, eligibleCampaigns, read),
       sections.publicSections(services.db, now, eligibleCampaigns, read),
     ]);
+    const prices = await cardPricing.forHome(services.db, homeSections,
+      eligibleCampaigns, now, read, requested);
     return { schemaVersion: 1, result: { ...banners, homeSections,
+      prices,
       serverTime: new Date(now).toISOString(),
       campaigns: eligibleCampaigns.map((item) => ({ id: item.id, label: item.label,
         kind: item.kind, priority: item.priority, startAt: item.startAt,

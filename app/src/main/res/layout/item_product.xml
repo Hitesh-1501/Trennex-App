@@ -59,6 +59,22 @@
             android:text="2000"
             android:textColor="@color/textSecondary"
             android:textSize="10sp" />
+        <TextView
+            android:id="@+id/tvCatalogPrice"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:textColor="@color/textSecondary"
+            android:textSize="9sp"
+            android:visibility="gone" />
+        <TextView
+            android:id="@+id/tvCampaignSaving"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:textColor="@color/textSecondary"
+            android:textSize="9sp"
+            android:visibility="gone" />
 
         </LinearLayout>
 

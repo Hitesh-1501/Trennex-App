@@ -41,6 +41,11 @@ test('public coupon and promotion inputs fail closed before repository reads', a
     { code: 'unauthenticated' });
   await assert.rejects(publicMarketing.listPromotionProducts({ data: { limit: 13 } },
     { db: null }), { code: 'invalid-argument' });
+  await assert.rejects(publicMarketing.getPublicCampaignQuote({ data: {
+    productId: 'bad/path', variantId: 'var_1' } }, { db: null }),
+  { code: 'invalid-argument' });
+  await assert.rejects(publicMarketing.getCheckoutQuote({ data: { cart: [] } },
+    { db: null }), { code: 'unauthenticated' });
 });
 test('server schedule uses inclusive start and exclusive expiry', () => {
   const window = { startAt: { toMillis: () => 1000 }, endAt: { toMillis: () => 2000 } };

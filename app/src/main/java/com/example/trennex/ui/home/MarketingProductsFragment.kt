@@ -22,6 +22,7 @@ class MarketingProductsFragment : Fragment(R.layout.fragment_marketing_products)
     private var loading = false
     private var loadedOnce = false
     private val visible = mutableListOf<ProductResponse>()
+    private val prices = mutableMapOf<String, com.example.trennex.data.model.marketing.PublicCardPrice>()
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
@@ -40,7 +41,11 @@ class MarketingProductsFragment : Fragment(R.layout.fragment_marketing_products)
         val status = view.findViewById<android.widget.TextView>(R.id.marketingStatus)
         fun render() {
             list.adapter = ProductAdapter(visible.map { product ->
-                ProductModel(product.id, product.thumbnail, product.title, product.price)
+                ProductModel(product.id, product.thumbnail, product.title, product.price,
+                    product.catalogProductId?.let(prices::get)?.takeIf {
+                        it.baseMinor == kotlin.math.round(product.price * 100).toLong()
+                            && it.isCurrent()
+                    })
             }) { product ->
                 findNavController().navigate(
                     MarketingProductsFragmentDirections.actionMarketingProductsFragmentToProductDetailFragment(product.id))
@@ -58,6 +63,7 @@ class MarketingProductsFragment : Fragment(R.layout.fragment_marketing_products)
                 try {
                     if (type == "PROMOTION") {
                         val page = marketing.promotionProducts(id, cursor)
+                        prices.putAll(page.prices.associateBy { it.productId })
                         visible += products.getActiveCatalogProductsByIds(page.productIds)
                         cursor = page.nextCursor
                     } else {

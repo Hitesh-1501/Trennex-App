@@ -32,8 +32,7 @@ class ProductDetailViewModel : ViewModel(){
         _priceQuote.value = null
         priceJob = viewModelScope.launch {
             try {
-                val quote = marketingRepository.quote(listOf(mapOf(
-                    "productId" to productId, "variantId" to variantId, "quantity" to 1)))
+                val quote = marketingRepository.publicProductQuote(productId, variantId)
                 val expiry = listOfNotNull(quote.validUntil,
                     quote.lines.singleOrNull()?.campaignEndAt).minOrNull() ?: quote.validUntil
                 if (expiry.isAfter(java.time.Instant.now())) {

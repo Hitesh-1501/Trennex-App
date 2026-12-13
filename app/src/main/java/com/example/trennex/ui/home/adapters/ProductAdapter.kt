@@ -1,6 +1,7 @@
 package com.example.trennex.ui.home.adapters
 
 import android.view.LayoutInflater
+import android.view.View
 import android.view.ViewGroup
 import androidx.recyclerview.widget.RecyclerView
 import com.bumptech.glide.Glide
@@ -29,7 +30,22 @@ class ProductAdapter(
             .load(item.image)
             .into(holder.binding.ivProduct)
         holder.binding.tvProductTitle.text = item.name
-        holder.binding.tvProductPrice.text = CurrencyFormator.formatInr(item.price)
+        val quote = item.activePromotion()
+        holder.binding.tvProductPrice.text = CurrencyFormator.formatInr(
+            quote?.effectiveMinor?.div(100.0) ?: item.price)
+        holder.binding.tvCatalogPrice.visibility = if (quote == null) View.GONE else View.VISIBLE
+        holder.binding.tvCampaignSaving.visibility = if (quote == null) View.GONE else View.VISIBLE
+        if (quote != null) {
+            holder.binding.tvCatalogPrice.text = "Catalog ${CurrencyFormator.formatInr(quote.baseMinor / 100.0)}"
+            holder.binding.tvCampaignSaving.text = "Save ${CurrencyFormator.formatInr(quote.promotionDiscountMinor / 100.0)}"
+            val remaining = quote.validUntilElapsedMs - System.nanoTime() / 1_000_000
+            if (remaining > 0) holder.itemView.postDelayed({
+                val current = holder.bindingAdapterPosition
+                if (current != RecyclerView.NO_POSITION && products.getOrNull(current) == item) {
+                    notifyItemChanged(current)
+                }
+            }, remaining)
+        }
 
        holder.itemView.setOnClickListener {
            onProductClick(item)

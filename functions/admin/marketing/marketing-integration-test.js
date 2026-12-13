@@ -27,7 +27,8 @@ async function main() {
   const productId = `prd_${randomUUID().replaceAll('-', '').slice(0, 20)}`;
   await db.doc(`categories/${categoryId}`).set({ name: 'Demo category', active: true });
   await db.doc(`products/${productId}`).set({ name: 'Demo product', status: 'ACTIVE',
-    availability: 'IN_STOCK', categoryId, featured: true, newArrival: true });
+    availability: 'IN_STOCK', categoryId, featured: true, newArrival: true,
+    minPriceMinor: 1000 });
 
   const campaignInput = (name) => ({ operationId: randomUUID(), expectedRevision: 0,
     label: name, kind: 'FLASH_SALE', target: { type: 'PRODUCT', ids: [productId] },
@@ -88,10 +89,20 @@ async function main() {
   assert.deepEqual(await api.createAdminCoupon(request(couponInput), services), created);
   const couponId = created.result.coupon.id;
   assert.equal(JSON.stringify((await api.listAdminCoupons(request({}), services)).result).includes(created.result.code), false);
+  assert.equal(JSON.stringify((await api.getAdminCoupon(request({ couponId }), services)).result)
+    .includes(created.result.code), false);
   assert.equal(JSON.stringify((await db.doc(`adminAuditLogs/${couponInput.operationId}`).get()).data())
     .includes(created.result.code), false);
+  const durableResult = (await db.doc(`marketingOperationResults/${couponInput.operationId}`).get()).data();
+  assert.equal(JSON.stringify(durableResult).includes(created.result.code), false);
+  const privateRecovery = (await db.doc(`marketingCouponRecoveryCodes/${couponInput.operationId}`).get()).data();
+  assert.equal(privateRecovery.code, created.result.code);
+  assert.equal(privateRecovery.couponCodeExpiresAt.toMillis()
+    - (await db.doc(`coupons/${couponId}`).get()).data().createdAt.toMillis(), 86_400_000);
   assert.equal((await banners.reconcileAdminMarketingOperation(request({
     operationId: couponInput.operationId }), services)).result.result.code, created.result.code);
+  await assert.rejects(banners.reconcileAdminMarketingOperation({
+    data: { operationId: couponInput.operationId } }, services), { code: 'unauthenticated' });
   const activated = await api.updateAdminCoupon(request({ operationId: randomUUID(),
     couponId, expectedRevision: 1, active: true }), services);
   assert.equal(activated.result.coupon.status, 'ACTIVE');
@@ -100,6 +111,13 @@ async function main() {
     priceMinor: 1000, mrpMinor: 1200 });
   await db.doc(`inventory/${variantId}`).set({ productId, variantId,
     onHand: 2, reserved: 0, available: 2, lowStockThreshold: 1, revision: 1 });
+  const publicQuote = (await publicMarketing.getPublicCampaignQuote({ data: {
+    productId, variantId } }, services)).result;
+  assert.equal(publicQuote.totalMinor, 900);
+  assert.equal(publicQuote.lines[0].promotionDiscountMinor, 100);
+  assert.equal(JSON.stringify(publicQuote).includes(created.result.code), false);
+  assert.equal((await publicMarketing.getPublicCampaignQuote(request({
+    productId, variantId }), services)).result.totalMinor, publicQuote.totalMinor);
   const couponCart = [{ productId, variantId, quantity: 1 }];
   const preview = (await publicMarketing.validateCoupon(request({ code: created.result.code,
     cart: couponCart }), services)).result;
@@ -149,6 +167,38 @@ async function main() {
   });
   assert.equal((await db.doc(`coupons/${perUserCoupon.result.coupon.id}`).get())
     .data().redeemedCount, 2);
+  await db.doc(`marketingCouponRecoveryCodes/${couponInput.operationId}`).update({
+    couponCodeExpiresAt: Timestamp.fromMillis(Date.now() - 1),
+  });
+  const expired = (await banners.reconcileAdminMarketingOperation(request({
+    operationId: couponInput.operationId }), services)).result;
+  assert.equal(expired.state, 'RECOVERY_EXPIRED');
+  assert.deepEqual(expired.result, { coupon: created.result.coupon });
+  assert.equal(JSON.stringify(expired).includes(created.result.code), false);
+  assert.deepEqual((await banners.reconcileAdminMarketingOperation(request({
+    operationId: couponInput.operationId }), services)).result, expired);
+  await assert.rejects(api.createAdminCoupon(request(couponInput), services), {
+    code: 'failed-precondition',
+    message: /Coupon code recovery expired/,
+    details: { reason: 'COUPON_RECOVERY_EXPIRED' },
+  });
+  assert.equal((await db.doc(`coupons/${couponId}`).get()).data().revision, 2);
+  assert.equal((await db.doc(`couponCodes/${coupons.codeHash(created.result.code)}`).get()).data()
+    .couponId, couponId);
+  // Pre-policy records may still contain a code in their durable response. Never
+  // disclose that field even when the private recovery record is expired or gone.
+  await db.doc(`marketingOperationResults/${couponInput.operationId}`).update({
+    response: { coupon: created.result.coupon, code: created.result.code },
+  });
+  const legacy = (await banners.reconcileAdminMarketingOperation(request({
+    operationId: couponInput.operationId }), services)).result;
+  assert.deepEqual(legacy, expired);
+  await db.doc(`marketingCouponRecoveryCodes/${couponInput.operationId}`).delete();
+  assert.deepEqual((await banners.reconcileAdminMarketingOperation(request({
+    operationId: couponInput.operationId }), services)).result, expired);
+  await assert.rejects(api.createAdminCoupon(request(couponInput), services), {
+    code: 'failed-precondition',
+  });
 
   for (let i = 0; i < 11; i++) await db.doc(`homeSections/legacy_${i}`).set({
     schemaVersion: 1, title: `Legacy ${i}`, type: 'FEATURED_PRODUCTS',
@@ -187,12 +237,26 @@ async function main() {
   await assert.rejects(api.archiveAdminCampaign(request({ operationId: randomUUID(),
     campaignId: firstId, expectedRevision: 2 }), services), { code: 'failed-precondition' });
   const publicResult = await banners.getHomeMarketing(request({}), services);
+  const guestHome = await banners.getHomeMarketing({ data: { productIds: [productId] } }, services);
+  const signedHome = await banners.getHomeMarketing(request({ productIds: [productId] }), services);
+  assert.deepEqual(guestHome.result.prices.map(({ validUntil, ...price }) => price),
+    signedHome.result.prices.map(({ validUntil, ...price }) => price));
+  assert.equal(guestHome.result.prices[0].effectiveMinor, 900);
+  await assert.rejects(banners.getHomeMarketing({ data: {
+    productIds: Array.from({ length: 101 }, (_, index) => `prd_${index}`) } }, services),
+  { code: 'invalid-argument' });
   assert.ok(publicResult.result.banners.some((item) => item.destination?.id === firstId));
   assert.ok(publicResult.result.homeSections.length <= 12);
   assert.ok(publicResult.result.campaigns.length <= 20);
+  assert.equal(publicResult.result.prices.find((item) => item.productId === productId)
+    ?.effectiveMinor, 900);
   assert.equal(JSON.stringify(publicResult).includes(created.result.code), false);
-  assert.ok((await publicMarketing.listPromotionProducts(request({ limit: 12 }), services))
-    .result.productIds.includes(productId));
+  const promotionPage = (await publicMarketing.listPromotionProducts(request({ limit: 12 }), services))
+    .result;
+  assert.ok(promotionPage.productIds.includes(productId));
+  assert.equal(promotionPage.prices.find((item) => item.productId === productId)
+    ?.promotionDiscountMinor, 100);
+  assert.equal(JSON.stringify(promotionPage).includes(created.result.code), false);
   assert.ok((await publicMarketing.listPromotionProducts(request({ limit: 12,
     campaignId: firstId }), services)).result.productIds.includes(productId));
   assert.deepEqual((await publicMarketing.listPromotionProducts(request({ limit: 12,

@@ -14,6 +14,11 @@ const SAFE = new Set(['unauthenticated', 'permission-denied', 'invalid-argument'
   'not-found', 'already-exists', 'failed-precondition', 'aborted',
   'resource-exhausted', 'unavailable']);
 function sanitize(error) {
+  if (error instanceof BannerError && error.code === 'coupon-recovery-expired') {
+    return new HttpsError('failed-precondition',
+      'Coupon code recovery expired. The original operation remains committed; do not create a duplicate.',
+      { reason: 'COUPON_RECOVERY_EXPIRED' });
+  }
   const code = (error instanceof BannerError || error instanceof AdminAuthorizationError)
     && SAFE.has(error.code) ? error.code : 'unavailable';
   return new HttpsError(code, code === 'aborted'

@@ -69,6 +69,8 @@ describe('catalog rules', () => {
     await assertSucceeds(getDoc(doc(admin(), 'marketingBanners/private-one')));
     await assertFails(setDoc(doc(admin(), 'marketingBanners/forged'), { active: true }));
     await assertFails(setDoc(doc(admin(), 'marketingOperationResults/forged'), { response: {} }));
+    await assertFails(getDoc(doc(admin(), 'marketingCouponRecoveryCodes/forged')));
+    await assertFails(setDoc(doc(admin(), 'marketingCouponRecoveryCodes/forged'), { code: 'forged' }));
     await assertFails(setDoc(doc(admin(), 'marketingBannerCapacity/homeHero'), { revision: 99 }));
     for (const pathName of ['marketingCampaigns/forged', 'marketingHomeSections/forged',
       'marketingCampaignCapacity/published', 'marketingHomeCapacity/published',

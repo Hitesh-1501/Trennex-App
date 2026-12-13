@@ -2,6 +2,7 @@
 const { Timestamp, FieldValue } = require('firebase-admin/firestore');
 const { BannerError } = require('./banner-validation');
 const c = require('./marketing-core');
+const pricing = require('./pricing');
 const COLLECTION = 'marketingCampaigns';
 const MAX_PUBLISHED = 20;
 function dto(id, data) {
@@ -105,8 +106,9 @@ async function active(db, now = Date.now()) {
       || (doc.data().startAt && doc.data().endAt)))
     .map((doc) => dto(doc.id, doc.data()));
 }
-async function publicActive(db, now = Date.now(), read = (ref) => ref.get()) {
-  const candidates = await active(db, now);
+async function publicActive(db, now = Date.now(), read = (ref) => ref.get(), product = null) {
+  const candidates = (await active(db, now)).filter((item) =>
+    !product || pricing.targetMatches(item.target, product));
   const pairs = candidates.flatMap((item) => {
     const group = { PRODUCT: 'products', CATEGORY: 'categories', BRAND: 'brands' }[item.target.type];
     return item.target.ids.map((id) => [item.id, db.doc(`${group}/${id}`)]);

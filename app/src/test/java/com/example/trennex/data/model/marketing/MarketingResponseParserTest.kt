@@ -4,6 +4,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
 import org.junit.Test
 import java.time.Instant
+import com.example.trennex.ui.home.model.ProductModel
 
 class MarketingResponseParserTest {
     private fun envelope(result: Map<String, Any?>) = mapOf(
@@ -32,6 +33,7 @@ class MarketingResponseParserTest {
         assertEquals(MarketingDestinationType.PROMOTION, home.banners.last().destination.type)
         assertEquals(5, home.sections.size)
         assertEquals(Instant.parse("2026-12-12T01:00:00Z"), home.campaigns.single().endAt)
+        assertEquals(emptyList<PublicCardPrice>(), home.prices)
     }
 
     @Test fun `quote and coupon preserve authoritative minor units`() {
@@ -60,5 +62,26 @@ class MarketingResponseParserTest {
         }
         assertEquals(listOf("product-1"), MarketingResponseParser.promotionPage(
             envelope(mapOf("productIds" to listOf("product-1")))).productIds)
+    }
+
+    @Test fun `public prices parse for guests and card display never invents a discount`() {
+        val page = MarketingResponseParser.promotionPage(envelope(mapOf(
+            "serverTime" to "2026-12-12T00:00:00Z", "productIds" to listOf("prd_1"),
+            "prices" to listOf(mapOf("productId" to "prd_1", "baseMinor" to 49900,
+                "effectiveMinor" to 44910, "promotionDiscountMinor" to 4990,
+                "campaignId" to "cmp_1", "validUntil" to "2026-12-12T00:01:00Z")))))
+        val priced = ProductModel(1, null, "Product", 499.0, page.prices.single())
+        assertEquals(44910L, priced.activePromotion()?.effectiveMinor)
+        assertEquals(null, priced.copy(price = 500.0).activePromotion())
+        assertEquals(null, priced.copy(publicPrice = page.prices.single().copy(
+            validUntilElapsedMs = System.nanoTime() / 1_000_000 - 1)).activePromotion())
+        assertEquals(null, priced.copy(publicPrice = null).activePromotion())
+        assertThrows(IllegalArgumentException::class.java) {
+            MarketingResponseParser.promotionPage(envelope(mapOf(
+                "serverTime" to "2026-12-12T00:00:00Z", "productIds" to listOf("prd_1"),
+                "prices" to listOf(mapOf("productId" to "prd_1", "baseMinor" to 49900,
+                    "effectiveMinor" to 44910, "promotionDiscountMinor" to 0,
+                    "campaignId" to "cmp_1", "validUntil" to "2026-12-12T00:01:00Z")))))
+        }
     }
 }

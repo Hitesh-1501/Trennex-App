@@ -75,10 +75,16 @@ async function mutate(db, session, action, input) {
     const response = { coupon: dto(id, after), ...(code ? { code } : {}) };
     tx.set(ref, after);
     if (reservation) tx.create(reservation, { couponId: id, createdAt: FieldValue.serverTimestamp() });
-    // Only the server-only operation result retains the creation code for exact-ID recovery.
-    // Audit and list responses never include it.
+    // Keep the durable operation result code-free for audit and idempotency. Only this
+    // private, expiring record can disclose the generated code on an exact-ID retry.
     c.record(tx, db, session, 'MARKETING_COUPON_MUTATION', action, input,
-      opened.requestHash, 'coupon', id, before, after, response, { id, revision: after.revision });
+      opened.requestHash, 'coupon', id, before, after,
+      { coupon: response.coupon }, { id, revision: after.revision });
+    if (code) tx.create(db.doc(`marketingCouponRecoveryCodes/${input.operationId}`), {
+      schemaVersion: 1, actorUid: session.uid, grantVersion: session.grantVersion,
+      requestHash: opened.requestHash, couponId: id, code,
+      couponCodeExpiresAt: Timestamp.fromMillis(now.toMillis() + 24 * 60 * 60 * 1000),
+    });
     return response;
   });
 }

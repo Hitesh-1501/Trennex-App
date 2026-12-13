@@ -100,7 +100,31 @@ async function open(tx, db, session, kind, action, input) {
       || result.data().requestHash !== requestHash || !result.data().response) {
     throw new BannerError('failed-precondition');
   }
+  if (kind === 'MARKETING_COUPON_MUTATION' && action === 'CREATE') {
+    const recovery = await tx.get(db.doc(`marketingCouponRecoveryCodes/${input.operationId}`));
+    const code = couponRecoveryCode(recovery, session, requestHash);
+    if (!code) throw new BannerError('coupon-recovery-expired');
+    return { requestHash, replay: { ...couponResponse(result.data().response), code } };
+  }
   return { requestHash, replay: result.data().response };
+}
+function couponResponse(response) {
+  if (!response?.coupon || typeof response.coupon !== 'object') {
+    throw new BannerError('failed-precondition');
+  }
+  return { coupon: response.coupon };
+}
+function couponRecoveryCode(snap, session, requestHash, nowMs = Date.now()) {
+  if (!snap.exists) return null;
+  const data = snap.data();
+  if (data.actorUid !== session.uid || data.grantVersion !== session.grantVersion
+      || data.requestHash !== requestHash) throw new BannerError('permission-denied');
+  const expiresAt = data.couponCodeExpiresAt?.toMillis?.();
+  if (!Number.isSafeInteger(expiresAt) || nowMs >= expiresAt) return null;
+  if (typeof data.code !== 'string' || !/^TN[A-F0-9]{32}$/.test(data.code)) {
+    throw new BannerError('failed-precondition');
+  }
+  return data.code;
 }
 function record(tx, db, session, kind, action, input, requestHash, targetType,
   targetId, before, after, response, safeResponse = response) {
@@ -138,8 +162,15 @@ async function reconcile(db, session, operationId) {
       || first.requestHash !== second.requestHash || !second.response) {
     throw new BannerError('permission-denied');
   }
+  if (first.kind === 'MARKETING_COUPON_MUTATION' && first.action === 'CREATE') {
+    const recovery = await db.doc(`marketingCouponRecoveryCodes/${operationId}`).get();
+    const code = couponRecoveryCode(recovery, session, first.requestHash);
+    const result = couponResponse(second.response);
+    return code ? { state: 'COMMITTED', operationId, result: { ...result, code } }
+      : { state: 'RECOVERY_EXPIRED', operationId, result };
+  }
   return { state: 'COMMITTED', operationId, result: second.response };
 }
 module.exports = { ID, object, id, operation, revision, integer, text, instant, schedule,
   date, inSchedule, list, page, cursor, parseCursor, grant, open, record,
-  deterministicId, hash, reconcile };
+  deterministicId, hash, reconcile, couponRecoveryCode };
