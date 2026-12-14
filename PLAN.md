@@ -1,6 +1,10 @@
 # TrenNex plan
 
-## Current position — C6.6 local Android marketing and trusted checkout, 2026-12-12
+## Current position — C6.7 phase-wise preparation, 2026-12-13
+
+Phase 1 added a guarded Android staging-only C6 build opt-in while preserving default staging C5 behavior and release C6-off. Phase 2 passed the affected local Android and Web checks and exact C6/C5 deployment guards. Reviewed Git integration and hosted Node 22 CI remain pending; local remote-tracking master refs are behind both development branches and a fresh fetch is required. Phase 3 read-only staging preflight is prepared but awaits separate owner authorization. **Phase 4 deployment is not authorized or started.** C5 remains accepted, C6 and major milestone C remain open, and D remains the next major milestone. See `C6.7_FINAL_VERIFICATION_REPORT.md` and `C6.7_STEP6_STAGING_READINESS.md`; preserve all 17 owner requirements, A+B deferrals and earlier limitations.
+
+## Historical position — C6.6 local Android marketing and trusted checkout, 2026-12-12
 
 C6.6 is locally implemented for technical review in Android and the Firebase backend. A demo-emulator-only feature gate protects accepted staging checkout until C6.7. The local backend has 67 exports, 36 indexes and four overrides; the C5 deployment guard remains strict. C6.7 next owns reviewed artifact/hosted Node 22 validation, authorized staging deployment, latency/cost measurement and combined Android/Web/customer acceptance. No C6 deployment or live discount is claimed. C5 remains accepted, milestone C open and D next; original requirements and deferrals remain unchanged. See `ADMIN_C6_ANDROID_CHECKOUT_C66_IMPLEMENTATION.md`.
 

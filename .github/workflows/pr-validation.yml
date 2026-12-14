@@ -33,8 +33,8 @@ jobs:
         run: node scripts/create-ci-firebase-config.mjs
       - name: Ensure Gradle wrapper is executable
         run: chmod +x gradlew
-      - name: Build staging APK and run unit tests
-        run: ./gradlew --no-daemon assembleStaging testStagingUnitTest
+      - name: Build, test and lint staging APK
+        run: ./gradlew --no-daemon assembleStaging testStagingUnitTest lintStaging
 
   functions:
     runs-on: ubuntu-latest
