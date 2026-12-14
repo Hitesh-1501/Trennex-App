@@ -702,7 +702,7 @@
   "files": {
     ".github/workflows/deploy-c6-staging.yml": "eb97695321910684e764669aeb3a7408d9e0f108e6e70caa83a4595d1a473a2c",
     ".github/workflows/deploy-staging.yml": "44482d6bde6760ac3db9a5029ab04947eb0afdb40b98465f3c5850c8c2b6f26c",
-    ".github/workflows/pr-validation.yml": "195becc9fcb9fd4c30527eb6a3fdbe12f520601a7020dfc5f9048fac7278fef1",
+    ".github/workflows/pr-validation.yml": "aa53b7e307d2e9b634b11944130a245b62592b3fd33ed2ab035aaf90e0017638",
     "deployment-toolchain/package-lock.json": "1263c68681865925942c0cb8f314762da536996ee72f7c812c4b8dd0da4f6a5d",
     "deployment-toolchain/package.json": "ce649509c689a106a5f339a5d4308a93ee79b1f51d354260e91fb1d975437fff",
     "deployment-toolchain/scripts/c5-artifact.mjs": "eec68c650f3bed78137fd711ad6aff8238aacdbbf44199f597d2dd353edaf322",
@@ -816,7 +816,7 @@
     {
       "path": ".github/workflows/pr-validation.yml",
       "fromC5": "168d675f794e3678ac9c61ad8b27e9767fa6c20512e0b205cab86aeffb217fae",
-      "toC6": "195becc9fcb9fd4c30527eb6a3fdbe12f520601a7020dfc5f9048fac7278fef1",
+      "toC6": "aa53b7e307d2e9b634b11944130a245b62592b3fd33ed2ab035aaf90e0017638",
       "reason": "C6 validation and marketing emulator coverage"
     },
     {
