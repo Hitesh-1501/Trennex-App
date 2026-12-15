@@ -1,0 +1,70 @@
+name: Deploy reviewed C6 Firebase staging
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_project:
+        description: Type trennex-staging-ebbeb to confirm the only target
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: firebase-staging-deploy
+  cancel-in-progress: false
+
+jobs:
+  checks:
+    uses: ./.github/workflows/pr-validation.yml
+
+  deploy:
+    needs: checks
+    if: github.ref == 'refs/heads/master' && inputs.confirm_project == 'trennex-staging-ebbeb'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: staging
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - name: Audit Functions lockfile
+        run: npm audit --prefix functions --package-lock-only --audit-level=low
+      - name: Audit deployment lockfile
+        run: npm audit --prefix deployment-toolchain --package-lock-only --audit-level=low
+      - name: Install Functions dependencies without lifecycle scripts
+        run: npm ci --prefix functions --ignore-scripts --no-audit --no-fund
+      - name: Install deployment toolchain without lifecycle scripts
+        run: npm ci --prefix deployment-toolchain --ignore-scripts --no-audit --no-fund
+      - name: Audit installed Functions dependencies
+        run: npm audit --prefix functions --audit-level=low
+      - name: Audit installed deployment dependencies
+        run: npm audit --prefix deployment-toolchain --audit-level=low
+      - name: Verify exact reviewed C6 source and C5 baseline
+        run: node deployment-toolchain/scripts/c6-artifact.mjs
+      - name: Verify C6 manifest and deployment guard regressions
+        run: node --test deployment-toolchain/scripts/c6-artifact.test.mjs
+      - name: Authenticate to staging with short-lived WIF credentials
+        uses: google-github-actions/auth@v3
+        with:
+          project_id: trennex-staging-ebbeb
+          workload_identity_provider: ${{ vars.STAGING_WIF_PROVIDER }}
+          service_account: ${{ vars.STAGING_DEPLOY_SERVICE_ACCOUNT }}
+      - name: Verify reviewed live function baseline before deployment
+        run: node deployment-toolchain/scripts/c6-artifact.mjs --live-functions before
+      - name: Verify reviewed live index and override baseline before deployment
+        run: node deployment-toolchain/scripts/c6-artifact.mjs --live-indexes before
+      - name: Deploy reviewed C6 Functions, Firestore and Storage configuration
+        run: node deployment-toolchain/node_modules/firebase-tools/lib/bin/firebase.js deploy --config firebase.json --project trennex-staging-ebbeb --only functions,firestore,storage --non-interactive
+      - name: Verify exact C6 live function inventory
+        run: node deployment-toolchain/scripts/c6-artifact.mjs --live-functions after
+      - name: Verify exact C6 indexes and TTL override
+        run: node deployment-toolchain/scripts/c6-artifact.mjs --live-indexes after

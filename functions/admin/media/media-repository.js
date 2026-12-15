@@ -5,6 +5,7 @@ const { FieldPath, Timestamp } = require('firebase-admin/firestore');
 const { validGrant } = require('../../admin-authorization');
 const { MediaError, requestHash, MAX_BYTES } = require('./media-validation');
 const { processImage, sha256 } = require('./media-processing');
+const { hasActiveMedia } = require('../marketing/banner-references');
 
 const TICKET_MS = 15 * 60 * 1000;
 const LEASE_MS = 5 * 60 * 1000;
@@ -249,6 +250,7 @@ async function archive(db, session, input) {
     const before = snap.data();
     if (before.status !== 'APPROVED') throw new MediaError('failed-precondition');
     if (before.revision !== input.expectedRevision) throw new MediaError('aborted');
+      if (await hasActiveMedia(tx, db, input.assetId)) throw new MediaError('failed-precondition');
     const after = { ...before, status: 'ARCHIVED', revision: before.revision + 1,
       updatedAt: Timestamp.now() };
     const response = { asset: assetSummary(input.assetId, after) };

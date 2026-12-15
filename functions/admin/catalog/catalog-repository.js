@@ -7,6 +7,7 @@ const { CatalogError, normalizedName, slugFromName } = require('./catalog-valida
 const { categoryKeys, brandKeys, reserve } = require('./catalog-keys');
 const { encodeCursor, decodeCursor } = require('./catalog-cursor');
 const { resolveApproved } = require('../media/media-repository');
+const { hasActiveDestination } = require('../marketing/banner-references');
 
 const MIGRATION = 'catalogMigration/c4';
 
@@ -140,17 +141,18 @@ async function hasMatch(tx, query) {
 
 async function checkDependencies(tx, db, kind, id) {
   if (kind === 'category') {
-    const [product, relatedCategories, banner] = await Promise.all([
+    const [product, relatedCategories, banner, marketingBanner] = await Promise.all([
       hasMatch(tx, db.collection('products').where('status', '==', 'ACTIVE').where('categoryId', '==', id)),
       tx.get(db.collection('categories').where('active', '==', true)
         .where('path', 'array-contains', id).limit(2)),
       hasMatch(tx, db.collection('banners').where('active', '==', true)
         .where('actionType', '==', 'CATEGORY').where('actionValue', '==', id)),
+      hasActiveDestination(tx, db, 'CATEGORY', id),
     ]);
     const activeDescendant = relatedCategories.docs.some((category) => category.id !== id);
-    if (product || activeDescendant || banner) throw new CatalogError('failed-precondition');
+    if (product || activeDescendant || banner || marketingBanner) throw new CatalogError('failed-precondition');
   } else if (await hasMatch(tx, db.collection('products').where('status', '==', 'ACTIVE')
-    .where('brandId', '==', id))) {
+    .where('brandId', '==', id)) || await hasActiveDestination(tx, db, 'BRAND', id)) {
     throw new CatalogError('failed-precondition');
   }
 }

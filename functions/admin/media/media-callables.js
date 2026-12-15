@@ -64,6 +64,9 @@ const listAdminMedia = (request, services) => read(request, services, 'media',
 const listAdminApprovedMedia = (request, services) => read(request, services, 'catalog',
   (data) => v.listInput(data, true),
   (session, input) => repository.list(services.db, session, input, true));
+const listAdminApprovedBannerMedia = (request, services) => read(request, services, 'promotions',
+  (data) => v.listInput(data, true),
+  (session, input) => repository.list(services.db, session, input, true));
 const getAdminMedia = (request, services) => read(request, services, 'media', v.getInput,
   (_, input) => repository.get(services.db, input.assetId));
 const listAdminPendingMediaUploads = (request, services) => read(request, services,
@@ -74,6 +77,6 @@ const getAdminMediaOperationStatus = (request, services) => read(request, servic
   (session, input) => repository.operationStatus(services.db, session, input.operationId));
 
 module.exports = { beginAdminMediaUpload, finalizeAdminMediaUpload, listAdminMedia,
-  listAdminApprovedMedia, getAdminMedia, archiveAdminMedia,
+  listAdminApprovedMedia, listAdminApprovedBannerMedia, getAdminMedia, archiveAdminMedia,
   listAdminPendingMediaUploads, getAdminMediaOperationStatus,
   trusted, sanitize };

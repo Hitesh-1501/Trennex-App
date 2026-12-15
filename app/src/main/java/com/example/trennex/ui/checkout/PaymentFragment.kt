@@ -8,6 +8,7 @@ import android.view.ViewGroup
 import android.widget.Toast
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
+import com.example.trennex.BuildConfig
 import androidx.fragment.app.activityViewModels
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.Lifecycle
@@ -26,7 +27,11 @@ import com.example.trennex.ui.main.ToolBarType
 import com.example.trennex.ui.common.NetworkStatus
 import com.example.trennex.utils.CurrencyFormator
 import com.example.trennex.viewmodel.cart.CartViewModel
+import com.example.trennex.viewmodel.cart.CheckoutPricingState
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 
 class PaymentFragment : Fragment(R.layout.fragment_payment) {
 
@@ -34,6 +39,8 @@ class PaymentFragment : Fragment(R.layout.fragment_payment) {
     private val binding get() = _binding!!
 
     private val viewModel: CartViewModel by activityViewModels()
+    private var requestedQuoteFor: String? = null
+    private var pricingExpiryJob: Job? = null
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
@@ -51,6 +58,14 @@ class PaymentFragment : Fragment(R.layout.fragment_payment) {
     private fun setupListeners() {
         binding.cardTotalAmount.setOnClickListener {
             toggleAmountDetailsCard()
+        }
+        binding.btnApplyCoupon.setOnClickListener {
+            viewModel.applyCoupon(binding.inputCoupon.text?.toString().orEmpty())
+        }
+        binding.btnRefreshPrice.setOnClickListener { viewModel.refreshQuote() }
+        binding.btnRemoveCoupon.setOnClickListener {
+            viewModel.removeCoupon()
+            binding.inputCoupon.text?.clear()
         }
 
         val paymentContainer = binding.optionCod.parent as ViewGroup
@@ -235,15 +250,39 @@ class PaymentFragment : Fragment(R.layout.fragment_payment) {
     private fun observeViewModel() {
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
-                viewModel.uiState.collect { state ->
-                    render(state)
+                combine(viewModel.uiState, viewModel.pricing) { cart, pricing -> cart to pricing }
+                    .collect { (state, pricing) ->
+                    val selected = state.items.filter { it.isSelected }
+                    val fingerprint = selected.joinToString("|") { "${it.cartKey}:${it.quantity}" }
+                    if (BuildConfig.ENABLE_C6_MARKETING && selected.isNotEmpty() && selected.all {
+                            it.productId != null && it.variantId != null } &&
+                        requestedQuoteFor != fingerprint) {
+                        requestedQuoteFor = fingerprint
+                        viewModel.refreshQuote()
+                    }
+                    render(state, pricing)
+                    pricingExpiryJob?.cancel()
+                    val expiry = listOfNotNull(pricing.quote?.validUntil,
+                        pricing.couponPreview?.validUntil).minOrNull()
+                    if (expiry != null && expiry.isAfter(java.time.Instant.now())) {
+                        pricingExpiryJob = viewLifecycleOwner.lifecycleScope.launch {
+                            delay((expiry.toEpochMilli() - System.currentTimeMillis()).coerceAtLeast(0))
+                            if (_binding != null) render(viewModel.uiState.value, viewModel.pricing.value)
+                        }
+                    }
                 }
             }
         }
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 viewModel.checkoutState.collect { state ->
-                    binding.root.findViewById<View>(R.id.btnPlaceOrderCod)?.isEnabled = !state.isSubmitting
+                    val selected = viewModel.uiState.value.items.filter { it.isSelected }
+                    val catalog = selected.isNotEmpty() && selected.all {
+                        it.productId != null && it.variantId != null }
+                    val preview = viewModel.pricing.value
+                    binding.root.findViewById<View>(R.id.btnPlaceOrderCod)?.isEnabled =
+                        !state.isSubmitting && (!catalog || (preview.totalMinor != null &&
+                            preview.validUntil?.isAfter(java.time.Instant.now()) == true))
                     if (state.isSuccess && findNavController().currentDestination?.id == R.id.paymentFragment) {
                         findNavController().navigate(R.id.action_paymentFragment_to_paymentSuccessFragment)
                     } else if (state.errorMessage != null) {
@@ -255,13 +294,50 @@ class PaymentFragment : Fragment(R.layout.fragment_payment) {
         }
     }
 
-    private fun render(state: CartUiState) {
-        binding.tvMrp.text = CurrencyFormator.formatInr(state.totalMrp)
+    private fun render(state: CartUiState, pricing: CheckoutPricingState) {
+        val catalogCart = BuildConfig.ENABLE_C6_MARKETING && state.items.filter { it.isSelected }.let { selected ->
+            selected.isNotEmpty() && selected.all { it.productId != null && it.variantId != null }
+        }
+        val quote = pricing.quote
+        val valid = !pricing.isLoading && quote != null && quote.validUntil.isAfter(java.time.Instant.now()) &&
+            (pricing.couponCode == null || pricing.couponPreview?.validUntil
+                ?.isAfter(java.time.Instant.now()) == true)
+        val total = if (catalogCart && valid) pricing.totalMinor?.div(100.0) ?: state.totalPrice
+            else state.totalPrice
+        val catalogSavings = quote?.catalogMrpSavingsMinor?.div(100.0) ?: state.totalDiscount
+        val promotion = if (pricing.couponCode == null) quote?.promotionDiscountMinor ?: 0L
+            else 0L
+        val coupon = pricing.couponPreview?.discountMinor ?: 0L
+        binding.tvMrp.text = CurrencyFormator.formatInr(
+            if (catalogCart && valid && quote != null)
+                (quote.baseSubtotalMinor + quote.catalogMrpSavingsMinor) / 100.0
+            else state.totalMrp)
         binding.tvPlatformFee.text = "₹0"
-        binding.tvDiscount.text = "-${CurrencyFormator.formatInr(state.totalDiscount)}"
-        binding.tvTotalAmount.text = CurrencyFormator.formatInr(state.totalPrice)
+        binding.tvDiscount.text = "-${CurrencyFormator.formatInr(catalogSavings +
+            (promotion + coupon) / 100.0)}"
+        binding.tvTotalAmount.text = CurrencyFormator.formatInr(total)
+        binding.tvPriceBreakdown.text = if (catalogCart && valid && quote != null)
+            "Catalog ${CurrencyFormator.formatInr(quote.baseSubtotalMinor / 100.0)} · " +
+                "MRP savings ${CurrencyFormator.formatInr(catalogSavings)} · " +
+                "Promotion ${CurrencyFormator.formatInr(promotion / 100.0)} · " +
+                "Coupon ${CurrencyFormator.formatInr(coupon / 100.0)}"
+            else ""
+        binding.tvPricingStatus.text = when {
+            pricing.isLoading -> "Checking trusted checkout price…"
+            catalogCart && !valid -> "Trusted price unavailable or expired. Refresh before ordering."
+            catalogCart -> "Current trusted price · valid for 60 seconds"
+            else -> "Catalog checkout · current price is confirmed when you order"
+        }
+        binding.tvCouponFeedback.text = pricing.message.orEmpty()
+        binding.btnRemoveCoupon.isVisible = pricing.couponCode != null
+        binding.inputCoupon.isVisible = BuildConfig.ENABLE_C6_MARKETING
+        binding.btnRefreshPrice.isVisible = catalogCart
+        binding.btnApplyCoupon.isVisible = BuildConfig.ENABLE_C6_MARKETING
+        binding.btnApplyCoupon.isEnabled = !pricing.isLoading && catalogCart
+        binding.root.findViewById<View>(R.id.btnPlaceOrderCod)?.isEnabled =
+            !viewModel.checkoutState.value.isSubmitting && (!catalogCart || valid)
         
-        val totalFormatted = CurrencyFormator.formatInr(state.totalPrice)
+        val totalFormatted = CurrencyFormator.formatInr(total)
         binding.root.findViewById<com.google.android.material.button.MaterialButton>(R.id.btnPaySaved)?.text = "Pay $totalFormatted"
         binding.root.findViewById<com.google.android.material.button.MaterialButton>(R.id.btnPayUpi)?.text = "Pay $totalFormatted"
         binding.root.findViewById<com.google.android.material.button.MaterialButton>(R.id.btnPayCard)?.text = "Pay $totalFormatted"
@@ -269,6 +345,8 @@ class PaymentFragment : Fragment(R.layout.fragment_payment) {
     }
 
     override fun onDestroyView() {
+        pricingExpiryJob?.cancel()
+        pricingExpiryJob = null
         super.onDestroyView()
         _binding = null
     }

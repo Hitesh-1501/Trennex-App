@@ -1,15 +1,19 @@
 package com.example.trennex.viewmodel.home
 
 import androidx.lifecycle.ViewModel
+import com.example.trennex.BuildConfig
 import androidx.lifecycle.viewModelScope
 import com.example.trennex.repository.product.ProductRepository
+import com.example.trennex.repository.marketing.MarketingRepository
 import com.example.trennex.crash.AppCrash
 import com.example.trennex.crash.CrashArea
 import com.example.trennex.repository.user.AddressEntity
 import com.example.trennex.repository.user.UserRepository
 import com.example.trennex.ui.home.HomeUiState
+import com.example.trennex.ui.home.MarketingProductSection
 import com.example.trennex.ui.home.model.CategoryModel
 import com.example.trennex.ui.home.model.ProductModel
+import com.example.trennex.data.model.marketing.PublicCardPrice
 import kotlinx.coroutines.async
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
@@ -27,6 +31,7 @@ import kotlinx.coroutines.TimeoutCancellationException
 
 class HomeViewModel : ViewModel() {
     private val productRepository = ProductRepository()
+    private val marketingRepository = MarketingRepository()
     private val userRepository = UserRepository()
 
     private val _uiState = MutableStateFlow(HomeUiState())
@@ -51,15 +56,33 @@ class HomeViewModel : ViewModel() {
                         CategoryModel(id = index + 1, title = category.name, slug = category.slug)
                     }
                     val homeCatalog = homeCatalogDeferred.await()
+                    val marketing = if (BuildConfig.ENABLE_C6_MARKETING) runCatching {
+                        marketingRepository.home(listOf(
+                            homeCatalog?.featuredProducts.orEmpty(),
+                            homeCatalog?.newArrivals.orEmpty(),
+                            homeCatalog?.products.orEmpty(),
+                        ).flatten().mapNotNull { it.catalogProductId }.distinct().take(100))
+                    }.getOrNull() else null
 
                     if (homeCatalog != null) {
+                        val byId = homeCatalog.products.mapNotNull { product ->
+                            product.catalogProductId?.let { it to product }
+                        }.toMap()
+                        val prices = marketing?.prices.orEmpty().associateBy { it.productId }
+                        val sections = marketing?.sections.orEmpty().map { section ->
+                            MarketingProductSection(section.id, section.title, section.type,
+                                section.campaignId, section.productIds.mapNotNull(byId::get)
+                                    .toProductModels(prices))
+                        }.filter { it.products.isNotEmpty() }
                         _uiState.update {
                             it.copy(
                                 categories = listOf(CategoryModel(0, "All", null)) + categories,
-                                products = homeCatalog.products.toProductModels(),
-                                topDeals = homeCatalog.featuredProducts.toProductModels(),
-                                newArrivals = homeCatalog.newArrivals.toProductModels(),
-                                banners = homeCatalog.banners,
+                                products = homeCatalog.products.toProductModels(prices),
+                                topDeals = homeCatalog.featuredProducts.toProductModels(prices),
+                                newArrivals = homeCatalog.newArrivals.toProductModels(prices),
+                                banners = if (marketing == null) homeCatalog.banners else emptyList(),
+                                marketing = marketing,
+                                marketingSections = sections,
                                 isLoading = false,
                             )
                         }
@@ -77,7 +100,10 @@ class HomeViewModel : ViewModel() {
                                 products = products.toProductModels(),
                                 topDeals = topDeals.toProductModels(),
                                 newArrivals = newArrivals.toProductModels(),
-                                banners = products.mapNotNull { product -> product.thumbnail.takeIf(String::isNotBlank) }.take(5),
+                                banners = if (marketing == null) products.mapNotNull { product ->
+                                    product.thumbnail.takeIf(String::isNotBlank) }.take(5) else emptyList(),
+                                marketing = marketing,
+                                marketingSections = emptyList(),
                                 isLoading = false,
                             )
                         }
@@ -128,7 +154,8 @@ class HomeViewModel : ViewModel() {
                 } else {
                     productRepository.getProductByCategory(slug)
                 }
-                _uiState.update { state -> state.copy(products = products.toProductModels()) }
+                _uiState.update { state -> state.copy(products = products.toProductModels(
+                    state.marketing?.prices.orEmpty().associateBy { it.productId })) }
             } catch (exception: Exception) {
                 AppCrash.get().recordUnexpected(CrashArea.CATALOG, exception)
                 _uiState.update { it.copy(error = exception.localizedMessage) }
@@ -181,12 +208,17 @@ class HomeViewModel : ViewModel() {
         .lowercase(java.util.Locale.getDefault())
 }
 
-private fun List<com.example.trennex.data.model.ProductResponse>.toProductModels(): List<ProductModel> =
+private fun List<com.example.trennex.data.model.ProductResponse>.toProductModels(
+    prices: Map<String, PublicCardPrice> = emptyMap(),
+): List<ProductModel> =
     map { product ->
         ProductModel(
             id = product.id,
             image = product.thumbnail,
             name = product.title,
             price = product.price,
+            publicPrice = product.catalogProductId?.let(prices::get)?.takeIf {
+                it.baseMinor == kotlin.math.round(product.price * 100).toLong() && it.isCurrent()
+            },
         )
     }

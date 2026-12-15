@@ -270,6 +270,7 @@ class ProductDetailFragment : Fragment(R.layout.fragment_product_detail), WishLi
                         configureVariantAndColorData(product,mrp)
                         setupColorVariants()
                         setUpVariants()
+                        updateSelectedCatalogVariant()
                         binding.addToCart.isEnabled = !isAddingToCart
                         binding.addToCart.alpha = if (isAddingToCart) 0.5f else 1f
                     }
@@ -277,6 +278,28 @@ class ProductDetailFragment : Fragment(R.layout.fragment_product_detail), WishLi
             }
         }
         setupImageBanner()
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.STARTED) {
+                viewModel.priceQuote.collect { quote ->
+                    val line = quote?.lines?.singleOrNull()
+                    val valid = quote != null && quote.validUntil.isAfter(java.time.Instant.now())
+                    if (valid && line != null && line.promotionDiscountMinor > 0) {
+                        binding.tvPrice.text = CurrencyFormator.formatInr(
+                            line.effectiveLineTotalMinor / 100.0)
+                        binding.tvPromotionPrice.text = buildString {
+                            append(line.campaignLabel ?: "Promotion")
+                            append(" · Save ")
+                            append(CurrencyFormator.formatInr(line.promotionDiscountMinor / 100.0))
+                            line.campaignEndAt?.let { append(" · Ends ${it}") }
+                        }
+                        binding.tvPromotionPrice.visibility = View.VISIBLE
+                    } else {
+                        binding.tvPromotionPrice.visibility = View.GONE
+                        binding.tvPrice.text = CurrencyFormator.formatInr(cartPrice)
+                    }
+                }
+            }
+        }
         binding.productBanners.offscreenPageLimit = 1
         binding.productBanners.setPageTransformer { page , position ->
             page.alpha = 0.5f +(1- abs(position))
@@ -662,6 +685,7 @@ class ProductDetailFragment : Fragment(R.layout.fragment_product_detail), WishLi
         val product = currentProduct
         val option = product?.catalogVariants?.getOrNull(selectedVariantPosition)
         if (option != null) {
+            product.catalogProductId?.let { viewModel.fetchPriceQuote(it, option.id) }
             cartPrice = option.price
             cartMrp = option.mrp
             binding.tvPrice.text = CurrencyFormator.formatInr(option.price)

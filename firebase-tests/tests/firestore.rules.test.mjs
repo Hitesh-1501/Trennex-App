@@ -58,6 +58,28 @@ after(async () => {
 });
 
 describe('catalog rules', () => {
+  test('legacy Android banner query works and private v2 banners remain server-writable only', async () => {
+    await seed('banners/legacy-one', { schemaVersion: 1, active: true, title: 'Legacy' });
+    await seed('marketingBanners/private-one', { schemaVersion: 2, active: true,
+      status: 'PUBLISHED', title: 'Private source' });
+    const legacy = await assertSucceeds(getDocs(query(collection(publicClient(), 'banners'),
+      where('active', '==', true))));
+    assert.equal(legacy.size, 1);
+    await assertFails(getDoc(doc(publicClient(), 'marketingBanners/private-one')));
+    await assertSucceeds(getDoc(doc(admin(), 'marketingBanners/private-one')));
+    await assertFails(setDoc(doc(admin(), 'marketingBanners/forged'), { active: true }));
+    await assertFails(setDoc(doc(admin(), 'marketingOperationResults/forged'), { response: {} }));
+    await assertFails(getDoc(doc(admin(), 'marketingCouponRecoveryCodes/forged')));
+    await assertFails(setDoc(doc(admin(), 'marketingCouponRecoveryCodes/forged'), { code: 'forged' }));
+    await assertFails(setDoc(doc(admin(), 'marketingBannerCapacity/homeHero'), { revision: 99 }));
+    for (const pathName of ['marketingCampaigns/forged', 'marketingHomeSections/forged',
+      'marketingCampaignCapacity/published', 'marketingHomeCapacity/published',
+      'couponCodes/forged', 'couponUserCounts/forged', 'couponRedemptions/forged',
+      'couponValidationQuotas/forged']) {
+      await assertFails(setDoc(doc(admin(), pathName), { revision: 99 }));
+      await assertFails(getDoc(doc(publicClient(), pathName)));
+    }
+  });
   test('inactive variants and variants of drafts or archived products are hidden from customers', async () => {
     await seed('products/active-product', { status: 'ACTIVE', name: 'Active' });
     await seed('products/draft-product', { status: 'DRAFT', name: 'Draft' });
@@ -301,6 +323,17 @@ describe('B4 access boundaries', () => {
     await assertFails(setDoc(doc(user('buyer-1'), 'users/buyer-1/orderRequests/a'), { ...valid, payment: { method: 'UPI' } }));
     await assertFails(setDoc(doc(user('buyer-1'), 'users/buyer-1/orderRequests/a'), { ...valid, totalMinor: 1 }));
     await assertSucceeds(setDoc(doc(user('buyer-1'), 'users/buyer-1/orderRequests/a'), valid));
+    const current = { ...valid, schemaVersion: 2, acceptedTotalMinor: 49900,
+      couponCode: 'TN-VALIDCODE' };
+    await assertSucceeds(setDoc(doc(user('buyer-1'), 'users/buyer-1/orderRequests/v2'), current));
+    await assertFails(setDoc(doc(user('buyer-1'), 'users/buyer-1/orderRequests/b'),
+      { ...current, acceptedTotalMinor: -1 }));
+    await assertFails(setDoc(doc(user('buyer-1'), 'users/buyer-1/orderRequests/c'),
+      { ...current, couponCode: 'bad code' }));
+    await assertFails(setDoc(doc(user('buyer-1'), 'users/buyer-1/orderRequests/d'),
+      { ...current, promotionDiscountMinor: 100 }));
+    await assertFails(setDoc(doc(user('buyer-1'), 'users/buyer-1/orderRequests/e'),
+      { ...valid, couponCode: 'TN-VALIDCODE' }));
     await assertFails(updateDoc(doc(user('buyer-1'), 'users/buyer-1/orderRequests/a'), { status: 'PROCESSED' }));
   });
 });

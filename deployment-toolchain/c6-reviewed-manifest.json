@@ -1,0 +1,1051 @@
+{
+  "schemaVersion": 2,
+  "target": "trennex-staging-ebbeb",
+  "c5BaselineSha256": "e3e74a4e9aaba731cf498eaef15e69590746260ff2b7ed4127107b08c9385c29",
+  "exports": [
+    "adjustAdminStock",
+    "archiveAdminBanner",
+    "archiveAdminCampaign",
+    "archiveAdminCoupon",
+    "archiveAdminHomeSection",
+    "archiveAdminMedia",
+    "archiveAdminProduct",
+    "askShoppingAssistant",
+    "beginAdminMediaUpload",
+    "createAdminCoupon",
+    "createOrder",
+    "finalizeAdminMediaUpload",
+    "getAdminBanner",
+    "getAdminCampaign",
+    "getAdminCatalogReferences",
+    "getAdminCoupon",
+    "getAdminDashboard",
+    "getAdminHomeSection",
+    "getAdminInventory",
+    "getAdminMedia",
+    "getAdminMediaOperationStatus",
+    "getAdminProduct",
+    "getAdminProductReadiness",
+    "getAdminSession",
+    "getAdminVariant",
+    "getCheckoutQuote",
+    "getHomeMarketing",
+    "getPublicCampaignQuote",
+    "listAdminApprovedBannerMedia",
+    "listAdminApprovedMedia",
+    "listAdminBannerDestinations",
+    "listAdminBanners",
+    "listAdminBrands",
+    "listAdminCampaigns",
+    "listAdminCategories",
+    "listAdminCoupons",
+    "listAdminHomeSections",
+    "listAdminInventory",
+    "listAdminMarketingTargets",
+    "listAdminMedia",
+    "listAdminPendingMediaUploads",
+    "listAdminProducts",
+    "listAdminStockMovements",
+    "listAdminVariants",
+    "listPromotionProducts",
+    "publishAdminBanner",
+    "publishAdminCampaign",
+    "publishAdminHomeSection",
+    "publishAdminProduct",
+    "reconcileAdminCatalogOperation",
+    "reconcileAdminInventoryOperation",
+    "reconcileAdminMarketingOperation",
+    "refreshInventoryAvailability",
+    "saveAdminBanner",
+    "saveAdminBrand",
+    "saveAdminCampaign",
+    "saveAdminCategory",
+    "saveAdminHomeSection",
+    "saveAdminProduct",
+    "saveAdminVariant",
+    "setAdminBannerActive",
+    "setAdminBrandActive",
+    "setAdminCampaignActive",
+    "setAdminCategoryActive",
+    "setAdminHomeSectionActive",
+    "setAdminVariantActive",
+    "updateAdminCoupon",
+    "validateCoupon"
+  ],
+  "indexes": [
+    {
+      "collectionGroup": "products",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "status",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "updatedAt",
+          "order": "DESCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "products",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "categoryId",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "status",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "updatedAt",
+          "order": "DESCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "products",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "brandId",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "status",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "updatedAt",
+          "order": "DESCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "products",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "status",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "normalizedName",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "variants",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "active",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "sortOrder",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "items",
+      "queryScope": "COLLECTION_GROUP",
+      "fields": [
+        {
+          "fieldPath": "active",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "productId",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "categories",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "active",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "sortOrder",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "categories",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "parentId",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "sortOrder",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "categories",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "parentId",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "active",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "sortOrder",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "categories",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "path",
+          "arrayConfig": "CONTAINS"
+        },
+        {
+          "fieldPath": "active",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "brands",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "active",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "sortOrder",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "products",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "status",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "brandId",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "banners",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "active",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "actionType",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "actionValue",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "products",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "status",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "featured",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "sortOrder",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "products",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "status",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "newArrival",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "publishedAt",
+          "order": "DESCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "products",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "status",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "categoryId",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "sortOrder",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "products",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "status",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "categoryId",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "minPriceMinor",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "products",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "status",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "categoryId",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "minPriceMinor",
+          "order": "DESCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "products",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "status",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "categoryId",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "ratingAverage",
+          "order": "DESCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "banners",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "placement",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "active",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "sortOrder",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "orders",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "userId",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "placedAt",
+          "order": "DESCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "orders",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "userId",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "status",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "placedAt",
+          "order": "DESCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "orders",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "schemaVersion",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "status",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "currency",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "placedAt",
+          "order": "DESCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "orders",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "schemaVersion",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "status",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "currency",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "placedAt",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "orders",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "schemaVersion",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "status",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "currency",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "totalMinor",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "notifications",
+      "queryScope": "COLLECTION_GROUP",
+      "fields": [
+        {
+          "fieldPath": "readAt",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "createdAt",
+          "order": "DESCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "mediaUploadTickets",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "uid",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "state",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "createdAt",
+          "order": "DESCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "mediaAssets",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "status",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "createdAt",
+          "order": "DESCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "mediaAssets",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "contentType",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "createdAt",
+          "order": "DESCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "mediaAssets",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "status",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "contentType",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "createdAt",
+          "order": "DESCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "mediaAssets",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "status",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "normalizedName",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "mediaAssets",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "contentType",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "normalizedName",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "mediaAssets",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "status",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "contentType",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "normalizedName",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "mediaAssets",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "sha256",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "status",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "inventory",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "productId",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "available",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "__name__",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "stockMovements",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "variantId",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "createdAt",
+          "order": "DESCENDING"
+        },
+        {
+          "fieldPath": "__name__",
+          "order": "DESCENDING"
+        }
+      ]
+    }
+  ],
+  "fieldOverrides": [
+    {
+      "collectionGroup": "marketingCouponRecoveryCodes",
+      "fieldPath": "couponCodeExpiresAt",
+      "ttl": true,
+      "indexes": []
+    },
+    {
+      "collectionGroup": "products",
+      "fieldPath": "description",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "products",
+      "fieldPath": "specifications",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "products",
+      "fieldPath": "images",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "categories",
+      "fieldPath": "description",
+      "indexes": []
+    }
+  ],
+  "sharpVersion": "0.35.6",
+  "files": {
+    ".github/workflows/deploy-c6-staging.yml": "eb97695321910684e764669aeb3a7408d9e0f108e6e70caa83a4595d1a473a2c",
+    ".github/workflows/deploy-staging.yml": "44482d6bde6760ac3db9a5029ab04947eb0afdb40b98465f3c5850c8c2b6f26c",
+    ".github/workflows/pr-validation.yml": "aa53b7e307d2e9b634b11944130a245b62592b3fd33ed2ab035aaf90e0017638",
+    "deployment-toolchain/package-lock.json": "1263c68681865925942c0cb8f314762da536996ee72f7c812c4b8dd0da4f6a5d",
+    "deployment-toolchain/package.json": "ce649509c689a106a5f339a5d4308a93ee79b1f51d354260e91fb1d975437fff",
+    "deployment-toolchain/scripts/c5-artifact.mjs": "eec68c650f3bed78137fd711ad6aff8238aacdbbf44199f597d2dd353edaf322",
+    "deployment-toolchain/scripts/c5-artifact.test.mjs": "5dbb8a6ed3ca7a9d26f2d1203f016471c9d0453fb6fc27c2062e3d035cdcdb71",
+    "deployment-toolchain/scripts/c5-retry-deploy-guard.mjs": "e0229454788553792b9930f2106c7524d73b7a54dcd8e2e4a913c7694897e51d",
+    "deployment-toolchain/scripts/c5-retry-deploy-guard.test.mjs": "58bfdcd0aca15e2eb876ca0467835021c831437094bf7f5451f94ebd2f4f747d",
+    "deployment-toolchain/scripts/c6-artifact.mjs": "435e5d30f175fb19219d5b0838f2c215127d4edbe2e51298f529c93cf8d6eabd",
+    "deployment-toolchain/scripts/c6-artifact.test.mjs": "0599b17c7d305a212006fae145fb4dc551681539465c3bb6a42e08fd47470840",
+    "deployment-toolchain/scripts/pack-clean.mjs": "ffd87b087190f7e3744ea9a6e288107242eb9fc1e2ae2f639d4f10fed2698ff8",
+    "deployment-toolchain/scripts/sharp-smoke.mjs": "fcbf1beccc163e3177298e5eb58af1d71a9266e39f76aad37db20615ba3bee29",
+    "firebase.json": "b63e3faddf689b759da8b0ed53b77f8cc1ff0734f4718a7001dcf1e4f90c518d",
+    "firestore.indexes.json": "61c64e7e604908f2b581ac9b27856d817d9690f3d9f1857b29519db468b22ea2",
+    "firestore.rules": "b9a5473d793b131d75e013289c14d89d343a6cb196eb288ffad323b51e83b56a",
+    "functions/admin-authorization.js": "eb3c80af0fa86445666119c41ff925c10047c2e469a502def7f8daa4df68b4c0",
+    "functions/admin-authorization.test.js": "08fb8ff6af65d8cea0fae64337a1ff6b01a2218d038af2f893ca6c330137c612",
+    "functions/admin-roles.js": "ddb3dbae7177ecde353f5344c5d3d0535aaaebaf2202995e2358bb70787b5b2c",
+    "functions/admin-roles.test.js": "6eb1e52c56a6f2c44a6b674d1a6f9f55a559cedddd1f6e0a1c8d24e7732bc216",
+    "functions/admin/catalog/banner-destinations.js": "5c66c71d00768168900752a686cb01168495accbb88b22b38b3dd77e6a9fbe51",
+    "functions/admin/catalog/banner-destinations.test.js": "7807d45fe3f09dcb2a4b1095600ad70c990abcb89e81f77d04323909eaf8ac08",
+    "functions/admin/catalog/catalog-callables.js": "c24d83c048a95c9d133dff7630698d814ed981af69bb0ffd1afcb0615f49694d",
+    "functions/admin/catalog/catalog-cursor.js": "a2e9ba43c1ac55b17f95ce059b909818ad9293dd9f6496681d0869fba03fcbd5",
+    "functions/admin/catalog/catalog-integration-test.js": "d793222d25cc486481fd9e76186ba3e48b077bd77da63ade842c0717a804d93c",
+    "functions/admin/catalog/catalog-keys.js": "490724931fea626dc12fbd859554771f5ed74b2737698d302b38eb758458e6a5",
+    "functions/admin/catalog/catalog-lifecycle.js": "ff5d9a9581ff979767b48fe0721c4554a448b830627a2920032deb8a0f9a2143",
+    "functions/admin/catalog/catalog-migration.js": "0a2b41a4b6d18111f70bfcc63a54749051759196bf325935d8ec90bdb2fc4d96",
+    "functions/admin/catalog/catalog-repository.js": "7941d0a26abae6a53792b0ad5e661e0fb4b0ccddd2584b1799ed4493b5d20c7c",
+    "functions/admin/catalog/catalog-response.test.js": "b92adf03428644f271c4a181e67a724e572214f57a0828f9743214637016d765",
+    "functions/admin/catalog/catalog-support.js": "920abaf7d66ed9dcf8c25a235ba07930208ae32f955606e585ea50f8a61c553b",
+    "functions/admin/catalog/catalog-support.test.js": "48682e99b793bc60eee5ce52bbbe0f60e24bb5e8804c1166c83362770140c840",
+    "functions/admin/catalog/catalog-validation.js": "5bb26b4d3f1eeb16082e380b1a90a6159f4cb5aca70486e75dafd18ef9a2a4f8",
+    "functions/admin/catalog/catalog-validation.test.js": "46b7408a0c33d6c37b0edab1ecf7173ebcad31478c13ecc5868dcf142f6c4184",
+    "functions/admin/catalog/migrate-catalog.js": "962cf720415767de23e7be163814eb217c556cedda6a0aef1456b88480d1b59d",
+    "functions/admin/catalog/product-callables.js": "3db4d39257c663483aab19dcc9d207488d8ddbc6fa5d4fd90fc7afadd2a87972",
+    "functions/admin/catalog/product-integration-test.js": "c7b15f11cdb66a182bc01354bbac6f9c82ecf75d35e9b49ad1400c7af92f1740",
+    "functions/admin/catalog/product-repository.js": "33546bdc15985f908fc490d15d84f02a13e497cf365954da97bbb8cb01ab668c",
+    "functions/admin/catalog/product-validation.js": "cd4200df84bbae2a00a6838d182dc2c8d3da9232b0239a96eef2b86285f7847a",
+    "functions/admin/catalog/product-validation.test.js": "e813dadca3795cd5cc5ca07848ea67911bea9ab5ce855b1a13dd5063ea84f2eb",
+    "functions/admin/catalog/variant-repository.js": "f1d97779fabae70bdd89653c6fa6e04d7e20f7b31b18a592ad211d12c724698c",
+    "functions/admin/dashboard/dashboard-metrics.js": "7414e5e45adca8266ab4ee9d7233b6e3f5fb3d2e5acbc11d2d45529142d2682d",
+    "functions/admin/dashboard/dashboard-metrics.test.js": "3791460f8027859e042afd580f0a3ac613c5a1fc05fddfdd291e71cb8b8be041",
+    "functions/admin/dashboard/dashboard-repository.js": "445f4decd1c2f98b273ea25b681ebd339459852d9e02e3a7a6c13136897167f2",
+    "functions/admin/dashboard/dashboard-repository.test.js": "194e0cc4028bb5af949922681cd73cfb10b03ee0cf2e5ecafcdb41d9f3b4c69f",
+    "functions/admin/dashboard/dashboard-service.js": "560a2529a77b13729a697e534f24a8a3c2d1f092669ae7030d751cb8b9d56bec",
+    "functions/admin/dashboard/dashboard-validation.js": "549dacaacb6c15778329eb89773bb083cd0ce17487c82f611d3c5405addf074c",
+    "functions/admin/dashboard/get-admin-dashboard.js": "24c915f332e502e86614a0774efda8d9bf9ccfc0e5ad75b01f5c3c63064ce648",
+    "functions/admin/dashboard/get-admin-dashboard.test.js": "94c5536a1b57d66081f432ae504e94a74a443343391a4f88ea0dd4711149390b",
+    "functions/admin/inventory/inventory-callables.js": "1e83531295acd1b33bdafd3077aa97a40c4537b6a137796f3259447e19df32c7",
+    "functions/admin/inventory/inventory-checkout.js": "922f81d3ed14e9a66fe836d2737d637d20baa5cc037edd12fab59710961a88bd",
+    "functions/admin/inventory/inventory-integration-test.js": "4ecfbcd670955623358689647bea67fd606ecab5619f75ed5ce3643721b4a4eb",
+    "functions/admin/inventory/inventory-migration.js": "b4274db557d05946d40dacf5a3011b32c390a10a138a46962bf45d4adf637edc",
+    "functions/admin/inventory/inventory-model.js": "c6cf4e25da0d46ccc9ccb7ac32ea22b94195c8734f24cff4089744d90b7a7132",
+    "functions/admin/inventory/inventory-projection.js": "53bfeab96b3c6a98ef745e73e2b0664836febab474e8306d82e5ec514f4ee5c7",
+    "functions/admin/inventory/inventory-repository.js": "43437187f40ad8b2c6ac90dc6a0342b126d30da63d068288e706aea00975c38b",
+    "functions/admin/inventory/inventory-validation.js": "b358a7e1b2c3a95c37a34a4b698f1ca87d0b16d301803cda7b9624c2dc62a553",
+    "functions/admin/inventory/inventory-validation.test.js": "fd1ff4b73c8b4ea4a91038a85bf75c2c59d6fd139552f1168ee04a04976fb09e",
+    "functions/admin/inventory/migrate-inventory.js": "d02bb46d29962a160939d53abcb3f1e800b59e4b1455889fe0a497f0ddc4e4e8",
+    "functions/admin/inventory/reconcile-availability.js": "d275042c769e133acba85068e2c5229de7c7dd321390912336177c028892ed39",
+    "functions/admin/marketing/banner-callables.js": "e988c05bc910a65fd726ac3a99c9cab3fbdfc90281a6c3e3e393668d28330ad8",
+    "functions/admin/marketing/banner-integration-test.js": "6221076dab658a2a538203ced80a7509f17800dd0db732e5baab28fabb24ff24",
+    "functions/admin/marketing/banner-references.js": "001d1ea48750ac9db91823dedc312aa220880c3762c73e98af774f81503881e1",
+    "functions/admin/marketing/banner-references.test.js": "608d622fe7459617c987187297b26a544aae68821a054c5cddeb2560576ec7ff",
+    "functions/admin/marketing/banner-repository.js": "93133e7daa435a4c6c553e8d69cf08f8fd79a85e0147a266e3ef3ee20a8057c0",
+    "functions/admin/marketing/banner-validation.js": "04c4c0636036c795600824b549c820dcd1aec965fb2037f9dc16c02a6cea2ba6",
+    "functions/admin/marketing/banner-validation.test.js": "bc106df01db2d0333debf5940a550bc74fcefd709e50ed0383404edc447b48e7",
+    "functions/admin/marketing/campaign-repository.js": "daff5977fa488c5c997b63eeb54ff832e6bc11ae018439fdda3eabcbf0ccf1f3",
+    "functions/admin/marketing/campaign-validation.js": "94bdb2cbca72454324e4303df81078d20a5817fb41f6bcbfadf2b4860e70789d",
+    "functions/admin/marketing/checkout-pricing.js": "c63418343ccbf783a8d323d64f7f8bdd408dc73595f68cc930b532d4f6fe2532",
+    "functions/admin/marketing/coupon-recovery.test.js": "e698ec98e202f96c8060202e8c8ba36b4cbf47304ed88e6e13a2d9399e9413c9",
+    "functions/admin/marketing/coupon-repository.js": "7636c85e0277f531168207bddc2c4b49d0daf6c3c230a6eebd721fe684a1f881",
+    "functions/admin/marketing/coupon-validation.js": "4f09a8c52d67dc69df05ccbcc6ea68771b69fb617ae45bd7a5a52ef7de43889d",
+    "functions/admin/marketing/home-section-repository.js": "04d848a12ed7619669199bba0037f884012187152345a097623ae6a6d42dda82",
+    "functions/admin/marketing/home-section-validation.js": "2764d20e28875eaceaac2793128308f46c2f3a4b16cd316a165efcf715b07a9c",
+    "functions/admin/marketing/marketing-callables.js": "e7e5e39dec9e1dfaf57d202891a9c734a90d73268bc91841b595d6ab852f1e5f",
+    "functions/admin/marketing/marketing-core.js": "c8362408a6bb5ed8af3ff1a6bdb6c96a247f367ce5760db364ad7d7964a6c7b0",
+    "functions/admin/marketing/marketing-integration-test.js": "e456d3b12920a7692707d9c9b9cdb9bcd1d0821e45aeff780ba52018c977cb53",
+    "functions/admin/marketing/marketing-validation.test.js": "e48840d06c6f222b3f607258ee653fc6b0bc985cb2180ddad2a1d56e77acafca",
+    "functions/admin/marketing/pricing.js": "6af310d22d6197002497d22a69ad8708b20d025331c6493a0e44ef82f4053911",
+    "functions/admin/marketing/pricing.test.js": "ff69699022b977d9d5ee39476a4e044765647467e73573690a95204ad2f7ebdc",
+    "functions/admin/marketing/public-card-pricing.js": "38cdad66b3c6e2c42edb61cb34e1fa8af6459b22d1e4017f0f2498bc22fd84a7",
+    "functions/admin/marketing/public-card-pricing.test.js": "a1c7cec3e39c3625f4e4adaae00a6b8ae769e1bab34eace6245bbd24e52942cb",
+    "functions/admin/marketing/public-marketing.js": "2f0318f0bc6fb02c63a71092b3ccafa227ec49fa1fb51c10b38c5e7bf99aa288",
+    "functions/admin/media/legacy-media-backfill.js": "75311696178c19625ac78cfbe5dc145347b095c410fc1bc1562d7202156174d2",
+    "functions/admin/media/legacy-media-inspect.js": "77c9f579fb30e0448c562d60d5fbce6f3a67c645191777a0d5b0042a4c6298ac",
+    "functions/admin/media/legacy-media-inspect.test.js": "5f2dee831be077f39c5ce83e39d51bfa32bc9a9fed3baf81da37b3cf407ffa99",
+    "functions/admin/media/media-callables.js": "cd6db5a6a55edfc7fde3134b752dd9bc13071b8fbb68456db321afc99ba3e275",
+    "functions/admin/media/media-integration-test.js": "43304d995a6189f90c8587daea587dd9c3cdd0be46cced57783107be821cd6c1",
+    "functions/admin/media/media-processing.js": "f160feba3e435240089da7512a8cfb835b37eb957a97306cef06bca8576d0171",
+    "functions/admin/media/media-processing.test.js": "eef5e54932a7a0b99c753217cc6e54724853217e73e4c82975f155d2574871fb",
+    "functions/admin/media/media-repository.js": "a605226ca66a8356f64289c3c9f610e075d5f17aa70b8dcb084ea634257c1ae7",
+    "functions/admin/media/media-validation.js": "47ebe5d23702a50b53c2cd56418809f44a407ca272e664e0a15039e323ae88b2",
+    "functions/admin/media/media-validation.test.js": "e8008aaba9474492df19235ad33725340be7bdf4514f42b38a8cc6bcf246bd75",
+    "functions/admin/media/migrate-legacy-media.js": "47ca38792aa41bb88c85c94b81b0867a96e1e6ec256348d4da61a2caef6c4cb1",
+    "functions/admin/sessions/get-admin-session.js": "648f39376f3a58890d79925aa04aefa47b59c0d9af06d805e5c619d4c6e2754b",
+    "functions/admin/sessions/get-admin-session.test.js": "c6c4e26625d0e5adf055e349a34fe8b6ec40c47422d37ced0554b0e518e2a5ab",
+    "functions/assistant-core.js": "a3bad89e382c4db75f77f78c6371b313b269519fc46cf04021e3c3efede1553b",
+    "functions/assistant-core.test.js": "61046df7822398086d3dc2ec93c1254774f6d8deb32eaf4628dd8d8d8fd76ab5",
+    "functions/index.js": "b0cdd306df6c7691cab2b9423db7e1b9d962f813f12287d91f3e756d829420fc",
+    "functions/integration-test.js": "9dc15122ba24562c658470c11eda239fbfd4c088296be2b59021071d70d8de3b",
+    "functions/manage-staging-admin.js": "171ba7dadba2e304c9b3c9307efdeea8dde4fc8245b1b9d2fdb6959694153a4a",
+    "functions/package-lock.json": "8c75ac96104f07d742593aade91bc6071ebf80f1523c6624ec3e07a708639b71",
+    "functions/package.json": "30815a28ba8fc262aa7c24a166df8e0228775360dcbdbed58077839343758637",
+    "storage.rules": "760780d29469b7815dcca481d29bb1b611941051b0065aae01e5c62e94e23755"
+  },
+  "reviewedDeltas": [
+    {
+      "path": ".github/workflows/deploy-c6-staging.yml",
+      "fromC5": null,
+      "toC6": "eb97695321910684e764669aeb3a7408d9e0f108e6e70caa83a4595d1a473a2c",
+      "reason": "C6 staging-only reviewed deployment path"
+    },
+    {
+      "path": ".github/workflows/pr-validation.yml",
+      "fromC5": "168d675f794e3678ac9c61ad8b27e9767fa6c20512e0b205cab86aeffb217fae",
+      "toC6": "aa53b7e307d2e9b634b11944130a245b62592b3fd33ed2ab035aaf90e0017638",
+      "reason": "C6 validation and marketing emulator coverage"
+    },
+    {
+      "path": "deployment-toolchain/scripts/c6-artifact.mjs",
+      "fromC5": null,
+      "toC6": "435e5d30f175fb19219d5b0838f2c215127d4edbe2e51298f529c93cf8d6eabd",
+      "reason": "C6 separate exact manifest and live inventory guard"
+    },
+    {
+      "path": "deployment-toolchain/scripts/c6-artifact.test.mjs",
+      "fromC5": null,
+      "toC6": "0599b17c7d305a212006fae145fb4dc551681539465c3bb6a42e08fd47470840",
+      "reason": "C6 fail-closed manifest and deployment guard tests"
+    },
+    {
+      "path": "firestore.indexes.json",
+      "fromC5": "4d5e0154ee4046337a41874d940c09b94dae6da45ecd8f5db5def814f355407c",
+      "toC6": "61c64e7e604908f2b581ac9b27856d817d9690f3d9f1857b29519db468b22ea2",
+      "reason": "C6 private coupon-recovery TTL override; composite indexes unchanged"
+    },
+    {
+      "path": "firestore.rules",
+      "fromC5": "24260f80f4ce842c084eb56efe2c42b88375277fc5eb38f25141f97db5eb68c3",
+      "toC6": "b9a5473d793b131d75e013289c14d89d343a6cb196eb288ffad323b51e83b56a",
+      "reason": "C6 marketing and private coupon-recovery client denials"
+    },
+    {
+      "path": "functions/admin/catalog/banner-destinations.js",
+      "fromC5": null,
+      "toC6": "5c66c71d00768168900752a686cb01168495accbb88b22b38b3dd77e6a9fbe51",
+      "reason": "C6 bounded marketing target API"
+    },
+    {
+      "path": "functions/admin/catalog/banner-destinations.test.js",
+      "fromC5": null,
+      "toC6": "7807d45fe3f09dcb2a4b1095600ad70c990abcb89e81f77d04323909eaf8ac08",
+      "reason": "C6 marketing target regression"
+    },
+    {
+      "path": "functions/admin/catalog/catalog-repository.js",
+      "fromC5": "812b9130a99c311185a42521e1e5794cdaff90f84f1a2937f5ee281c16d08778",
+      "toC6": "7941d0a26abae6a53792b0ad5e661e0fb4b0ccddd2584b1799ed4493b5d20c7c",
+      "reason": "C6 marketing reference protection"
+    },
+    {
+      "path": "functions/admin/catalog/product-repository.js",
+      "fromC5": "b0f1bc97816c4d850faa59bf08409da35c92bd292b8061eadcfe17bf109fccbb",
+      "toC6": "33546bdc15985f908fc490d15d84f02a13e497cf365954da97bbb8cb01ab668c",
+      "reason": "C6 marketing reference protection"
+    },
+    {
+      "path": "functions/admin/inventory/inventory-integration-test.js",
+      "fromC5": "93d0dab23f49fe20da3d9921572322a7dae9e3aa12c2c17ba54bdb8e6ce71aec",
+      "toC6": "4ecfbcd670955623358689647bea67fd606ecab5619f75ed5ce3643721b4a4eb",
+      "reason": "C6 checkout inventory regression"
+    },
+    {
+      "path": "functions/admin/marketing/banner-callables.js",
+      "fromC5": null,
+      "toC6": "e988c05bc910a65fd726ac3a99c9cab3fbdfc90281a6c3e3e393668d28330ad8",
+      "reason": "C6 trusted banner and public Home API"
+    },
+    {
+      "path": "functions/admin/marketing/banner-integration-test.js",
+      "fromC5": null,
+      "toC6": "6221076dab658a2a538203ced80a7509f17800dd0db732e5baab28fabb24ff24",
+      "reason": "C6 banner emulator regression"
+    },
+    {
+      "path": "functions/admin/marketing/banner-references.js",
+      "fromC5": null,
+      "toC6": "001d1ea48750ac9db91823dedc312aa220880c3762c73e98af774f81503881e1",
+      "reason": "C6 banner publication reference checks"
+    },
+    {
+      "path": "functions/admin/marketing/banner-references.test.js",
+      "fromC5": null,
+      "toC6": "608d622fe7459617c987187297b26a544aae68821a054c5cddeb2560576ec7ff",
+      "reason": "C6 banner reference regression"
+    },
+    {
+      "path": "functions/admin/marketing/banner-repository.js",
+      "fromC5": null,
+      "toC6": "93133e7daa435a4c6c553e8d69cf08f8fd79a85e0147a266e3ef3ee20a8057c0",
+      "reason": "C6 trusted banner persistence"
+    },
+    {
+      "path": "functions/admin/marketing/banner-validation.js",
+      "fromC5": null,
+      "toC6": "04c4c0636036c795600824b549c820dcd1aec965fb2037f9dc16c02a6cea2ba6",
+      "reason": "C6 banner input validation"
+    },
+    {
+      "path": "functions/admin/marketing/banner-validation.test.js",
+      "fromC5": null,
+      "toC6": "bc106df01db2d0333debf5940a550bc74fcefd709e50ed0383404edc447b48e7",
+      "reason": "C6 banner validation regression"
+    },
+    {
+      "path": "functions/admin/marketing/campaign-repository.js",
+      "fromC5": null,
+      "toC6": "daff5977fa488c5c997b63eeb54ff832e6bc11ae018439fdda3eabcbf0ccf1f3",
+      "reason": "C6 campaign eligibility and target checks"
+    },
+    {
+      "path": "functions/admin/marketing/campaign-validation.js",
+      "fromC5": null,
+      "toC6": "94bdb2cbca72454324e4303df81078d20a5817fb41f6bcbfadf2b4860e70789d",
+      "reason": "C6 campaign input validation"
+    },
+    {
+      "path": "functions/admin/marketing/checkout-pricing.js",
+      "fromC5": null,
+      "toC6": "c63418343ccbf783a8d323d64f7f8bdd408dc73595f68cc930b532d4f6fe2532",
+      "reason": "C6 shared transactional checkout pricing selection"
+    },
+    {
+      "path": "functions/admin/marketing/coupon-recovery.test.js",
+      "fromC5": null,
+      "toC6": "e698ec98e202f96c8060202e8c8ba36b4cbf47304ed88e6e13a2d9399e9413c9",
+      "reason": "C6 coupon recovery expiry regression"
+    },
+    {
+      "path": "functions/admin/marketing/coupon-repository.js",
+      "fromC5": null,
+      "toC6": "7636c85e0277f531168207bddc2c4b49d0daf6c3c230a6eebd721fe684a1f881",
+      "reason": "C6 private coupon and recovery persistence"
+    },
+    {
+      "path": "functions/admin/marketing/coupon-validation.js",
+      "fromC5": null,
+      "toC6": "4f09a8c52d67dc69df05ccbcc6ea68771b69fb617ae45bd7a5a52ef7de43889d",
+      "reason": "C6 coupon input validation"
+    },
+    {
+      "path": "functions/admin/marketing/home-section-repository.js",
+      "fromC5": null,
+      "toC6": "04d848a12ed7619669199bba0037f884012187152345a097623ae6a6d42dda82",
+      "reason": "C6 bounded Home sections"
+    },
+    {
+      "path": "functions/admin/marketing/home-section-validation.js",
+      "fromC5": null,
+      "toC6": "2764d20e28875eaceaac2793128308f46c2f3a4b16cd316a165efcf715b07a9c",
+      "reason": "C6 Home section input validation"
+    },
+    {
+      "path": "functions/admin/marketing/marketing-callables.js",
+      "fromC5": null,
+      "toC6": "e7e5e39dec9e1dfaf57d202891a9c734a90d73268bc91841b595d6ab852f1e5f",
+      "reason": "C6 trusted campaign and coupon API"
+    },
+    {
+      "path": "functions/admin/marketing/marketing-core.js",
+      "fromC5": null,
+      "toC6": "c8362408a6bb5ed8af3ff1a6bdb6c96a247f367ce5760db364ad7d7964a6c7b0",
+      "reason": "C6 operation idempotency and recovery"
+    },
+    {
+      "path": "functions/admin/marketing/marketing-integration-test.js",
+      "fromC5": null,
+      "toC6": "e456d3b12920a7692707d9c9b9cdb9bcd1d0821e45aeff780ba52018c977cb53",
+      "reason": "C6 marketing emulator regression"
+    },
+    {
+      "path": "functions/admin/marketing/marketing-validation.test.js",
+      "fromC5": null,
+      "toC6": "e48840d06c6f222b3f607258ee653fc6b0bc985cb2180ddad2a1d56e77acafca",
+      "reason": "C6 marketing validation regression"
+    },
+    {
+      "path": "functions/admin/marketing/pricing.js",
+      "fromC5": null,
+      "toC6": "6af310d22d6197002497d22a69ad8708b20d025331c6493a0e44ef82f4053911",
+      "reason": "C6 shared integer-minor-unit pricing engine"
+    },
+    {
+      "path": "functions/admin/marketing/pricing.test.js",
+      "fromC5": null,
+      "toC6": "ff69699022b977d9d5ee39476a4e044765647467e73573690a95204ad2f7ebdc",
+      "reason": "C6 pricing regression"
+    },
+    {
+      "path": "functions/admin/marketing/public-card-pricing.js",
+      "fromC5": null,
+      "toC6": "38cdad66b3c6e2c42edb61cb34e1fa8af6459b22d1e4017f0f2498bc22fd84a7",
+      "reason": "C6 bounded guest card pricing"
+    },
+    {
+      "path": "functions/admin/marketing/public-card-pricing.test.js",
+      "fromC5": null,
+      "toC6": "a1c7cec3e39c3625f4e4adaae00a6b8ae769e1bab34eace6245bbd24e52942cb",
+      "reason": "C6 public card pricing regression"
+    },
+    {
+      "path": "functions/admin/marketing/public-marketing.js",
+      "fromC5": null,
+      "toC6": "2f0318f0bc6fb02c63a71092b3ccafa227ec49fa1fb51c10b38c5e7bf99aa288",
+      "reason": "C6 public pricing and authenticated checkout quotes"
+    },
+    {
+      "path": "functions/admin/media/media-callables.js",
+      "fromC5": "8c35846382903376db1d0970151e89a4d68d82373e13f5c16d8908aa64350c9e",
+      "toC6": "cd6db5a6a55edfc7fde3134b752dd9bc13071b8fbb68456db321afc99ba3e275",
+      "reason": "C6 promotions-scoped approved banner media"
+    },
+    {
+      "path": "functions/admin/media/media-repository.js",
+      "fromC5": "424a383ca5db8ec1af4e5410ad67fff53e20c079515f026d4820d04fcb408e92",
+      "toC6": "a605226ca66a8356f64289c3c9f610e075d5f17aa70b8dcb084ea634257c1ae7",
+      "reason": "C6 banner media reference protection"
+    },
+    {
+      "path": "functions/index.js",
+      "fromC5": "8abd972352654a38c59a839024be2b8fa3c4d6e4d983ceb001ea65e6d3f2e204",
+      "toC6": "b0cdd306df6c7691cab2b9423db7e1b9d962f813f12287d91f3e756d829420fc",
+      "reason": "C6 callable inventory and trusted checkout integration"
+    },
+    {
+      "path": "functions/integration-test.js",
+      "fromC5": "cb0c795bb51855a0e566a2d87e6dd1c719a60f96c4fb60a1f4579bdcc5327e67",
+      "toC6": "9dc15122ba24562c658470c11eda239fbfd4c088296be2b59021071d70d8de3b",
+      "reason": "C6 trusted checkout integration regression"
+    },
+    {
+      "path": "functions/package.json",
+      "fromC5": "1905871cd7d0d53b759d7f023a973f159ecf23e67d885a8deb7d1ecd4ca9275d",
+      "toC6": "30815a28ba8fc262aa7c24a166df8e0228775360dcbdbed58077839343758637",
+      "reason": "C6 marketing syntax checks; runtime dependencies unchanged"
+    }
+  ]
+}

@@ -20,6 +20,28 @@ import kotlinx.coroutines.coroutineScope
 class ProductRepository(
     private val firestore: FirebaseFirestore = FirebaseFirestore.getInstance(),
 ) {
+    suspend fun getActiveCatalogProductById(id: String): ProductResponse? {
+        require(Regex("[A-Za-z0-9_-]{1,128}").matches(id))
+        val document = firestore.collection(PRODUCTS).document(id).get().await()
+        if (!document.exists() || document.getString("status") != STATUS_ACTIVE) return null
+        val product = document.toCatalogProduct() ?: return null
+        return product.toProductResponse(loadVariants(document))
+    }
+
+    suspend fun getActiveCatalogProductsByIds(ids: List<String>): List<ProductResponse> =
+        coroutineScope {
+            require(ids.size <= 12 && ids.all { Regex("[A-Za-z0-9_-]{1,128}").matches(it) })
+            ids.map { id -> async { getActiveCatalogProductById(id) } }
+                .awaitAll().filterNotNull()
+        }
+
+    suspend fun getMarketingProductsByTarget(type: String, id: String): List<ProductResponse> {
+        require(Regex("[A-Za-z0-9_-]{1,128}").matches(id))
+        require(type == "CATEGORY" || type == "BRAND")
+        return loadActiveCatalogProducts().filter { product ->
+            if (type == "CATEGORY") product.categoryId == id else product.brandId == id
+        }.take(100).map { it.toProductResponse() }
+    }
     suspend fun getProducts(limit: Int = 30, skip: Int = 0): List<ProductResponse> {
         return try {
             val catalogProducts = loadActiveCatalogProducts()

@@ -304,6 +304,12 @@
   ],
   "fieldOverrides": [
     {
+      "collectionGroup": "marketingCouponRecoveryCodes",
+      "fieldPath": "couponCodeExpiresAt",
+      "ttl": true,
+      "indexes": []
+    },
+    {
       "collectionGroup": "products",
       "fieldPath": "description",
       "indexes": []

@@ -97,8 +97,12 @@ async function main() {
   if (request.data().status !== 'PROCESSED') throw new Error('Request was not marked processed');
 
   const duplicate = await callCreateOrder('test-request');
-  if (duplicate.error?.status !== 'FAILED_PRECONDITION') {
-    throw new Error(`Duplicate request was not rejected: ${JSON.stringify(duplicate)}`);
+  if (duplicate.result?.orderId !== functionBody.result.orderId) {
+    throw new Error(`Committed request did not replay its owned order: ${JSON.stringify(duplicate)}`);
+  }
+  const inventoryAfterReplay = await db.doc('inventory/test-variant').get();
+  if (inventoryAfterReplay.data().available !== 3 || inventoryAfterReplay.data().revision !== 2) {
+    throw new Error('Committed request replay changed inventory');
   }
 
   const invalidRequestRef = db.doc(`users/${user.uid}/orderRequests/invalid-request`);
@@ -206,7 +210,7 @@ async function main() {
     }
   }
   const malformedItemRef = db.doc(`users/${user.uid}/orderRequests/malformed-item`);
-  await malformedItemRef.set({ status: 'PENDING', items: [null], payment: { method: 'COD' },
+  await malformedItemRef.set({ schemaVersion: 1, status: 'PENDING', items: [null], payment: { method: 'COD' },
     shippingAddress: { address: 'Test Street' }, recipient: { name: 'Test User' } });
   const malformedItem = await callCreateOrder('malformed-item');
   if (malformedItem.error?.status !== 'INVALID_ARGUMENT') {
@@ -215,6 +219,7 @@ async function main() {
 
   const unsupportedPaymentRef = db.doc(`users/${user.uid}/orderRequests/unsupported-payment`);
   await unsupportedPaymentRef.set({
+    schemaVersion: 1,
     status: 'PENDING',
     items: [{ legacyId: 999, quantity: 1 }],
     shippingAddress: { address: 'Test Street' },
@@ -228,6 +233,7 @@ async function main() {
 
   const duplicateVariantRef = db.doc(`users/${user.uid}/orderRequests/duplicate-variant`);
   await duplicateVariantRef.set({
+    schemaVersion: 1,
     status: 'PENDING',
     items: [{ legacyId: 999, quantity: 2 }, { legacyId: 999, quantity: 2 }],
     shippingAddress: { address: 'Test Street' },

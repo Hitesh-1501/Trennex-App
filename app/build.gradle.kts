@@ -1,4 +1,5 @@
 import java.util.Properties
+import groovy.json.JsonSlurper
 
 plugins {
     alias(libs.plugins.android.application)
@@ -28,9 +29,35 @@ val useFirebaseAuthEmulator = localProperties.getProperty("USE_FIREBASE_AUTH_EMU
     ?.toBooleanStrictOrNull()
     ?: false
 
-val useFirebaseEmulators = localProperties.getProperty("USE_FIREBASE_EMULATORS")
+val useFirebaseEmulators = (providers.gradleProperty("useFirebaseEmulators").orNull
+    ?: localProperties.getProperty("USE_FIREBASE_EMULATORS"))
     ?.toBooleanStrictOrNull()
     ?: false
+val enableC6MarketingDemo = useFirebaseEmulators &&
+    (providers.gradleProperty("enableC6Marketing").orNull?.toBooleanStrictOrNull() == true)
+val stagingC6Property = providers.gradleProperty("enableC6MarketingStaging").orNull
+val enableC6MarketingStaging = stagingC6Property?.toBooleanStrictOrNull() ?: false
+require(stagingC6Property == null || stagingC6Property.toBooleanStrictOrNull() != null) {
+    "enableC6MarketingStaging must be exactly true or false."
+}
+if (enableC6MarketingStaging) {
+    require(!useFirebaseEmulators && !useFirebaseAuthEmulator) {
+        "Staging C6 marketing cannot use Firebase emulators."
+    }
+    val stagingConfig = rootProject.file("app/src/staging/google-services.json")
+    require(stagingConfig.isFile) { "Staging C6 marketing requires the private staging Firebase app config." }
+    val config = JsonSlurper().parse(stagingConfig) as? Map<*, *>
+    val projectId = (config?.get("project_info") as? Map<*, *>)?.get("project_id")
+    val clients = config?.get("client") as? List<*>
+    val correctApp = clients?.any { client ->
+        val info = (client as? Map<*, *>)?.get("client_info") as? Map<*, *>
+        val android = info?.get("android_client_info") as? Map<*, *>
+        android?.get("package_name") == "com.example.trennex"
+    } == true
+    require(projectId == "trennex-staging-ebbeb" && correctApp) {
+        "Staging C6 marketing requires the trennex-staging-ebbeb Android app config."
+    }
+}
 
 // Explicit, local-only opt-in for a private staging debug APK. Never read from Firebase data.
 val useStagingAppCheckDebug = localProperties.getProperty("APP_CHECK_STAGING_DEBUG_PROVIDER")
@@ -60,11 +87,14 @@ android {
             buildConfigField("boolean", "USE_FIREBASE_AUTH_EMULATOR", useFirebaseAuthEmulator.toString())
             buildConfigField("String", "FIREBASE_EMULATOR_HOST", "\"$firebaseEmulatorHost\"")
             buildConfigField("boolean", "APP_CHECK_STAGING_DEBUG_PROVIDER", "false")
+            buildConfigField("boolean", "ENABLE_C6_MARKETING", enableC6MarketingDemo.toString())
         }
         create("staging") {
             initWith(getByName("debug"))
             buildConfigField("boolean", "USE_OWN_CATALOG_ONLY", "true")
             buildConfigField("boolean", "APP_CHECK_STAGING_DEBUG_PROVIDER", useStagingAppCheckDebug.toString())
+            buildConfigField("boolean", "ENABLE_C6_MARKETING",
+                (enableC6MarketingDemo || enableC6MarketingStaging).toString())
             matchingFallbacks += listOf("debug")
             versionNameSuffix = "-staging"
         }
@@ -75,6 +105,7 @@ android {
             buildConfigField("boolean", "USE_FIREBASE_AUTH_EMULATOR", "false")
             buildConfigField("String", "FIREBASE_EMULATOR_HOST", "\"\"")
             buildConfigField("boolean", "APP_CHECK_STAGING_DEBUG_PROVIDER", "false")
+            buildConfigField("boolean", "ENABLE_C6_MARKETING", "false")
             @Suppress("UnstableApiUsage")
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),

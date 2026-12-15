@@ -1,6 +1,34 @@
 # TrenNex plan
 
-## Current Milestone C position, 2026-12-11 — C5.6.4 local product-type verification
+## Current position — C6.7 phase-wise preparation, 2026-12-13
+
+Phase 1 added a guarded Android staging-only C6 build opt-in while preserving default staging C5 behavior and release C6-off. Phase 2 passed the affected local Android and Web checks and exact C6/C5 deployment guards. Reviewed Git integration and hosted Node 22 CI remain pending; local remote-tracking master refs are behind both development branches and a fresh fetch is required. Phase 3 read-only staging preflight is prepared but awaits separate owner authorization. **Phase 4 deployment is not authorized or started.** C5 remains accepted, C6 and major milestone C remain open, and D remains the next major milestone. See `C6.7_FINAL_VERIFICATION_REPORT.md` and `C6.7_STEP6_STAGING_READINESS.md`; preserve all 17 owner requirements, A+B deferrals and earlier limitations.
+
+## Historical position — C6.6 local Android marketing and trusted checkout, 2026-12-12
+
+C6.6 is locally implemented for technical review in Android and the Firebase backend. A demo-emulator-only feature gate protects accepted staging checkout until C6.7. The local backend has 67 exports, 36 indexes and four overrides; the C5 deployment guard remains strict. C6.7 next owns reviewed artifact/hosted Node 22 validation, authorized staging deployment, latency/cost measurement and combined Android/Web/customer acceptance. No C6 deployment or live discount is claimed. C5 remains accepted, milestone C open and D next; original requirements and deferrals remain unchanged. See `ADMIN_C6_ANDROID_CHECKOUT_C66_IMPLEMENTATION.md`.
+
+## Historical position — C6.5 local Admin UI, 2026-12-12
+
+C6.5 Web Admin marketing UI is local for technical review, with one narrowly scoped read-only backend target callable. Local source has 66 Functions exports; the C5 deployment guard remains strict and C6 has not been deployed. C6.6 checkout/Android integration and C6.7 hosted verification, reviewed deployment artifact and live acceptance remain next. C5 is accepted; milestone C remains open, D next. Original owner requirements and deferrals remain unchanged.
+
+## Historical Milestone C position, 2026-12-11 — C6.4 local marketing backend
+
+C6.4 campaigns, coupons, trusted integer-minor-unit pricing and managed Home sections are implemented locally for technical review (`ADMIN_C6_MARKETING_C64_IMPLEMENTATION.md`). The 20-campaign and 12-section caps use transaction-written server-only capacity markers; coupon codes are server-generated and recoverable only through the original owner/grant-bound operation. Legacy Android reads and current checkout behavior remain unchanged. The local inventory is 65 Functions exports, 36 composite indexes and four field overrides. C6.5 is the next Admin UI phase after review; C6.6 owns Android/checkout enablement, and C6.7 owns a new reviewed deployment manifest, hosted Node 22 CI and staging/live acceptance. No C6 deployment or customer discounts are claimed. C5 remains accepted, milestone C open and D next; original requirements and all prior deferrals remain tracked.
+
+## Historical Milestone C position, 2026-12-11 — C6.3 local Banner Admin UI
+
+C5 remains accepted. C6.1 architecture and C6.2 trusted banner backend are followed by C6.3 Banner Admin UI implemented locally for technical review. Backend followups add a promotions-only destination list and transaction-serialized publication cap; they require hosted CI and a newly reviewed C6.7 deployment artifact. C6.4 campaign/coupon and Home-section backend is next after review. No C6 staging deployment or live acceptance is claimed. Milestone C remains open and D is next; all original requirements and prior deferrals remain tracked.
+
+## Historical Milestone C position, 2026-12-11 — C6.2 local banner backend
+
+C5 is accepted for staging. C6.1 architecture is approved, and the C6.2 trusted banner backend is implemented locally for technical review (`ADMIN_C6_BANNER_C62_IMPLEMENTATION.md`). Legacy v1 Android reads remain intact; v2 banner sources use a private marketing collection and bounded public callable. No C6 deployment or live data write has occurred. The next development work is C6.3 Banner Admin UI after review, then C6.4 campaign/coupon **and Home section backend**, C6.5 marketing Admin UI, C6.6 Android/checkout integration, and C6.7 reviewed staging acceptance. C7 later owns order management, shipment/simulated delivery tracking, cancellation/returns/refunds and review moderation. Milestone C remains open, D is the next major milestone, and all 17 owner requirements, A+B deferrals and earlier conditions remain tracked.
+
+## Historical Milestone C position, 2026-12-11 — C5 accepted
+
+C5 Media Library and Inventory is complete after backend staging deployment #12 on `fd73c3b`, passing hosted validation/deployment, owner-confirmed live Media Library, SIMPLE product, inventory, Android and COD flows, and read-only checkout/cleanup verification. SIMPLE uses a trusted default variant and revisioned inventory; legacy and explicit VARIABLE products keep manual variants. The expired media ticket requires separately authorized manual cleanup, and numeric price validation wording is a minor usability follow-up. C6 — Banners and Promotions is the next development phase **for planning only**; no C6 implementation has started. Major milestone C remains open and D remains the next major milestone. All 17 owner requirements, A+B deferrals and prior conditional limitations retain their recorded status. See `DEVELOPMENT_STATUS.md`.
+
+## Historical Milestone C position, 2026-12-11 — C5.6.4 local product-type verification
 
 SIMPLE/VARIABLE product support is implemented locally across the trusted catalog backend, Web Admin and Android. Final local product verification and dependency audits passed; backend and Web development branches still require reviewed master integration and hosted Node 22 CI. No product migration or live deployment has occurred. C5.6.4 live staging, browser and Android acceptance remains open, so C5 and major milestone C are not complete; C6 remains on hold and D is the next major milestone. See `DEVELOPMENT_STATUS.md`. All 17 owner requirements, A+B deferrals and previous conditional limits retain their recorded status.
 
