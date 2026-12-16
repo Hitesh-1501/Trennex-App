@@ -5,4 +5,5 @@ data class BannerModel (
     val banner : String,
     val destinationType: String = "DISPLAY_ONLY",
     val destinationId: String? = null,
+    val altText: String? = null,
 )

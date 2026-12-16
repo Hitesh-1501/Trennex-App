@@ -171,7 +171,7 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
                     setupCategories(state.categories)
                     setupBanners(state.marketing?.banners?.mapIndexed { index, banner ->
                         BannerModel(index + 1, banner.imageUrl, banner.destination.type.name,
-                            banner.destination.id)
+                            banner.destination.id, banner.altText)
                     } ?: state.banners.mapIndexed { index, url -> BannerModel(index + 1, url) })
                     setupMarketingSections(state.marketing, state.marketingSections)
                     loginUserName = state.userName
