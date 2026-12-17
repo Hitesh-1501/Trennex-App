@@ -236,6 +236,7 @@ class ProductRepository(
 
             HomeCatalogContent(
                 products = if (curatedProducts.isNotEmpty()) curatedProducts else productResponses,
+                allProducts = productResponses,
                 featuredProducts = featuredProducts,
                 newArrivals = newArrivals,
                 banners = bannerUrls,

@@ -60,12 +60,12 @@ class HomeViewModel : ViewModel() {
                         marketingRepository.home(listOf(
                             homeCatalog?.featuredProducts.orEmpty(),
                             homeCatalog?.newArrivals.orEmpty(),
-                            homeCatalog?.products.orEmpty(),
+                            homeCatalog?.allProducts.orEmpty(),
                         ).flatten().mapNotNull { it.catalogProductId }.distinct().take(100))
                     }.getOrNull() else null
 
                     if (homeCatalog != null) {
-                        val byId = homeCatalog.products.mapNotNull { product ->
+                        val byId = homeCatalog.allProducts.mapNotNull { product ->
                             product.catalogProductId?.let { it to product }
                         }.toMap()
                         val prices = marketing?.prices.orEmpty().associateBy { it.productId }

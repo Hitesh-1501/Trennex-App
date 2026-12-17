@@ -709,7 +709,7 @@
     "deployment-toolchain/scripts/c5-artifact.test.mjs": "5dbb8a6ed3ca7a9d26f2d1203f016471c9d0453fb6fc27c2062e3d035cdcdb71",
     "deployment-toolchain/scripts/c5-retry-deploy-guard.mjs": "e0229454788553792b9930f2106c7524d73b7a54dcd8e2e4a913c7694897e51d",
     "deployment-toolchain/scripts/c5-retry-deploy-guard.test.mjs": "58bfdcd0aca15e2eb876ca0467835021c831437094bf7f5451f94ebd2f4f747d",
-    "deployment-toolchain/scripts/c6-artifact.mjs": "435e5d30f175fb19219d5b0838f2c215127d4edbe2e51298f529c93cf8d6eabd",
+    "deployment-toolchain/scripts/c6-artifact.mjs": "4fa4dcaaefaf9fb8828ca12668269491adfe255124d952b4362897dd667f9301",
     "deployment-toolchain/scripts/c6-artifact.test.mjs": "0599b17c7d305a212006fae145fb4dc551681539465c3bb6a42e08fd47470840",
     "deployment-toolchain/scripts/pack-clean.mjs": "ffd87b087190f7e3744ea9a6e288107242eb9fc1e2ae2f639d4f10fed2698ff8",
     "deployment-toolchain/scripts/sharp-smoke.mjs": "fcbf1beccc163e3177298e5eb58af1d71a9266e39f76aad37db20615ba3bee29",
@@ -773,7 +773,8 @@
     "functions/admin/marketing/coupon-recovery.test.js": "e698ec98e202f96c8060202e8c8ba36b4cbf47304ed88e6e13a2d9399e9413c9",
     "functions/admin/marketing/coupon-repository.js": "7636c85e0277f531168207bddc2c4b49d0daf6c3c230a6eebd721fe684a1f881",
     "functions/admin/marketing/coupon-validation.js": "4f09a8c52d67dc69df05ccbcc6ea68771b69fb617ae45bd7a5a52ef7de43889d",
-    "functions/admin/marketing/home-section-repository.js": "04d848a12ed7619669199bba0037f884012187152345a097623ae6a6d42dda82",
+    "functions/admin/marketing/home-section-repository.js": "41c037115c8edc1b2f59cd0b2fc7d508666f8675433367dae637e7a9c29af092",
+    "functions/admin/marketing/home-section-repository.test.js": "0c59f2e71c82e8a3208c425bcc568ef9dbc2aef66b369d813f29ff85ab457f79",
     "functions/admin/marketing/home-section-validation.js": "2764d20e28875eaceaac2793128308f46c2f3a4b16cd316a165efcf715b07a9c",
     "functions/admin/marketing/marketing-callables.js": "e7e5e39dec9e1dfaf57d202891a9c734a90d73268bc91841b595d6ab852f1e5f",
     "functions/admin/marketing/marketing-core.js": "c8362408a6bb5ed8af3ff1a6bdb6c96a247f367ce5760db364ad7d7964a6c7b0",
@@ -822,7 +823,7 @@
     {
       "path": "deployment-toolchain/scripts/c6-artifact.mjs",
       "fromC5": null,
-      "toC6": "435e5d30f175fb19219d5b0838f2c215127d4edbe2e51298f529c93cf8d6eabd",
+      "toC6": "4fa4dcaaefaf9fb8828ca12668269491adfe255124d952b4362897dd667f9301",
       "reason": "C6 separate exact manifest and live inventory guard"
     },
     {
@@ -954,8 +955,14 @@
     {
       "path": "functions/admin/marketing/home-section-repository.js",
       "fromC5": null,
-      "toC6": "04d848a12ed7619669199bba0037f884012187152345a097623ae6a6d42dda82",
+      "toC6": "41c037115c8edc1b2f59cd0b2fc7d508666f8675433367dae637e7a9c29af092",
       "reason": "C6 bounded Home sections"
+    },
+    {
+      "path": "functions/admin/marketing/home-section-repository.test.js",
+      "fromC5": null,
+      "toC6": "0c59f2e71c82e8a3208c425bcc568ef9dbc2aef66b369d813f29ff85ab457f79",
+      "reason": "Managed Featured product selection regression"
     },
     {
       "path": "functions/admin/marketing/home-section-validation.js",

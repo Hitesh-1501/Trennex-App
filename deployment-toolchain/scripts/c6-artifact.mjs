@@ -44,6 +44,7 @@ export const reviewedReasons = Object.freeze({
   'functions/admin/marketing/coupon-repository.js': 'C6 private coupon and recovery persistence',
   'functions/admin/marketing/coupon-validation.js': 'C6 coupon input validation',
   'functions/admin/marketing/home-section-repository.js': 'C6 bounded Home sections',
+  'functions/admin/marketing/home-section-repository.test.js': 'Managed Featured product selection regression',
   'functions/admin/marketing/home-section-validation.js': 'C6 Home section input validation',
   'functions/admin/marketing/marketing-callables.js': 'C6 trusted campaign and coupon API',
   'functions/admin/marketing/marketing-core.js': 'C6 operation idempotency and recovery',
