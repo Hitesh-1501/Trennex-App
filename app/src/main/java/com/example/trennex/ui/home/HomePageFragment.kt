@@ -29,6 +29,8 @@ class HomePageFragment : Fragment(R.layout.fragment_home_page) {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         val banner = requireArguments().getString("banner").orEmpty()
+        binding.pageBanner.contentDescription = requireArguments().getString("alt_text")
+            ?: getString(R.string.home_banner_image_description)
         binding.pageBanner.setOnClickListener {
             val type = requireArguments().getString("destination_type").orEmpty()
             val id = requireArguments().getString("destination_id")
@@ -53,6 +55,7 @@ class HomePageFragment : Fragment(R.layout.fragment_home_page) {
                 "banner_id" to banner.id,
                 "destination_type" to banner.destinationType,
                 "destination_id" to banner.destinationId,
+                "alt_text" to banner.altText,
             )
             return fragment
         }

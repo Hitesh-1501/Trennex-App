@@ -149,8 +149,9 @@ async function publicSections(db, now = Date.now(), activeCampaignInput = null,
   const items = candidates.filter((doc) => !doc.data().campaignId
       || activeCampaigns.has(doc.data().campaignId)).map((doc) => {
     const data = doc.data();
-    const selected = data.type === 'FEATURED_PRODUCTS' ? featured.docs.map((doc) => doc.id)
-      : data.type === 'NEW_ARRIVALS' ? arrivals.docs.map((doc) => doc.id) : data.productIds;
+    const selected = data.productIds.length ? data.productIds
+      : data.type === 'FEATURED_PRODUCTS' ? featured.docs.map((item) => item.id)
+        : data.type === 'NEW_ARRIVALS' ? arrivals.docs.map((item) => item.id) : [];
     const productIds = selected.filter((id) => {
       const product = products.get(id);
       return product?.status === 'ACTIVE'

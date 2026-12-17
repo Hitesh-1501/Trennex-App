@@ -5,7 +5,7 @@ import java.time.Instant
 enum class MarketingDestinationType { PRODUCT, CATEGORY, BRAND, PROMOTION, DISPLAY_ONLY }
 data class MarketingDestination(val type: MarketingDestinationType, val id: String?)
 data class MarketingBanner(
-    val id: String, val title: String, val imageUrl: String,
+    val id: String, val title: String, val imageUrl: String, val altText: String,
     val sortOrder: Int, val destination: MarketingDestination,
 )
 data class MarketingCampaign(
@@ -104,9 +104,18 @@ object MarketingResponseParser {
             val type = MarketingDestinationType.valueOf(destination.string("type"))
             val id = if (type == MarketingDestinationType.DISPLAY_ONLY) null
                 else destination.id("id")
-            val image = row["image"].map().string("url")
+            val title = row.string("title")
+            val imageData = row["image"].map()
+            val image = imageData.string("url")
             require(image.startsWith("https://"))
-            MarketingBanner(row.id("id"), row.string("title"), image,
+            val altText = if (row.containsKey("altText")) {
+                row.string("altText").also { require(it.length <= 240) }
+            } else when (val legacyAlt = imageData["altText"]) {
+                null -> title
+                is String -> legacyAlt.takeIf { it.isNotBlank() && it.length <= 240 } ?: title
+                else -> error("Invalid banner alternative text")
+            }
+            MarketingBanner(row.id("id"), title, image, altText,
                 row.long("sortOrder").toInt(), MarketingDestination(type, id))
         }
         val campaigns = data.items("campaigns", 20).map { value ->

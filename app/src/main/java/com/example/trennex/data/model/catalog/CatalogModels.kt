@@ -110,6 +110,7 @@ data class CatalogCategory(
 
 data class HomeCatalogContent(
     val products: List<ProductResponse>,
+    val allProducts: List<ProductResponse>,
     val featuredProducts: List<ProductResponse>,
     val newArrivals: List<ProductResponse>,
     val banners: List<String>,
