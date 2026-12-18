@@ -1,6 +1,18 @@
 # TrenNex plan
 
-## Current position — C6.7 phase-wise preparation, 2026-12-13
+## Current position — C7.2.1 local read backend for technical review
+
+The owner closed C7.1 architecture and authorized C7.2.1 only. Three trusted read callables (`listAdminOrders`, `getAdminOrder`, `listAdminOrderEvents`) and pure validation/lifecycle/cursor modules are locally implemented under `functions/admin/orders`; no transition, order write, Rules/index/deployment change or client UI is included. See `C7_2_1_TRUSTED_ORDER_BACKEND_FOUNDATION.md` for contracts, tests and blockers. C7.2.2 packing, C7.2.3 Rules/dashboard/index consolidation and C7.2.4 reviewed staging rollout remain future work. Named HMAC secret provisioning is a staging gate. C7.2, C7 and Milestone C remain open; C6 acceptance and deferrals are unchanged. Production `trennex-ebbeb` remains prohibited.
+
+## Historical position — C7.1 architecture finalized, awaiting owner closure, 2026-12-17
+
+`C7_1_ORDER_MANAGEMENT_ARCHITECTURE.md` and the Web companion note incorporate five owner-approved decisions: initial `CONFIRMED` and sole fulfillment `status`; explicit v1/v2 dashboard placed/cancelled/non-cancelled counts and original payable values with collected revenue unavailable; trusted Admin callables and C7.2 removal of direct Admin order/item/event Rules reads while preserving owner reads; only C7.2 `MARK_PACKED` (`CONFIRMED → PACKED`); and individually validated legacy/current orders with no migration. Revision starts at zero if absent and increments on first packing. The documents specify customer-safe events, global operation identity, grant-renewal recovery, signed bounded cursors, explicit DTOs and index/testing gates. **Architecture finalized, awaiting final owner closure; C7.2 has not started.** C7.4 shipment and C7.5 cancellation/returns/refunds and C7.6–C7.7 review policies remain deferred. C6 acceptance and deferred checks stand; Milestone C is open. No app/Firebase configuration or live resource changed; emulator/local work is distinct from `trennex-staging-ebbeb`, and `trennex-ebbeb` is prohibited.
+
+## Historical position — C6 accepted for staging, 2026-12-17
+
+The owner marked C6 complete after the reviewed staging release and owner-led live checks of banners, Home sections, promotions, trusted checkout and coupons. Remaining edge-case, visual, accessibility and performance checks are deferred, not passed; see `DEVELOPMENT_STATUS.md`. C7 is next, while major Milestone C remains open. No production release is claimed.
+
+## Historical position — C6.7 phase-wise preparation, 2026-12-13
 
 Phase 1 added a guarded Android staging-only C6 build opt-in while preserving default staging C5 behavior and release C6-off. Phase 2 passed the affected local Android and Web checks and exact C6/C5 deployment guards. Reviewed Git integration and hosted Node 22 CI remain pending; local remote-tracking master refs are behind both development branches and a fresh fetch is required. Phase 3 read-only staging preflight is prepared but awaits separate owner authorization. **Phase 4 deployment is not authorized or started.** C5 remains accepted, C6 and major milestone C remain open, and D remains the next major milestone. See `C6.7_FINAL_VERIFICATION_REPORT.md` and `C6.7_STEP6_STAGING_READINESS.md`; preserve all 17 owner requirements, A+B deferrals and earlier limitations.
 

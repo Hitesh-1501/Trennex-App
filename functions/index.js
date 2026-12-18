@@ -5,9 +5,11 @@ const { initializeApp } = require('firebase-admin/app');
 const { getAuth } = require('firebase-admin/auth');
 const { getStorage } = require('firebase-admin/storage');
 const { createHash } = require('node:crypto');
+const { defineSecret } = require('firebase-functions/params');
 const { validateQuestion, formatPrice, selectProducts, parseGroundedAnswer } = require('./assistant-core');
 const { getAdminSession } = require('./admin/sessions/get-admin-session');
 const { getAdminDashboard } = require('./admin/dashboard/get-admin-dashboard');
+const orders = require('./admin/orders/order-callables');
 const catalog = require('./admin/catalog/catalog-callables');
 const productCatalog = require('./admin/catalog/product-callables');
 const catalogSupport = require('./admin/catalog/catalog-support');
@@ -42,6 +44,13 @@ initializeApp();
 
 const db = getFirestore();
 const REGION = 'asia-south1';
+const ORDER_CURSOR_HMAC_KEY = defineSecret('ORDER_CURSOR_HMAC_KEY');
+for (const name of ['listAdminOrders', 'getAdminOrder', 'listAdminOrderEvents']) {
+  exports[name] = onCall({ region: REGION, maxInstances: 2, concurrency: 10,
+    timeoutSeconds: 30, secrets: [ORDER_CURSOR_HMAC_KEY] },
+  (request) => orders[name](request, { auth: getAuth(), db,
+    cursorSecret: () => ORDER_CURSOR_HMAC_KEY.value() }));
+}
 exports.getAdminSession = onCall({ region: REGION, maxInstances: 2, concurrency: 10,
   timeoutSeconds: 15 }, (request) => getAdminSession(request, { auth: getAuth(), db }));
 exports.getAdminDashboard = onCall({ region: REGION, maxInstances: 2, concurrency: 10,
