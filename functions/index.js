@@ -45,11 +45,19 @@ initializeApp();
 const db = getFirestore();
 const REGION = 'asia-south1';
 const ORDER_CURSOR_HMAC_KEY = defineSecret('ORDER_CURSOR_HMAC_KEY');
-for (const name of ['listAdminOrders', 'getAdminOrder', 'listAdminOrderEvents']) {
+for (const name of ['listAdminOrders', 'listAdminOrderEvents']) {
   exports[name] = onCall({ region: REGION, maxInstances: 2, concurrency: 10,
     timeoutSeconds: 30, secrets: [ORDER_CURSOR_HMAC_KEY] },
   (request) => orders[name](request, { auth: getAuth(), db,
     cursorSecret: () => ORDER_CURSOR_HMAC_KEY.value() }));
+}
+exports.getAdminOrder = onCall({ region: REGION, maxInstances: 2, concurrency: 10,
+  timeoutSeconds: 30 },
+(request) => orders.getAdminOrder(request, { auth: getAuth(), db }));
+for (const name of ['transitionAdminOrder', 'reconcileAdminOrderOperation']) {
+  exports[name] = onCall({ region: REGION, maxInstances: 2, concurrency: 10,
+    timeoutSeconds: 30 },
+  (request) => orders[name](request, { auth: getAuth(), db }));
 }
 exports.getAdminSession = onCall({ region: REGION, maxInstances: 2, concurrency: 10,
   timeoutSeconds: 15 }, (request) => getAdminSession(request, { auth: getAuth(), db }));

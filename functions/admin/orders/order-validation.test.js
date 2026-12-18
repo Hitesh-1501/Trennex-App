@@ -58,6 +58,7 @@ test('incomplete historical order is read-only and unsafe records reject', () =>
     { code: 'failed-precondition' });
   assert.deepEqual(current({ ...orderData, itemCount: 2 }).allowedActions, []);
   assert.deepEqual(current({ ...orderData, recipient: {} }).allowedActions, []);
+  assert.deepEqual(current({ ...orderData, shippedAt: now }).allowedActions, []);
 });
 
 test('only MARK_PACKED from matching confirmed revision is advisory', () => {

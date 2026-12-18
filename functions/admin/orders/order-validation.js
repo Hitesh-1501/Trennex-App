@@ -49,6 +49,19 @@ function page(value, kind) {
     placedBefore: data.placedBefore ?? null, limit, cursor: data.cursor ?? null };
 }
 function detail(value) { return { orderId: id(object(value, ['orderId']).orderId) }; }
+function operationId(value) {
+  if (typeof value !== 'string' || !/^[A-Za-z0-9_-]{10,128}$/.test(value)) throw new OrderError();
+  return value;
+}
+function mutation(value) {
+  const data = object(value, ['orderId', 'action', 'expectedRevision', 'operationId']);
+  if (data.action !== 'MARK_PACKED' || !nonnegative(data.expectedRevision)) throw new OrderError();
+  return { orderId: id(data.orderId), action: data.action,
+    expectedRevision: data.expectedRevision, operationId: operationId(data.operationId) };
+}
+function reconciliation(value) {
+  return { operationId: operationId(object(value, ['operationId']).operationId) };
+}
 function nonnegative(value) { return Number.isSafeInteger(value) && value >= 0; }
 function positive(value) { return Number.isSafeInteger(value) && value > 0; }
 function time(value) {
@@ -137,6 +150,10 @@ function detailProjection(doc, itemDocs) {
     && items.reduce((sum, value) => sum + value.lineTotalMinor, 0) === d.effectiveSubtotalMinor);
   const valid = Boolean(validMoney && validIdentity && validItems && validLines && validV1 && validV2
     && d.updatedAt instanceof Timestamp
+    && (d.status !== 'CONFIRMED' || (d.lastEventId == null && d.lifecycleUpdatedAt == null
+      && d.packedAt == null && d.shippedAt == null && d.deliveredAt == null
+      && d.deliveryExceptionAt == null && d.cancelledAt == null
+      && d.cancellationRequestId == null))
     && d.totalMinor === d.subtotalMinor + d.shippingMinor + d.taxMinor
       - (d.schemaVersion === 2 ? d.promotionDiscountMinor + d.couponDiscountMinor : 0));
   const actions = allowedActions({ status: d.status, revision: base.revision,
@@ -172,4 +189,5 @@ function event(doc, orderId) {
   return { eventId: doc.id, orderId, sequence: d.sequence,
     type: d.type, summaryCode: d.summaryCode, occurredAt: time(d.occurredAt) };
 }
-module.exports = { OrderError, id, page, detail, row, detailProjection, event, revision };
+module.exports = { OrderError, id, page, detail, mutation, reconciliation,
+  row, detailProjection, event, revision };

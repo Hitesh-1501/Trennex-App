@@ -1,6 +1,10 @@
 # TrenNex plan
 
-## Current position — C7.2.1 local read backend for technical review
+## Current position — C7.2.2 local order mutations for technical review
+
+C7.1 is owner approved. C7.2.1 read operations and C7.2.2 `MARK_PACKED`/reconciliation are locally implemented. Five order callables are registered; only `MARK_PACKED: CONFIRMED → PACKED` writes order lifecycle state. See `C7_2_2_TRUSTED_ORDER_MUTATIONS_AND_RECOVERY.md`. C7.2.3 Rules/dashboard/index closure and C7.2.4 consolidated verification and separately authorized staging rollout remain pending. Do not deploy the five callables before those gates. Web `/orders` remains a placeholder; C7.2, C7 and Milestone C remain open. C6 and A+B deferrals are unchanged.
+
+## Historical position — C7.2.1 local read backend for technical review
 
 The owner closed C7.1 architecture and authorized C7.2.1 only. Three trusted read callables (`listAdminOrders`, `getAdminOrder`, `listAdminOrderEvents`) and pure validation/lifecycle/cursor modules are locally implemented under `functions/admin/orders`; no transition, order write, Rules/index/deployment change or client UI is included. See `C7_2_1_TRUSTED_ORDER_BACKEND_FOUNDATION.md` for contracts, tests and blockers. C7.2.2 packing, C7.2.3 Rules/dashboard/index consolidation and C7.2.4 reviewed staging rollout remain future work. Named HMAC secret provisioning is a staging gate. C7.2, C7 and Milestone C remain open; C6 acceptance and deferrals are unchanged. Production `trennex-ebbeb` remains prohibited.
 

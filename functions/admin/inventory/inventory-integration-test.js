@@ -5,6 +5,7 @@ const { initializeApp } = require('firebase-admin/app');
 const { getFirestore, Timestamp } = require('firebase-admin/firestore');
 const { getAuth } = require('firebase-admin/auth');
 const inventory = require('./inventory-callables');
+const orders = require('../orders/order-callables');
 const { inspectPage, backfillPage, CHECKPOINT } = require('./inventory-migration');
 const { refreshProductAvailability } = require('./inventory-projection');
 const { movementId } = require('./inventory-checkout');
@@ -342,6 +343,34 @@ async function main() {
   assert.equal(couponOrder.get('couponDiscountMinor'), 20);
   assert.equal((await db.doc('coupons/cpn_checkout_66').get()).get('redeemedCount'), 1);
   assert.equal((await db.doc(`couponRedemptions/${discounted.result.orderId}`).get()).exists, true);
+  await grant.update({ version: 2, scopes: ['inventory', 'orders'] });
+  const stockBeforePack = (await checkoutInventory.get()).data();
+  const couponBeforePack = (await db.doc('coupons/cpn_checkout_66').get()).data();
+  const redemptionBeforePack = (await db.doc(`couponRedemptions/${discounted.result.orderId}`).get()).data();
+  for (const [orderId, suffix, total] of [
+    [currentOrder.result.orderId, 'promotion', 90],
+    [discounted.result.orderId, 'coupon', 80],
+  ]) {
+    const target = db.doc(`orders/${orderId}`);
+    const original = (await target.get()).data();
+    const itemsBefore = (await target.collection('items').get()).docs.map((doc) => doc.data());
+    const packed = await orders.transitionAdminOrder(request({ orderId,
+      action: 'MARK_PACKED', expectedRevision: 0,
+      operationId: `inventory-c722-${suffix}` }), services);
+    assert.equal(packed.result.revision, 1);
+    assert.equal((await target.get()).get('totalMinor'), total);
+    assert.equal((await target.get()).get('status'), 'PACKED');
+    assert.deepEqual((await target.collection('items').get()).docs.map((doc) => doc.data()),
+      itemsBefore);
+    for (const field of ['subtotalMinor', 'discountMinor', 'promotionDiscountMinor',
+      'couponDiscountMinor', 'payment', 'userId', 'placedAt']) {
+      assert.deepEqual((await target.get()).get(field), original[field]);
+    }
+  }
+  assert.deepEqual((await checkoutInventory.get()).data(), stockBeforePack);
+  assert.deepEqual((await db.doc('coupons/cpn_checkout_66').get()).data(), couponBeforePack);
+  assert.deepEqual((await db.doc(`couponRedemptions/${discounted.result.orderId}`).get()).data(),
+    redemptionBeforePack);
   const exhausted = await checkout('inventory-c6-coupon-exhausted', [line],
     { acceptedTotalMinor: 80, couponCode });
   assert.equal(exhausted.error?.status, 'FAILED_PRECONDITION');

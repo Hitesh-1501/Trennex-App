@@ -71,4 +71,6 @@ test('invalid payloads and missing signing secret fail without protected data', 
   await assert.rejects(api.listAdminOrders(f.request,
     { ...f.services, cursorSecret: undefined }), { code: 'unavailable' });
   assert.equal(f.calls.list, 0);
+  assert.equal((await api.getAdminOrder({ ...f.request, data: { orderId: 'order_a' } },
+    { ...f.services, cursorSecret: undefined })).schemaVersion, 1);
 });

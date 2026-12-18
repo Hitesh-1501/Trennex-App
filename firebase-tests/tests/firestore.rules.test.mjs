@@ -58,6 +58,14 @@ after(async () => {
 });
 
 describe('catalog rules', () => {
+  test('order operation results are private and server writable only', async () => {
+    await seed('orderOperationResults/recovery-one', { schemaVersion: 1 });
+    for (const client of [publicClient(), user('buyer-1'), admin()]) {
+      await assertFails(getDoc(doc(client, 'orderOperationResults/recovery-one')));
+      await assertFails(setDoc(doc(client, 'orderOperationResults/recovery-two'),
+        { schemaVersion: 1 }));
+    }
+  });
   test('legacy Android banner query works and private v2 banners remain server-writable only', async () => {
     await seed('banners/legacy-one', { schemaVersion: 1, active: true, title: 'Legacy' });
     await seed('marketingBanners/private-one', { schemaVersion: 2, active: true,

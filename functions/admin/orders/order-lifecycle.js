@@ -18,6 +18,9 @@ function transition(order, valid, action, expectedRevision) {
   if (!allowedActions(order, valid).includes(ACTION)) {
     return { allowed: false, reason: 'ORDER_NOT_ELIGIBLE' };
   }
+  if (!Number.isSafeInteger(expectedRevision + 1)) {
+    return { allowed: false, reason: 'REVISION_OVERFLOW' };
+  }
   return { allowed: true, nextStatus: 'PACKED', nextRevision: expectedRevision + 1 };
 }
 
