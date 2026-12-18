@@ -1,0 +1,46 @@
+'use strict';
+
+// Run the five-callable test only when Firebase CLI has a local override for
+// every bound order cursor secret. The CLI otherwise attempts Secret Manager.
+const { spawnSync } = require('node:child_process');
+const { readFileSync, existsSync } = require('node:fs');
+const path = require('node:path');
+
+const root = path.resolve(__dirname, '..', '..', '..');
+const secretPath = path.join(root, 'functions', '.secret.local');
+const cliPath = path.join(root, 'firebase-tests', 'node_modules',
+  'firebase-tools', 'lib', 'bin', 'firebase.js');
+
+function fail(message) {
+  process.stderr.write(`${message}\n`);
+  process.exit(1);
+}
+if (process.argv.length !== 2) fail('This runner accepts no arguments.');
+if (!existsSync(secretPath)) fail('Local order cursor secret override is missing. Emulator not started.');
+const ignored = spawnSync('git', ['check-ignore', '-q', '--', 'functions/.secret.local'],
+  { cwd: root, stdio: 'ignore' });
+if (ignored.status !== 0) fail('Local secret file is not Git ignored. Emulator not started.');
+const tracked = spawnSync('git', ['ls-files', '--error-unmatch', '--', 'functions/.secret.local'],
+  { cwd: root, stdio: 'ignore' });
+if (tracked.status === 0) fail('Local secret file is Git tracked. Emulator not started.');
+let source;
+try { source = readFileSync(secretPath, 'utf8'); } catch {
+  fail('Local secret file cannot be read. Emulator not started.');
+}
+const match = /^ORDER_CURSOR_HMAC_KEY=([A-Za-z0-9+/_=-]{32,256})\r?\n?$/.exec(source);
+if (!match || Buffer.byteLength(match[1], 'utf8') < 32) {
+  fail('Local order cursor secret override is invalid. Emulator not started.');
+}
+if (!existsSync(cliPath)) fail('Local Firebase CLI is unavailable. Emulator not started.');
+const command = 'node functions/admin/orders/order-callable-integration-test.js';
+const child = spawnSync(process.execPath, [cliPath, 'emulators:exec', '--config',
+  'firebase.json', '--project', 'demo-trennex', '--only', 'auth,firestore,functions',
+  command], { cwd: root, encoding: 'utf8', maxBuffer: 20 * 1024 * 1024,
+  env: { ...process.env, CI: 'true' } });
+const output = `${child.stdout ?? ''}${child.stderr ?? ''}`;
+process.stdout.write(output);
+if (child.error) fail('Local emulator runner failed to start.');
+if (/Trying to access secret|Unable to access secret environment variables|Secret Manager lookup/i
+  .test(output)) fail('External Secret Manager lookup appeared in emulator output.');
+if (child.status !== 0) process.exit(child.status || 1);
+process.stdout.write('C7.2.2 isolation check: no Secret Manager lookup observed.\n');
