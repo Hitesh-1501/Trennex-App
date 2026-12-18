@@ -13,11 +13,12 @@ function fakeDb(data) {
       for (const [field, op, value] of filters) {
         const right = value?.toDate?.() || value;
         result = result.filter((item) => {
-          const left = item.data[field]?.toDate?.() || item.data[field];
+          const leftValue = field.split('.').reduce((value, part) => value?.[part], item.data);
+          const left = leftValue?.toDate?.() || leftValue;
           if (left === undefined) return false;
           const a = left instanceof Date ? left.getTime() : left;
           const b = right instanceof Date ? right.getTime() : right;
-          return op === '==' ? a === b : op === '>=' ? a >= b
+          return op === 'in' ? b.includes(a) : op === '==' ? a === b : op === '>=' ? a >= b
             : op === '<=' ? a <= b : op === '>' ? a > b : a < b;
         });
       }
@@ -90,12 +91,12 @@ test('catalog, inventory and banner queries use server counts and bounded alerts
 test('orders count only trusted INR CONFIRMED v1 records and redact customer fields', async () => {
   const at = (date) => Timestamp.fromDate(new Date(date));
   const db = fakeDb({ orders: [
-    { id: 'o1', data: { schemaVersion: 1, status: 'CONFIRMED', currency: 'INR',
+    { id: 'o1', data: { schemaVersion: 1, status: 'CONFIRMED', currency: 'INR', payment: { method: 'COD' },
       totalMinor: 2500, placedAt: at('2026-12-02T11:00:00Z'),
       shippingAddress: { phone: 'private' }, userId: 'private-user' } },
-    { id: 'o2', data: { schemaVersion: 1, status: 'CONFIRMED', currency: 'INR',
+    { id: 'o2', data: { schemaVersion: 2, status: 'PACKED', currency: 'INR', payment: { method: 'COD' },
       totalMinor: 1000, placedAt: at('2026-11-26T00:00:00Z') } },
-    { id: 'old', data: { schemaVersion: 1, status: 'CONFIRMED', currency: 'INR',
+    { id: 'old', data: { schemaVersion: 1, status: 'CANCELLED', currency: 'INR', payment: { method: 'COD' },
       totalMinor: 500, placedAt: at('2026-11-25T23:59:59Z') } },
     { id: 'legacy', data: { status: 'PENDING', totalMinor: 900,
       placedAt: at('2026-12-02T10:00:00Z') } },
@@ -107,8 +108,9 @@ test('orders count only trusted INR CONFIRMED v1 records and redact customer fie
   const result = await buildDashboard(db, ['orders'], { days: 7,
     lowStockThreshold: 5 }, Date.parse('2026-12-02T12:00:00Z'));
   assert.equal(raw.total, 3);
-  assert.equal(result.sections.orders.totalApplicableOrders, 3);
-  assert.equal(result.sections.orders.applicableOrderValue.minor, 4000);
+  assert.equal(result.sections.orders.totalPlacedOrders, 3);
+  assert.equal(result.sections.orders.cancelledOrders, 1);
+  assert.equal(result.sections.orders.placedOrderValue.available, false);
   assert.equal(result.sections.orders.activity.reduce((sum, day) => sum + day.count, 0), 2);
   assert.equal(result.sections.orders.activity[0].count, 1);
   assert.equal(result.sections.orders.activity[6].count, 1);
@@ -120,13 +122,13 @@ test('orders count only trusted INR CONFIRMED v1 records and redact customer fie
 
 test('missing or malformed order values are unavailable rather than revenue', async () => {
   const db = fakeDb({ orders: [{ id: 'broken', data: {
-    schemaVersion: 1, status: 'CONFIRMED', currency: 'INR',
+    schemaVersion: 1, status: 'CONFIRMED', currency: 'INR', payment: { method: 'COD' },
     placedAt: Timestamp.fromDate(new Date('2026-12-02T08:00:00Z')),
   } }] });
   const result = await buildDashboard(db, ['orders'], { days: 7,
     lowStockThreshold: 5 }, Date.parse('2026-12-02T12:00:00Z'));
-  assert.deepEqual(result.sections.orders.applicableOrderValue,
-    { available: false, reason: 'INCOMPLETE_ORDER_VALUE' });
+  assert.deepEqual(result.sections.orders.placedOrderValue,
+    { available: false, reason: 'UNVERIFIED_ORDER_INTEGRITY' });
   assert.equal(result.sections.orders.recent[0].totalMinor, null);
 });
 
@@ -137,8 +139,8 @@ test('empty database returns zero counts and no fabricated payments', async () =
     { days: 7, lowStockThreshold: 5 }, Date.parse('2026-12-02T12:00:00Z'));
   assert.equal(result.sections.catalog.activeProducts, 0);
   assert.equal(result.sections.inventory.totalTrackedVariants, 0);
-  assert.equal(result.sections.orders.totalApplicableOrders, 0);
-  assert.deepEqual(result.sections.orders.applicableOrderValue,
+  assert.equal(result.sections.orders.totalPlacedOrders, 0);
+  assert.deepEqual(result.sections.orders.placedOrderValue,
     { available: true, minor: 0, currency: 'INR' });
   assert.deepEqual(result.sections.orders.collectedPaymentValue,
     { available: false, reason: 'NO_SETTLEMENT_LEDGER' });

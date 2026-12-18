@@ -68,8 +68,18 @@ async function main() {
     'PERMISSION_DENIED');
   const initial = await call('getAdminOrder', admin.token, { orderId });
   assert.deepEqual(initial.result?.result?.allowedActions, ['MARK_PACKED'], JSON.stringify(initial));
+  const dashboardBefore = await call('getAdminDashboard', admin.token, { days: 7 });
+  assert.equal(dashboardBefore.result?.schemaVersion, 2, JSON.stringify(dashboardBefore));
+  const placementBefore = dashboardBefore.result.sections.orders;
   const transition = await call('transitionAdminOrder', admin.token, payload);
   assert.equal(transition.result?.result?.status, 'PACKED', JSON.stringify(transition));
+  const dashboardAfter = await call('getAdminDashboard', admin.token, { days: 7 });
+  assert.equal(dashboardAfter.result?.schemaVersion, 2, JSON.stringify(dashboardAfter));
+  const placementAfter = dashboardAfter.result.sections.orders;
+  assert.equal(placementAfter.totalPlacedOrders, placementBefore.totalPlacedOrders);
+  assert.equal(placementAfter.nonCancelledOrders, placementBefore.nonCancelledOrders);
+  assert.deepEqual(placementAfter.activity, placementBefore.activity);
+  assert.deepEqual(placementAfter.placedOrderValue, placementBefore.placedOrderValue);
   const replay = await call('transitionAdminOrder', admin.token, payload);
   assert.deepEqual(replay.result, transition.result);
   const recovered = await call('reconcileAdminOrderOperation', admin.token, { operationId });

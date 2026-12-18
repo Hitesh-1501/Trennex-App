@@ -1,5 +1,9 @@
 # TrenNex plan
 
+## Current position — C7.2.3 local correction, C7.2.4 verification
+
+C7.2.1 and C7.2.2 are owner-approved local implementations. C7.2.3 adds dashboard response v2 query-level v1/v2 placement counts, Rules closure of direct cross-customer admin reads and required indexes. Historical monetary values remain unavailable until an approved scalable integrity design exists. C7.2.4 local verification found a dashboard integrity blocker; release, hosted CI, staging secret/index readiness and owner acceptance remain open. See `C7_2_3_DASHBOARD_SECURITY_AND_INDEXES.md` and `C7_2_4_CONSOLIDATED_BACKEND_VERIFICATION.md`. C7.3 has not started. C7, Milestone C and the project remain open.
+
 ## Current position — C7.2.2 local order mutations for technical review
 
 C7.1 is owner approved. C7.2.1 read operations and C7.2.2 `MARK_PACKED`/reconciliation are locally implemented. Five order callables are registered; only `MARK_PACKED: CONFIRMED → PACKED` writes order lifecycle state. See `C7_2_2_TRUSTED_ORDER_MUTATIONS_AND_RECOVERY.md`. C7.2.3 Rules/dashboard/index closure and C7.2.4 consolidated verification and separately authorized staging rollout remain pending. Do not deploy the five callables before those gates. Web `/orders` remains a placeholder; C7.2, C7 and Milestone C remain open. C6 and A+B deferrals are unchanged.

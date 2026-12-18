@@ -52,7 +52,7 @@ test('returns only sections for current exact scopes and revalidates before retu
     const f = fixture(scopes);
     const result = await getAdminDashboard(f.request, f.services);
     assert.deepEqual(Object.keys(result.sections), scopes.filter((scope) => scopeSections[scope]));
-    assert.equal(result.schemaVersion, 1);
+    assert.equal(result.schemaVersion, 2);
     assert.equal(result.timezone, 'UTC');
     assert.equal(result.currency, 'INR');
     assert.equal(f.calls.verify, 2);

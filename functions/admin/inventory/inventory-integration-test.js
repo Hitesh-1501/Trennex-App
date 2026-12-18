@@ -10,6 +10,7 @@ const { inspectPage, backfillPage, CHECKPOINT } = require('./inventory-migration
 const { refreshProductAvailability } = require('./inventory-projection');
 const { movementId } = require('./inventory-checkout');
 const { codeHash } = require('../marketing/coupon-repository');
+const { buildDashboard } = require('../dashboard/dashboard-service');
 
 const projectId = 'demo-trennex';
 const host = process.env.TRENNEX_FUNCTIONS_EMULATOR_HOST || '127.0.0.1:5001';
@@ -347,6 +348,8 @@ async function main() {
   const stockBeforePack = (await checkoutInventory.get()).data();
   const couponBeforePack = (await db.doc('coupons/cpn_checkout_66').get()).data();
   const redemptionBeforePack = (await db.doc(`couponRedemptions/${discounted.result.orderId}`).get()).data();
+  const dashboardBeforePack = (await buildDashboard(db, ['orders'],
+    { days: 7, lowStockThreshold: 5 }, Date.now())).sections.orders;
   for (const [orderId, suffix, total] of [
     [currentOrder.result.orderId, 'promotion', 90],
     [discounted.result.orderId, 'coupon', 80],
@@ -367,6 +370,12 @@ async function main() {
       assert.deepEqual((await target.get()).get(field), original[field]);
     }
   }
+  const dashboardAfterPack = (await buildDashboard(db, ['orders'],
+    { days: 7, lowStockThreshold: 5 }, Date.now())).sections.orders;
+  assert.equal(dashboardAfterPack.totalPlacedOrders, dashboardBeforePack.totalPlacedOrders);
+  assert.equal(dashboardAfterPack.nonCancelledOrders, dashboardBeforePack.nonCancelledOrders);
+  assert.deepEqual(dashboardAfterPack.activity, dashboardBeforePack.activity);
+  assert.deepEqual(dashboardAfterPack.placedOrderValue, dashboardBeforePack.placedOrderValue);
   assert.deepEqual((await checkoutInventory.get()).data(), stockBeforePack);
   assert.deepEqual((await db.doc('coupons/cpn_checkout_66').get()).data(), couponBeforePack);
   assert.deepEqual((await db.doc(`couponRedemptions/${discounted.result.orderId}`).get()).data(),

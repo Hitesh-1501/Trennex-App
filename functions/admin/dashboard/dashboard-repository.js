@@ -1,5 +1,5 @@
-const { AggregateField, Timestamp } = require('firebase-admin/firestore');
-const { MAX_LIST_ITEMS } = require('./dashboard-validation');
+const { Timestamp } = require('firebase-admin/firestore');
+const { MAX_LIST_ITEMS, SUPPORTED_ORDER_STATUSES } = require('./dashboard-validation');
 const { nonnegativeCount } = require('./dashboard-metrics');
 
 async function count(query) {
@@ -7,8 +7,10 @@ async function count(query) {
 }
 
 function applicableOrders(db) {
-  return db.collection('orders').where('schemaVersion', '==', 1)
-    .where('status', '==', 'CONFIRMED').where('currency', '==', 'INR');
+  return db.collection('orders').where('schemaVersion', 'in', [1, 2])
+    .where('status', 'in', SUPPORTED_ORDER_STATUSES)
+    .where('currency', '==', 'INR').where('payment.method', '==', 'COD')
+    .orderBy('placedAt', 'desc');
 }
 
 async function loadCatalog(db) {
@@ -45,31 +47,36 @@ async function loadInventory(db, threshold) {
 
 async function loadOrders(db, window) {
   const orders = applicableOrders(db);
-  const [total, valueCount, valueAggregate, recentSnapshot, ...daily] = await Promise.all([
+  const [total, cancelled, recentSnapshot, ...daily] = await Promise.all([
     count(orders),
-    count(orders.where('totalMinor', '>=', 0)),
-    orders.aggregate({ totalMinor: AggregateField.sum('totalMinor') }).get(),
-    orders.orderBy('placedAt', 'desc').limit(MAX_LIST_ITEMS).get(),
+    count(db.collection('orders').where('schemaVersion', 'in', [1, 2])
+      .where('status', '==', 'CANCELLED').where('currency', '==', 'INR')
+      .where('payment.method', '==', 'COD').orderBy('placedAt', 'desc')),
+    orders.limit(MAX_LIST_ITEMS).get(),
     ...window.dates.map((date) => {
       const start = new Date(`${date}T00:00:00.000Z`);
       const end = new Date(start);
       end.setUTCDate(end.getUTCDate() + 1);
-      return count(orders.where('placedAt', '>=', Timestamp.fromDate(start))
+      return count(db.collection('orders').where('schemaVersion', 'in', [1, 2])
+        .where('status', 'in', SUPPORTED_ORDER_STATUSES)
+        .where('currency', '==', 'INR').where('payment.method', '==', 'COD')
+        .where('placedAt', '>=', Timestamp.fromDate(start))
         .where('placedAt', '<', Timestamp.fromDate(end)));
     }),
   ]);
-  const recent = recentSnapshot.docs.flatMap((doc) => {
+  const recent = recentSnapshot.docs.map((doc) => {
     const order = doc.data();
     const placedAt = order.placedAt?.toDate?.();
     if (!/^[A-Za-z0-9_-]{1,128}$/.test(doc.id)
-        || !(placedAt instanceof Date) || !Number.isFinite(placedAt.getTime())) return [];
-    return [{ orderId: doc.id, status: 'CONFIRMED',
+        || !(placedAt instanceof Date) || !Number.isFinite(placedAt.getTime())) {
+      throw new Error('Invalid recent order.');
+    }
+    return { orderId: doc.id, status: order.status,
       placedAt: placedAt.toISOString(),
       totalMinor: Number.isSafeInteger(order.totalMinor) && order.totalMinor >= 0
-        ? order.totalMinor : null }];
+        ? order.totalMinor : null };
   });
-  return { total, valueCount, valueMinor: valueAggregate.data().totalMinor,
-    daily, recent };
+  return { total, cancelled, daily, recent };
 }
 
 async function loadPromotions(db) {

@@ -15,7 +15,8 @@ function fail(message) {
   process.stderr.write(`${message}\n`);
   process.exit(1);
 }
-if (process.argv.length !== 2) fail('This runner accepts no arguments.');
+const inventoryMode = process.argv.length === 3 && process.argv[2] === '--inventory';
+if (process.argv.length !== 2 && !inventoryMode) fail('Unsupported runner arguments.');
 if (!existsSync(secretPath)) fail('Local order cursor secret override is missing. Emulator not started.');
 const ignored = spawnSync('git', ['check-ignore', '-q', '--', 'functions/.secret.local'],
   { cwd: root, stdio: 'ignore' });
@@ -32,7 +33,9 @@ if (!match || Buffer.byteLength(match[1], 'utf8') < 32) {
   fail('Local order cursor secret override is invalid. Emulator not started.');
 }
 if (!existsSync(cliPath)) fail('Local Firebase CLI is unavailable. Emulator not started.');
-const command = 'node functions/admin/orders/order-callable-integration-test.js';
+const command = inventoryMode
+  ? 'node functions/admin/inventory/inventory-integration-test.js'
+  : 'node functions/admin/orders/order-callable-integration-test.js';
 const child = spawnSync(process.execPath, [cliPath, 'emulators:exec', '--config',
   'firebase.json', '--project', 'demo-trennex', '--only', 'auth,firestore,functions',
   command], { cwd: root, encoding: 'utf8', maxBuffer: 20 * 1024 * 1024,

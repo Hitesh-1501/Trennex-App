@@ -1,5 +1,9 @@
 # TrenNex development status
 
+## C7.2.3 local dashboard and Rules correction / C7.2.4 verification
+
+Owner-approved C7.2.1 reads and C7.2.2 packing/recovery remain local. C7.2.3 changes the dashboard backend, Firestore Rules/indexes, related tests and the Web dashboard contract. Direct cross-customer admin order/item/event reads are denied; customer owner access is retained. Dashboard schema v2 counts query-matched schema v1/v2 placed orders across recognized statuses using original `placedAt`; it labels historical cohort integrity unverified and returns unavailable money for nonempty cohorts. This is a deliberate limitation against the exact validated-value architecture, so C7.2 cannot receive a full local pass or staging release until an approved scalable validation design closes it. C7.2.4 local verification evidence is in `C7_2_4_CONSOLIDATED_BACKEND_VERIFICATION.md`. Hosted Node 22, staging and owner acceptance remain open; C7.3 has not started. Existing C5/C6 and A+B deferrals remain deferred.
+
 ## C7.2.2 local order mutations — technical review pending
 
 C7.1 is owner approved; C7.2.1 read operations are locally implemented. C7.2.2 adds `transitionAdminOrder` and `reconcileAdminOrderOperation` locally, with transactional grant revalidation, v1/v2 eligibility, one atomic `MARK_PACKED` order/event/audit/result write, global operation ID replay and same-actor grant-renewal recovery. No Android behavior, Web UI, live Firebase resource, deployment, migration, commit or push was changed by this step. See `C7_2_2_TRUSTED_ORDER_MUTATIONS_AND_RECOVERY.md` for contracts, evidence and limits. C7.2.3 Rules/dashboard/index work and C7.2.4 staging acceptance remain open; C7.2, C7 and Milestone C are not complete. C6 and A+B deferrals retain their earlier status.

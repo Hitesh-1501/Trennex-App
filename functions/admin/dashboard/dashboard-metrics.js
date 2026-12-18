@@ -1,5 +1,3 @@
-const { SUPPORTED_ORDER_STATUSES } = require('./dashboard-validation');
-
 function utcWindow(now, days) {
   const end = new Date(now);
   if (!Number.isFinite(end.getTime())) throw new Error('Invalid dashboard clock.');
@@ -20,12 +18,6 @@ function nonnegativeCount(value) {
   return value;
 }
 
-function safeMoney(value, matchedCount) {
-  return Number.isSafeInteger(value) && value >= 0 && matchedCount >= 0
-    ? { available: true, minor: value, currency: 'INR' }
-    : { available: false, reason: 'INVALID_ORDER_VALUE' };
-}
-
 function inventorySummary(raw, threshold) {
   const totalTrackedVariants = nonnegativeCount(raw.total);
   const inStockCount = nonnegativeCount(raw.inStock);
@@ -38,21 +30,26 @@ function inventorySummary(raw, threshold) {
 }
 
 function orderSummary(raw, window) {
-  const totalApplicableOrders = nonnegativeCount(raw.total);
+  const totalPlacedOrders = nonnegativeCount(raw.total);
+  const cancelledOrders = nonnegativeCount(raw.cancelled);
+  if (cancelledOrders > totalPlacedOrders) throw new Error('Inconsistent order aggregates.');
   const activity = window.dates.map((date, index) => ({
     date, count: nonnegativeCount(raw.daily[index]),
   }));
   const totalInWindow = activity.reduce((sum, day) => sum + day.count, 0);
-  if (totalInWindow > totalApplicableOrders) throw new Error('Inconsistent order aggregates.');
-  const value = raw.valueCount === totalApplicableOrders
-    ? safeMoney(raw.valueMinor, raw.valueCount)
-    : { available: false, reason: 'INCOMPLETE_ORDER_VALUE' };
+  if (!Number.isSafeInteger(totalInWindow) || totalInWindow > totalPlacedOrders)
+    throw new Error('Inconsistent order aggregates.');
+  // Indexed counts cannot prove every historical order's pricing arithmetic.
+  const value = totalPlacedOrders === 0
+    ? { available: true, minor: 0, currency: 'INR' }
+    : { available: false, reason: 'UNVERIFIED_ORDER_INTEGRITY' };
   return {
-    totalApplicableOrders,
-    countsByStatus: Object.fromEntries(SUPPORTED_ORDER_STATUSES.map((status) =>
-      [status, status === 'CONFIRMED' ? totalApplicableOrders : 0])),
+    totalPlacedOrders, cancelledOrders,
+    nonCancelledOrders: totalPlacedOrders - cancelledOrders,
+    cohortIntegrity: 'QUERY_MATCHED_UNVERIFIED',
     activity,
-    applicableOrderValue: value,
+    placedOrderValue: value,
+    nonCancelledOrderValue: value,
     collectedPaymentValue: { available: false, reason: 'NO_SETTLEMENT_LEDGER' },
   };
 }
