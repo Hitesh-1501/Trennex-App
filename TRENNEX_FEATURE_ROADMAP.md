@@ -179,3 +179,6 @@ Milestone A's core implementation includes the add-address transition, cart guar
 ## Production gate
 
 Do not deploy code, functions, rules, Storage media, or catalog data to `trennex-ebbeb` during Milestones A–J. Staging and local Firebase emulators remain the implementation/test targets. Production preparation starts only after the owner accepts the staging app, product content, media rights, payment scope, account-deletion policy, and full device regression results. The prior read-only production audit notes in `PRODUCTION_READINESS_AUDIT.md` remain reference material, not an instruction to migrate now.
+# C7.2.5 local status
+
+Transactional outbox dashboard metrics are implemented locally and undergoing final verification. This does not complete C7.2, C7 or the larger Milestone C. C7.3 has not started; live cutover and earlier deferrals remain open.

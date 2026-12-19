@@ -121,3 +121,6 @@ Roadmap **Milestone A: stability** has its core implementation complete and cond
 ## Environment gate
 
 All app code, Firebase data, Cloud Functions, web admin work, integrations, and testing target local emulators or `trennex-staging-ebbeb` first. Payment, shipping, and seeded review demonstrations must be visibly identified as demo/test data. Do not modify or deploy to `trennex-ebbeb` without the owner's explicit approval after staging acceptance and a production migration/release review.
+# Current local position — C7.2.5 outbox metrics
+
+The owner approved C7.2.5 transactional outbox metrics locally. Checkout registration, a single scheduled processor export, materialized generation counters, dashboard v3 and emulator-only reconciliation are implemented for local verification. No live deployment, Scheduler provisioning, migration or owner acceptance has occurred. C7.2/C7 remain open and C7.3 has not started. See `C7_2_5_TRUSTED_DASHBOARD_METRICS_AND_FINAL_VERIFICATION.md`.

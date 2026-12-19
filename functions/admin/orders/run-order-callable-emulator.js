@@ -3,7 +3,8 @@
 // Run the five-callable test only when Firebase CLI has a local override for
 // every bound order cursor secret. The CLI otherwise attempts Secret Manager.
 const { spawnSync } = require('node:child_process');
-const { readFileSync, existsSync } = require('node:fs');
+const { readFileSync, existsSync, mkdirSync } = require('node:fs');
+const os = require('node:os');
 const path = require('node:path');
 
 const root = path.resolve(__dirname, '..', '..', '..');
@@ -36,10 +37,15 @@ if (!existsSync(cliPath)) fail('Local Firebase CLI is unavailable. Emulator not 
 const command = inventoryMode
   ? 'node functions/admin/inventory/inventory-integration-test.js'
   : 'node functions/admin/orders/order-callable-integration-test.js';
+const isolatedConfig = path.join(os.tmpdir(), 'trennex-demo-emulator-cloudsdk');
+mkdirSync(isolatedConfig, { recursive: true });
+const env = { ...process.env, CI: 'true', CLOUDSDK_CONFIG: isolatedConfig };
+delete env.GOOGLE_APPLICATION_CREDENTIALS;
+delete env.CLOUDSDK_AUTH_CREDENTIAL_FILE_OVERRIDE;
 const child = spawnSync(process.execPath, [cliPath, 'emulators:exec', '--config',
   'firebase.json', '--project', 'demo-trennex', '--only', 'auth,firestore,functions',
   command], { cwd: root, encoding: 'utf8', maxBuffer: 20 * 1024 * 1024,
-  env: { ...process.env, CI: 'true' } });
+  env });
 const output = `${child.stdout ?? ''}${child.stderr ?? ''}`;
 process.stdout.write(output);
 if (child.error) fail('Local emulator runner failed to start.');

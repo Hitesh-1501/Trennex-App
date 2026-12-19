@@ -58,6 +58,23 @@ after(async () => {
 });
 
 describe('catalog rules', () => {
+  test('metric outbox, generations and counters deny every client identity', async () => {
+    const paths = [
+      'orderMetricContributions/order-one', 'orderMetricIssued/0',
+      'orderMetricApplied/g1_0', 'orderMetricReceipts/g1_00_0000000000000001',
+      'orderMetricDiscovery/g1_0', 'orderMetricFailures/g1_order-one',
+      'orderMetricHistoricalIssues/g1_order-one', 'orderMetricGenerations/g1',
+      'orderMetricControl/current', 'orderMetricCertificates/g1_cert',
+      'orderMetricTotals/g1/shards/0', 'orderMetricDays/g1_2026-12-17/shards/0',
+    ];
+    for (const pathName of paths) await seed(pathName, { schemaVersion: 1 });
+    for (const client of [publicClient(), user('buyer-1'), admin()]) {
+      for (const pathName of paths) {
+        await assertFails(getDoc(doc(client, pathName)));
+        await assertFails(setDoc(doc(client, pathName), { schemaVersion: 99 }));
+      }
+    }
+  });
   test('order operation results are private and server writable only', async () => {
     await seed('orderOperationResults/recovery-one', { schemaVersion: 1 });
     for (const client of [publicClient(), user('buyer-1'), admin()]) {

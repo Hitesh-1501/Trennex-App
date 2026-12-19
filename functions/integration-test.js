@@ -6,12 +6,14 @@ const { initializeApp } = require('firebase-admin/app');
 const { getAuth } = require('firebase-admin/auth');
 const { getFirestore, Timestamp, FieldValue } = require('firebase-admin/firestore');
 const { applyRoleChange } = require('./admin-roles');
+const { initializeEmptyLedgers } = require('./admin/dashboard/order-metrics/metric-initialization');
 
 initializeApp({ projectId: 'demo-trennex' });
 const auth = getAuth();
 const db = getFirestore();
 
 async function main() {
+  await initializeEmptyLedgers(db);
   const email = `checkout-test-${Date.now()}@example.test`;
   const password = 'test-password-123';
   const user = await auth.createUser({ email, password });
@@ -307,7 +309,7 @@ async function main() {
     return response.json();
   };
   const dashboard = await callAdminDashboard(roleToken);
-  if (dashboard.result?.schemaVersion !== 1
+  if (dashboard.result?.schemaVersion !== 3
       || dashboard.result?.sections?.catalog?.activeProducts < 1
       || Object.keys(dashboard.result?.sections || {}).join(',') !== 'catalog'
       || (await callAdminDashboard(tokenBody.idToken)).error?.status !== 'PERMISSION_DENIED'
@@ -322,8 +324,9 @@ async function main() {
   const fullSections = fullDashboard.result?.sections || {};
   if (Object.keys(fullSections).sort().join(',') !== 'catalog,inventory,orders,promotions'
       || fullSections.inventory?.totalTrackedVariants < 1
-      || fullSections.orders?.totalApplicableOrders < 1
-      || fullSections.orders?.applicableOrderValue?.available !== true
+      || fullSections.orders?.integrityState !== 'INITIALIZING'
+      || fullSections.orders?.totalPlacedOrders !== null
+      || fullSections.orders?.placedOrderValue?.available !== false
       || fullSections.orders?.collectedPaymentValue?.available !== false
       || fullSections.promotions?.activeBanners !== 0) {
     throw new Error('Dashboard callable did not return scoped aggregate sections');

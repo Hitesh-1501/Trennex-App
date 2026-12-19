@@ -11,6 +11,7 @@ const { refreshProductAvailability } = require('./inventory-projection');
 const { movementId } = require('./inventory-checkout');
 const { codeHash } = require('../marketing/coupon-repository');
 const { buildDashboard } = require('../dashboard/dashboard-service');
+const { initializeEmptyLedgers } = require('../dashboard/order-metrics/metric-initialization');
 
 const projectId = 'demo-trennex';
 const host = process.env.TRENNEX_FUNCTIONS_EMULATOR_HOST || '127.0.0.1:5001';
@@ -28,6 +29,7 @@ async function main() {
   assert.ok(process.env.FIRESTORE_EMULATOR_HOST, 'Firestore emulator is required');
   initializeApp({ projectId });
   const db = getFirestore();
+  await initializeEmptyLedgers(db);
   const auth = getAuth();
   const services = { db, auth: {
     verifyIdToken: async () => ({ uid: 'inventory-admin', trennexRole: 'admin' }),
