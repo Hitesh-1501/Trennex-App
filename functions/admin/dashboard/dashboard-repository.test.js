@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const { Timestamp } = require('firebase-admin/firestore');
 const repository = require('./dashboard-repository');
 const { buildDashboard } = require('./dashboard-service');
-const { utcWindow } = require('./dashboard-metrics');
+const { utcWindow, orderSummary } = require('./dashboard-metrics');
 
 function fakeDb(data) {
   const reads = [];
@@ -88,7 +88,7 @@ test('catalog, inventory and banner queries use server counts and bounded alerts
   assert.equal(db.reads.filter((read) => read.kind === 'list')[0].cap, 10);
 });
 
-test('orders count only trusted INR CONFIRMED v1 records and redact customer fields', async () => {
+test('legacy query-matched projection remains explicitly unverified', async () => {
   const at = (date) => Timestamp.fromDate(new Date(date));
   const db = fakeDb({ orders: [
     { id: 'o1', data: { schemaVersion: 1, status: 'CONFIRMED', currency: 'INR', payment: { method: 'COD' },
@@ -105,8 +105,7 @@ test('orders count only trusted INR CONFIRMED v1 records and redact customer fie
   ] });
   const window = utcWindow(Date.parse('2026-12-02T12:00:00Z'), 7);
   const raw = await repository.loadOrders(db, window);
-  const result = await buildDashboard(db, ['orders'], { days: 7,
-    lowStockThreshold: 5 }, Date.parse('2026-12-02T12:00:00Z'));
+  const result = { sections: { orders: { ...orderSummary(raw, window), recent: raw.recent } } };
   assert.equal(raw.total, 3);
   assert.equal(result.sections.orders.totalPlacedOrders, 3);
   assert.equal(result.sections.orders.cancelledOrders, 1);
@@ -125,8 +124,9 @@ test('missing or malformed order values are unavailable rather than revenue', as
     schemaVersion: 1, status: 'CONFIRMED', currency: 'INR', payment: { method: 'COD' },
     placedAt: Timestamp.fromDate(new Date('2026-12-02T08:00:00Z')),
   } }] });
-  const result = await buildDashboard(db, ['orders'], { days: 7,
-    lowStockThreshold: 5 }, Date.parse('2026-12-02T12:00:00Z'));
+  const window = utcWindow(Date.parse('2026-12-02T12:00:00Z'), 7);
+  const raw = await repository.loadOrders(db, window);
+  const result = { sections: { orders: { ...orderSummary(raw, window), recent: raw.recent } } };
   assert.deepEqual(result.sections.orders.placedOrderValue,
     { available: false, reason: 'UNVERIFIED_ORDER_INTEGRITY' });
   assert.equal(result.sections.orders.recent[0].totalMinor, null);
@@ -135,14 +135,16 @@ test('missing or malformed order values are unavailable rather than revenue', as
 test('empty database returns zero counts and no fabricated payments', async () => {
   const db = fakeDb({});
   const result = await buildDashboard(db,
-    ['catalog', 'inventory', 'orders', 'promotions'],
+    ['catalog', 'inventory', 'promotions'],
     { days: 7, lowStockThreshold: 5 }, Date.parse('2026-12-02T12:00:00Z'));
+  const window = utcWindow(Date.parse('2026-12-02T12:00:00Z'), 7);
+  const orders = orderSummary(await repository.loadOrders(db, window), window);
   assert.equal(result.sections.catalog.activeProducts, 0);
   assert.equal(result.sections.inventory.totalTrackedVariants, 0);
-  assert.equal(result.sections.orders.totalPlacedOrders, 0);
-  assert.deepEqual(result.sections.orders.placedOrderValue,
+  assert.equal(orders.totalPlacedOrders, 0);
+  assert.deepEqual(orders.placedOrderValue,
     { available: true, minor: 0, currency: 'INR' });
-  assert.deepEqual(result.sections.orders.collectedPaymentValue,
+  assert.deepEqual(orders.collectedPaymentValue,
     { available: false, reason: 'NO_SETTLEMENT_LEDGER' });
   assert.equal(result.sections.promotions.activeBanners, 0);
 });

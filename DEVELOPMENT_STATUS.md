@@ -838,3 +838,6 @@ Production readiness was audited on 2026-11-21 in `PRODUCTION_READINESS_AUDIT.md
 ## Verification commands
 
 Run `npm run validate:catalog` and `npm run verify:staging` from `firebase-tests` with staging credentials configured for the latter. Build Android with `./gradlew.bat assembleStaging testStagingUnitTest`. Run the checkout integration test using Firebase emulators for Auth, Firestore, and Functions and `node functions/integration-test.js`.
+# C7.2.5 local outbox and dashboard verification
+
+The revised owner-approved architecture is implemented locally: checkout atomically creates a durable metric contribution and one of 16 issuer registrations, while a separate bounded trusted processor updates generation counters. Dashboard v3 uses explicit coverage states and the Web Admin accepts v2/v3. Firestore Rules deny direct metric access. Backend unit tests (106), the five-callable flow, inventory/schema v2 checkout flow, broader checkout/role/dashboard integration, Firestore metric smoke/rebuild and Rules suite (47) passed on the demo emulator; see `C7_2_5_TRUSTED_DASHBOARD_METRICS_AND_FINAL_VERIFICATION.md` for exact gates and limits. No staging or production access, deployment, secret provisioning, migration, commit or push occurred. C7.2/C7 remain open.

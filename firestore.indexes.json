@@ -313,6 +313,21 @@
       ]
     },
     {
+      "collectionGroup": "orderMetricContributions", "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "lane", "order": "ASCENDING" },
+        { "fieldPath": "sequence", "order": "ASCENDING" },
+        { "fieldPath": "__name__", "order": "ASCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "orderMetricReceipts", "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "generation", "order": "ASCENDING" },
+        { "fieldPath": "lane", "order": "ASCENDING" }
+      ]
+    },
+    {
       "collectionGroup": "stockMovements", "queryScope": "COLLECTION",
       "fields": [
         { "fieldPath": "variantId", "order": "ASCENDING" },

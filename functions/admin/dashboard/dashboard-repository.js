@@ -78,6 +78,20 @@ async function loadOrders(db, window) {
   });
   return { total, cancelled, daily, recent };
 }
+async function loadRecentOrders(db) {
+  const snapshot = await applicableOrders(db).limit(MAX_LIST_ITEMS).get();
+  return snapshot.docs.map((doc) => {
+    const order = doc.data();
+    const placedAt = order.placedAt?.toDate?.();
+    if (!/^[A-Za-z0-9_-]{1,128}$/.test(doc.id)
+        || !(placedAt instanceof Date) || !Number.isFinite(placedAt.getTime()))
+      throw new Error('Invalid recent order.');
+    return { orderId: doc.id, status: order.status,
+      placedAt: placedAt.toISOString(),
+      totalMinor: Number.isSafeInteger(order.totalMinor) && order.totalMinor >= 0
+        ? order.totalMinor : null };
+  });
+}
 
 async function loadPromotions(db) {
   const banners = db.collection('banners');
@@ -88,4 +102,5 @@ async function loadPromotions(db) {
   return { activeBanners, inactiveBanners };
 }
 
-module.exports = { loadCatalog, loadInventory, loadOrders, loadPromotions };
+module.exports = { loadCatalog, loadInventory, loadOrders,
+  loadRecentOrders, loadPromotions };
