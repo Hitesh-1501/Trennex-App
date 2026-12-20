@@ -1,5 +1,6 @@
 const repository = require('./dashboard-repository');
-const { utcWindow, inventorySummary, orderSummary } = require('./dashboard-metrics');
+const { utcWindow, inventorySummary } = require('./dashboard-metrics');
+const { loadMaterializedOrders } = require('./order-metrics/metric-dashboard');
 
 async function buildDashboard(db, scopes, options, now, source = repository) {
   const allowed = new Set(scopes);
@@ -14,8 +15,8 @@ async function buildDashboard(db, scopes, options, now, source = repository) {
       sections.inventory = { ...inventorySummary(data, options.lowStockThreshold),
         alerts: data.alerts };
     }));
-  if (allowed.has('orders')) tasks.push(source.loadOrders(db, window).then((data) => {
-    sections.orders = { ...orderSummary(data, window), recent: data.recent };
+  if (allowed.has('orders')) tasks.push(source.loadRecentOrders(db).then(async (recent) => {
+    sections.orders = await loadMaterializedOrders(db, window, recent);
   }));
   if (allowed.has('promotions')) tasks.push(source.loadPromotions(db).then((data) => {
     sections.promotions = data;

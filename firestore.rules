@@ -382,18 +382,17 @@ service cloud.firestore {
     }
 
     match /orders/{orderId} {
-      allow read: if hasAdminScope('orders')
-        || (signedIn() && resource.data.userId == request.auth.uid);
+      allow read: if signedIn() && resource.data.userId == request.auth.uid;
       // Status, totals, ownership and fulfillment remain server-managed.
       allow write: if false;
 
       match /items/{itemId} {
-        allow read: if hasAdminScope('orders') || ownsOrder(orderId);
+        allow read: if ownsOrder(orderId);
         allow write: if false;
       }
 
       match /events/{eventId} {
-        allow read: if hasAdminScope('orders') || ownsOrder(orderId);
+        allow read: if ownsOrder(orderId);
         allow write: if false;
       }
     }
@@ -448,6 +447,21 @@ service cloud.firestore {
     match /catalogCounters/{counterId} {
       allow read, write: if false;
     }
+
+    // C7.2.5 outbox, processing, counters and coverage are server-owned.
+    match /orderMetricContributions/{id} { allow read, write: if false; }
+    match /orderMetricIssued/{id} { allow read, write: if false; }
+    match /orderMetricApplied/{id} { allow read, write: if false; }
+    match /orderMetricReceipts/{id} { allow read, write: if false; }
+    match /orderMetricDayMarkers/{id} { allow read, write: if false; }
+    match /orderMetricDiscovery/{id} { allow read, write: if false; }
+    match /orderMetricFailures/{id} { allow read, write: if false; }
+    match /orderMetricHistoricalIssues/{id} { allow read, write: if false; }
+    match /orderMetricGenerations/{id} { allow read, write: if false; }
+    match /orderMetricControl/{id} { allow read, write: if false; }
+    match /orderMetricCertificates/{id} { allow read, write: if false; }
+    match /orderMetricTotals/{generation}/shards/{lane} { allow read, write: if false; }
+    match /orderMetricDays/{day}/shards/{lane} { allow read, write: if false; }
 
     match /{document=**} {
       allow read, write: if false;

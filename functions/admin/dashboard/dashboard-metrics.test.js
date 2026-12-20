@@ -32,23 +32,22 @@ test('inventory buckets are exclusive and report unclassified records', () => {
     lowStock: 0, outOfStock: 0 }, 5));
 });
 
-test('orders distinguish placed COD value from collected payment value', () => {
+test('query-matched orders distinguish placement from unverified money', () => {
   const window = utcWindow(Date.parse('2026-12-02T12:00:00Z'), 7);
-  const data = orderSummary({ total: 2, valueCount: 2, valueMinor: 5025,
+  const data = orderSummary({ total: 2, cancelled: 1,
     daily: [0, 0, 0, 1, 0, 1, 0] }, window);
-  assert.equal(data.totalApplicableOrders, 2);
-  assert.deepEqual(data.countsByStatus, { CONFIRMED: 2 });
-  assert.deepEqual(data.applicableOrderValue, { available: true, minor: 5025,
-    currency: 'INR' });
+  assert.equal(data.totalPlacedOrders, 2);
+  assert.equal(data.cancelledOrders, 1);
+  assert.equal(data.nonCancelledOrders, 1);
+  assert.deepEqual(data.placedOrderValue,
+    { available: false, reason: 'UNVERIFIED_ORDER_INTEGRITY' });
   assert.deepEqual(data.collectedPaymentValue,
     { available: false, reason: 'NO_SETTLEMENT_LEDGER' });
-  assert.deepEqual(orderSummary({ total: 0, valueCount: 0, valueMinor: 0,
-    daily: Array(7).fill(0) }, window).applicableOrderValue,
+  assert.deepEqual(orderSummary({ total: 0, cancelled: 0,
+    daily: Array(7).fill(0) }, window).placedOrderValue,
   { available: true, minor: 0, currency: 'INR' });
-  assert.deepEqual(orderSummary({ total: 2, valueCount: 1, valueMinor: 100,
-    daily: Array(7).fill(0) }, window).applicableOrderValue,
-  { available: false, reason: 'INCOMPLETE_ORDER_VALUE' });
-  assert.deepEqual(orderSummary({ total: 1, valueCount: 1, valueMinor: 'bad',
-    daily: Array(7).fill(0) }, window).applicableOrderValue,
-  { available: false, reason: 'INVALID_ORDER_VALUE' });
+  assert.throws(() => orderSummary({ total: 1, cancelled: 2,
+    daily: Array(7).fill(0) }, window));
+  assert.throws(() => orderSummary({ total: Number.MAX_SAFE_INTEGER + 1,
+    cancelled: 0, daily: Array(7).fill(0) }, window));
 });

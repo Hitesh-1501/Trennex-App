@@ -5,10 +5,13 @@ const { initializeApp } = require('firebase-admin/app');
 const { getFirestore, Timestamp } = require('firebase-admin/firestore');
 const { getAuth } = require('firebase-admin/auth');
 const inventory = require('./inventory-callables');
+const orders = require('../orders/order-callables');
 const { inspectPage, backfillPage, CHECKPOINT } = require('./inventory-migration');
 const { refreshProductAvailability } = require('./inventory-projection');
 const { movementId } = require('./inventory-checkout');
 const { codeHash } = require('../marketing/coupon-repository');
+const { buildDashboard } = require('../dashboard/dashboard-service');
+const { initializeEmptyLedgers } = require('../dashboard/order-metrics/metric-initialization');
 
 const projectId = 'demo-trennex';
 const host = process.env.TRENNEX_FUNCTIONS_EMULATOR_HOST || '127.0.0.1:5001';
@@ -26,6 +29,7 @@ async function main() {
   assert.ok(process.env.FIRESTORE_EMULATOR_HOST, 'Firestore emulator is required');
   initializeApp({ projectId });
   const db = getFirestore();
+  await initializeEmptyLedgers(db);
   const auth = getAuth();
   const services = { db, auth: {
     verifyIdToken: async () => ({ uid: 'inventory-admin', trennexRole: 'admin' }),
@@ -342,6 +346,42 @@ async function main() {
   assert.equal(couponOrder.get('couponDiscountMinor'), 20);
   assert.equal((await db.doc('coupons/cpn_checkout_66').get()).get('redeemedCount'), 1);
   assert.equal((await db.doc(`couponRedemptions/${discounted.result.orderId}`).get()).exists, true);
+  await grant.update({ version: 2, scopes: ['inventory', 'orders'] });
+  const stockBeforePack = (await checkoutInventory.get()).data();
+  const couponBeforePack = (await db.doc('coupons/cpn_checkout_66').get()).data();
+  const redemptionBeforePack = (await db.doc(`couponRedemptions/${discounted.result.orderId}`).get()).data();
+  const dashboardBeforePack = (await buildDashboard(db, ['orders'],
+    { days: 7, lowStockThreshold: 5 }, Date.now())).sections.orders;
+  for (const [orderId, suffix, total] of [
+    [currentOrder.result.orderId, 'promotion', 90],
+    [discounted.result.orderId, 'coupon', 80],
+  ]) {
+    const target = db.doc(`orders/${orderId}`);
+    const original = (await target.get()).data();
+    const itemsBefore = (await target.collection('items').get()).docs.map((doc) => doc.data());
+    const packed = await orders.transitionAdminOrder(request({ orderId,
+      action: 'MARK_PACKED', expectedRevision: 0,
+      operationId: `inventory-c722-${suffix}` }), services);
+    assert.equal(packed.result.revision, 1);
+    assert.equal((await target.get()).get('totalMinor'), total);
+    assert.equal((await target.get()).get('status'), 'PACKED');
+    assert.deepEqual((await target.collection('items').get()).docs.map((doc) => doc.data()),
+      itemsBefore);
+    for (const field of ['subtotalMinor', 'discountMinor', 'promotionDiscountMinor',
+      'couponDiscountMinor', 'payment', 'userId', 'placedAt']) {
+      assert.deepEqual((await target.get()).get(field), original[field]);
+    }
+  }
+  const dashboardAfterPack = (await buildDashboard(db, ['orders'],
+    { days: 7, lowStockThreshold: 5 }, Date.now())).sections.orders;
+  assert.equal(dashboardAfterPack.totalPlacedOrders, dashboardBeforePack.totalPlacedOrders);
+  assert.equal(dashboardAfterPack.nonCancelledOrders, dashboardBeforePack.nonCancelledOrders);
+  assert.deepEqual(dashboardAfterPack.activity, dashboardBeforePack.activity);
+  assert.deepEqual(dashboardAfterPack.placedOrderValue, dashboardBeforePack.placedOrderValue);
+  assert.deepEqual((await checkoutInventory.get()).data(), stockBeforePack);
+  assert.deepEqual((await db.doc('coupons/cpn_checkout_66').get()).data(), couponBeforePack);
+  assert.deepEqual((await db.doc(`couponRedemptions/${discounted.result.orderId}`).get()).data(),
+    redemptionBeforePack);
   const exhausted = await checkout('inventory-c6-coupon-exhausted', [line],
     { acceptedTotalMinor: 80, couponCode });
   assert.equal(exhausted.error?.status, 'FAILED_PRECONDITION');

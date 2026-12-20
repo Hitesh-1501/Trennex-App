@@ -1,0 +1,2270 @@
+{
+  "schemaVersion": 1,
+  "purpose": "C7 source validation only; not deployment authorization",
+  "c5BaselineSha256": "e3e74a4e9aaba731cf498eaef15e69590746260ff2b7ed4127107b08c9385c29",
+  "c6BaselineSha256": "38fb45265a8b13ab24b0cac55c557ac04ed94af17c4b2e0f44eb28aefd5ff0b0",
+  "functions": {
+    "adjustAdminStock": {
+      "kind": "callable",
+      "endpoint": {
+        "availableMemoryMb": null,
+        "callableTrigger": {},
+        "concurrency": 10,
+        "ingressSettings": null,
+        "labels": {},
+        "maxInstances": 2,
+        "minInstances": null,
+        "platform": "gcfv2",
+        "region": [
+          "asia-south1"
+        ],
+        "serviceAccountEmail": null,
+        "timeoutSeconds": 30,
+        "vpc": null
+      }
+    },
+    "archiveAdminBanner": {
+      "kind": "callable",
+      "endpoint": {
+        "availableMemoryMb": null,
+        "callableTrigger": {},
+        "concurrency": 10,
+        "ingressSettings": null,
+        "labels": {},
+        "maxInstances": 2,
+        "minInstances": null,
+        "platform": "gcfv2",
+        "region": [
+          "asia-south1"
+        ],
+        "serviceAccountEmail": null,
+        "timeoutSeconds": 30,
+        "vpc": null
+      }
+    },
+    "archiveAdminCampaign": {
+      "kind": "callable",
+      "endpoint": {
+        "availableMemoryMb": null,
+        "callableTrigger": {},
+        "concurrency": 10,
+        "ingressSettings": null,
+        "labels": {},
+        "maxInstances": 2,
+        "minInstances": null,
+        "platform": "gcfv2",
+        "region": [
+          "asia-south1"
+        ],
+        "serviceAccountEmail": null,
+        "timeoutSeconds": 30,
+        "vpc": null
+      }
+    },
+    "archiveAdminCoupon": {
+      "kind": "callable",
+      "endpoint": {
+        "availableMemoryMb": null,
+        "callableTrigger": {},
+        "concurrency": 10,
+        "ingressSettings": null,
+        "labels": {},
+        "maxInstances": 2,
+        "minInstances": null,
+        "platform": "gcfv2",
+        "region": [
+          "asia-south1"
+        ],
+        "serviceAccountEmail": null,
+        "timeoutSeconds": 30,
+        "vpc": null
+      }
+    },
+    "archiveAdminHomeSection": {
+      "kind": "callable",
+      "endpoint": {
+        "availableMemoryMb": null,
+        "callableTrigger": {},
+        "concurrency": 10,
+        "ingressSettings": null,
+        "labels": {},
+        "maxInstances": 2,
+        "minInstances": null,
+        "platform": "gcfv2",
+        "region": [
+          "asia-south1"
+        ],
+        "serviceAccountEmail": null,
+        "timeoutSeconds": 30,
+        "vpc": null
+      }
+    },
+    "archiveAdminMedia": {
+      "kind": "callable",
+      "endpoint": {
+        "availableMemoryMb": 256,
+        "callableTrigger": {},
+        "concurrency": 10,
+        "ingressSettings": null,
+        "labels": {},
+        "maxInstances": 2,
+        "minInstances": null,
+        "platform": "gcfv2",
+        "region": [
+          "asia-south1"
+        ],
+        "serviceAccountEmail": null,
+        "timeoutSeconds": 30,
+        "vpc": null
+      }
+    },
+    "archiveAdminProduct": {
+      "kind": "callable",
+      "endpoint": {
+        "availableMemoryMb": null,
+        "callableTrigger": {},
+        "concurrency": 10,
+        "ingressSettings": null,
+        "labels": {},
+        "maxInstances": 2,
+        "minInstances": null,
+        "platform": "gcfv2",
+        "region": [
+          "asia-south1"
+        ],
+        "serviceAccountEmail": null,
+        "timeoutSeconds": 30,
+        "vpc": null
+      }
+    },
+    "askShoppingAssistant": {
+      "kind": "callable",
+      "endpoint": {
+        "availableMemoryMb": null,
+        "callableTrigger": {},
+        "concurrency": 10,
+        "ingressSettings": null,
+        "labels": {},
+        "maxInstances": 2,
+        "minInstances": null,
+        "platform": "gcfv2",
+        "region": [
+          "asia-south1"
+        ],
+        "serviceAccountEmail": null,
+        "timeoutSeconds": 30,
+        "vpc": null
+      }
+    },
+    "beginAdminMediaUpload": {
+      "kind": "callable",
+      "endpoint": {
+        "availableMemoryMb": 256,
+        "callableTrigger": {},
+        "concurrency": 10,
+        "ingressSettings": null,
+        "labels": {},
+        "maxInstances": 2,
+        "minInstances": null,
+        "platform": "gcfv2",
+        "region": [
+          "asia-south1"
+        ],
+        "serviceAccountEmail": null,
+        "timeoutSeconds": 30,
+        "vpc": null
+      }
+    },
+    "createAdminCoupon": {
+      "kind": "callable",
+      "endpoint": {
+        "availableMemoryMb": null,
+        "callableTrigger": {},
+        "concurrency": 10,
+        "ingressSettings": null,
+        "labels": {},
+        "maxInstances": 2,
+        "minInstances": null,
+        "platform": "gcfv2",
+        "region": [
+          "asia-south1"
+        ],
+        "serviceAccountEmail": null,
+        "timeoutSeconds": 30,
+        "vpc": null
+      }
+    },
+    "createOrder": {
+      "kind": "callable",
+      "endpoint": {
+        "availableMemoryMb": null,
+        "callableTrigger": {},
+        "concurrency": null,
+        "ingressSettings": null,
+        "labels": {},
+        "maxInstances": null,
+        "minInstances": null,
+        "platform": "gcfv2",
+        "region": [
+          "asia-south1"
+        ],
+        "serviceAccountEmail": null,
+        "timeoutSeconds": null,
+        "vpc": null
+      }
+    },
+    "finalizeAdminMediaUpload": {
+      "kind": "callable",
+      "endpoint": {
+        "availableMemoryMb": 1024,
+        "callableTrigger": {},
+        "concurrency": 2,
+        "ingressSettings": null,
+        "labels": {},
+        "maxInstances": 2,
+        "minInstances": null,
+        "platform": "gcfv2",
+        "region": [
+          "asia-south1"
+        ],
+        "serviceAccountEmail": null,
+        "timeoutSeconds": 120,
+        "vpc": null
+      }
+    },
+    "getAdminBanner": {
+      "kind": "callable",
+      "endpoint": {
+        "availableMemoryMb": null,
+        "callableTrigger": {},
+        "concurrency": 10,
+        "ingressSettings": null,
+        "labels": {},
+        "maxInstances": 2,
+        "minInstances": null,
+        "platform": "gcfv2",
+        "region": [
+          "asia-south1"
+        ],
+        "serviceAccountEmail": null,
+        "timeoutSeconds": 30,
+        "vpc": null
+      }
+    },
+    "getAdminCampaign": {
+      "kind": "callable",
+      "endpoint": {
+        "availableMemoryMb": null,
+        "callableTrigger": {},
+        "concurrency": 10,
+        "ingressSettings": null,
+        "labels": {},
+        "maxInstances": 2,
+        "minInstances": null,
+        "platform": "gcfv2",
+        "region": [
+          "asia-south1"
+        ],
+        "serviceAccountEmail": null,
+        "timeoutSeconds": 30,
+        "vpc": null
+      }
+    },
+    "getAdminCatalogReferences": {
+      "kind": "callable",
+      "endpoint": {
+        "availableMemoryMb": null,
+        "callableTrigger": {},
+        "concurrency": 10,
+        "ingressSettings": null,
+        "labels": {},
+        "maxInstances": 2,
+        "minInstances": null,
+        "platform": "gcfv2",
+        "region": [
+          "asia-south1"
+        ],
+        "serviceAccountEmail": null,
+        "timeoutSeconds": 30,
+        "vpc": null
+      }
+    },
+    "getAdminCoupon": {
+      "kind": "callable",
+      "endpoint": {
+        "availableMemoryMb": null,
+        "callableTrigger": {},
+        "concurrency": 10,
+        "ingressSettings": null,
+        "labels": {},
+        "maxInstances": 2,
+        "minInstances": null,
+        "platform": "gcfv2",
+        "region": [
+          "asia-south1"
+        ],
+        "serviceAccountEmail": null,
+        "timeoutSeconds": 30,
+        "vpc": null
+      }
+    },
+    "getAdminDashboard": {
+      "kind": "callable",
+      "endpoint": {
+        "availableMemoryMb": null,
+        "callableTrigger": {},
+        "concurrency": 10,
+        "ingressSettings": null,
+        "labels": {},
+        "maxInstances": 2,
+        "minInstances": null,
+        "platform": "gcfv2",
+        "region": [
+          "asia-south1"
+        ],
+        "serviceAccountEmail": null,
+        "timeoutSeconds": 60,
+        "vpc": null
+      }
+    },
+    "getAdminHomeSection": {
+      "kind": "callable",
+      "endpoint": {
+        "availableMemoryMb": null,
+        "callableTrigger": {},
+        "concurrency": 10,
+        "ingressSettings": null,
+        "labels": {},
+        "maxInstances": 2,
+        "minInstances": null,
+        "platform": "gcfv2",
+        "region": [
+          "asia-south1"
+        ],
+        "serviceAccountEmail": null,
+        "timeoutSeconds": 30,
+        "vpc": null
+      }
+    },
+    "getAdminInventory": {
+      "kind": "callable",
+      "endpoint": {
+        "availableMemoryMb": null,
+        "callableTrigger": {},
+        "concurrency": 10,
+        "ingressSettings": null,
+        "labels": {},
+        "maxInstances": 2,
+        "minInstances": null,
+        "platform": "gcfv2",
+        "region": [
+          "asia-south1"
+        ],
+        "serviceAccountEmail": null,
+        "timeoutSeconds": 30,
+        "vpc": null
+      }
+    },
+    "getAdminMedia": {
+      "kind": "callable",
+      "endpoint": {
+        "availableMemoryMb": 256,
+        "callableTrigger": {},
+        "concurrency": 10,
+        "ingressSettings": null,
+        "labels": {},
+        "maxInstances": 2,
+        "minInstances": null,
+        "platform": "gcfv2",
+        "region": [
+          "asia-south1"
+        ],
+        "serviceAccountEmail": null,
+        "timeoutSeconds": 30,
+        "vpc": null
+      }
+    },
+    "getAdminMediaOperationStatus": {
+      "kind": "callable",
+      "endpoint": {
+        "availableMemoryMb": 256,
+        "callableTrigger": {},
+        "concurrency": 10,
+        "ingressSettings": null,
+        "labels": {},
+        "maxInstances": 2,
+        "minInstances": null,
+        "platform": "gcfv2",
+        "region": [
+          "asia-south1"
+        ],
+        "serviceAccountEmail": null,
+        "timeoutSeconds": 30,
+        "vpc": null
+      }
+    },
+    "getAdminOrder": {
+      "kind": "callable",
+      "endpoint": {
+        "availableMemoryMb": null,
+        "callableTrigger": {},
+        "concurrency": 10,
+        "ingressSettings": null,
+        "labels": {},
+        "maxInstances": 2,
+        "minInstances": null,
+        "platform": "gcfv2",
+        "region": [
+          "asia-south1"
+        ],
+        "serviceAccountEmail": null,
+        "timeoutSeconds": 30,
+        "vpc": null
+      }
+    },
+    "getAdminProduct": {
+      "kind": "callable",
+      "endpoint": {
+        "availableMemoryMb": null,
+        "callableTrigger": {},
+        "concurrency": 10,
+        "ingressSettings": null,
+        "labels": {},
+        "maxInstances": 2,
+        "minInstances": null,
+        "platform": "gcfv2",
+        "region": [
+          "asia-south1"
+        ],
+        "serviceAccountEmail": null,
+        "timeoutSeconds": 30,
+        "vpc": null
+      }
+    },
+    "getAdminProductReadiness": {
+      "kind": "callable",
+      "endpoint": {
+        "availableMemoryMb": null,
+        "callableTrigger": {},
+        "concurrency": 10,
+        "ingressSettings": null,
+        "labels": {},
+        "maxInstances": 2,
+        "minInstances": null,
+        "platform": "gcfv2",
+        "region": [
+          "asia-south1"
+        ],
+        "serviceAccountEmail": null,
+        "timeoutSeconds": 30,
+        "vpc": null
+      }
+    },
+    "getAdminSession": {
+      "kind": "callable",
+      "endpoint": {
+        "availableMemoryMb": null,
+        "callableTrigger": {},
+        "concurrency": 10,
+        "ingressSettings": null,
+        "labels": {},
+        "maxInstances": 2,
+        "minInstances": null,
+        "platform": "gcfv2",
+        "region": [
+          "asia-south1"
+        ],
+        "serviceAccountEmail": null,
+        "timeoutSeconds": 15,
+        "vpc": null
+      }
+    },
+    "getAdminVariant": {
+      "kind": "callable",
+      "endpoint": {
+        "availableMemoryMb": null,
+        "callableTrigger": {},
+        "concurrency": 10,
+        "ingressSettings": null,
+        "labels": {},
+        "maxInstances": 2,
+        "minInstances": null,
+        "platform": "gcfv2",
+        "region": [
+          "asia-south1"
+        ],
+        "serviceAccountEmail": null,
+        "timeoutSeconds": 30,
+        "vpc": null
+      }
+    },
+    "getCheckoutQuote": {
+      "kind": "callable",
+      "endpoint": {
+        "availableMemoryMb": null,
+        "callableTrigger": {},
+        "concurrency": 10,
+        "ingressSettings": null,
+        "labels": {},
+        "maxInstances": 2,
+        "minInstances": null,
+        "platform": "gcfv2",
+        "region": [
+          "asia-south1"
+        ],
+        "serviceAccountEmail": null,
+        "timeoutSeconds": 30,
+        "vpc": null
+      }
+    },
+    "getHomeMarketing": {
+      "kind": "callable",
+      "endpoint": {
+        "availableMemoryMb": null,
+        "callableTrigger": {},
+        "concurrency": 10,
+        "ingressSettings": null,
+        "labels": {},
+        "maxInstances": 2,
+        "minInstances": null,
+        "platform": "gcfv2",
+        "region": [
+          "asia-south1"
+        ],
+        "serviceAccountEmail": null,
+        "timeoutSeconds": 30,
+        "vpc": null
+      }
+    },
+    "getPublicCampaignQuote": {
+      "kind": "callable",
+      "endpoint": {
+        "availableMemoryMb": null,
+        "callableTrigger": {},
+        "concurrency": 10,
+        "ingressSettings": null,
+        "labels": {},
+        "maxInstances": 2,
+        "minInstances": null,
+        "platform": "gcfv2",
+        "region": [
+          "asia-south1"
+        ],
+        "serviceAccountEmail": null,
+        "timeoutSeconds": 30,
+        "vpc": null
+      }
+    },
+    "listAdminApprovedBannerMedia": {
+      "kind": "callable",
+      "endpoint": {
+        "availableMemoryMb": 256,
+        "callableTrigger": {},
+        "concurrency": 10,
+        "ingressSettings": null,
+        "labels": {},
+        "maxInstances": 2,
+        "minInstances": null,
+        "platform": "gcfv2",
+        "region": [
+          "asia-south1"
+        ],
+        "serviceAccountEmail": null,
+        "timeoutSeconds": 30,
+        "vpc": null
+      }
+    },
+    "listAdminApprovedMedia": {
+      "kind": "callable",
+      "endpoint": {
+        "availableMemoryMb": 256,
+        "callableTrigger": {},
+        "concurrency": 10,
+        "ingressSettings": null,
+        "labels": {},
+        "maxInstances": 2,
+        "minInstances": null,
+        "platform": "gcfv2",
+        "region": [
+          "asia-south1"
+        ],
+        "serviceAccountEmail": null,
+        "timeoutSeconds": 30,
+        "vpc": null
+      }
+    },
+    "listAdminBannerDestinations": {
+      "kind": "callable",
+      "endpoint": {
+        "availableMemoryMb": null,
+        "callableTrigger": {},
+        "concurrency": 10,
+        "ingressSettings": null,
+        "labels": {},
+        "maxInstances": 2,
+        "minInstances": null,
+        "platform": "gcfv2",
+        "region": [
+          "asia-south1"
+        ],
+        "serviceAccountEmail": null,
+        "timeoutSeconds": 30,
+        "vpc": null
+      }
+    },
+    "listAdminBanners": {
+      "kind": "callable",
+      "endpoint": {
+        "availableMemoryMb": null,
+        "callableTrigger": {},
+        "concurrency": 10,
+        "ingressSettings": null,
+        "labels": {},
+        "maxInstances": 2,
+        "minInstances": null,
+        "platform": "gcfv2",
+        "region": [
+          "asia-south1"
+        ],
+        "serviceAccountEmail": null,
+        "timeoutSeconds": 30,
+        "vpc": null
+      }
+    },
+    "listAdminBrands": {
+      "kind": "callable",
+      "endpoint": {
+        "availableMemoryMb": null,
+        "callableTrigger": {},
+        "concurrency": 10,
+        "ingressSettings": null,
+        "labels": {},
+        "maxInstances": 2,
+        "minInstances": null,
+        "platform": "gcfv2",
+        "region": [
+          "asia-south1"
+        ],
+        "serviceAccountEmail": null,
+        "timeoutSeconds": 30,
+        "vpc": null
+      }
+    },
+    "listAdminCampaigns": {
+      "kind": "callable",
+      "endpoint": {
+        "availableMemoryMb": null,
+        "callableTrigger": {},
+        "concurrency": 10,
+        "ingressSettings": null,
+        "labels": {},
+        "maxInstances": 2,
+        "minInstances": null,
+        "platform": "gcfv2",
+        "region": [
+          "asia-south1"
+        ],
+        "serviceAccountEmail": null,
+        "timeoutSeconds": 30,
+        "vpc": null
+      }
+    },
+    "listAdminCategories": {
+      "kind": "callable",
+      "endpoint": {
+        "availableMemoryMb": null,
+        "callableTrigger": {},
+        "concurrency": 10,
+        "ingressSettings": null,
+        "labels": {},
+        "maxInstances": 2,
+        "minInstances": null,
+        "platform": "gcfv2",
+        "region": [
+          "asia-south1"
+        ],
+        "serviceAccountEmail": null,
+        "timeoutSeconds": 30,
+        "vpc": null
+      }
+    },
+    "listAdminCoupons": {
+      "kind": "callable",
+      "endpoint": {
+        "availableMemoryMb": null,
+        "callableTrigger": {},
+        "concurrency": 10,
+        "ingressSettings": null,
+        "labels": {},
+        "maxInstances": 2,
+        "minInstances": null,
+        "platform": "gcfv2",
+        "region": [
+          "asia-south1"
+        ],
+        "serviceAccountEmail": null,
+        "timeoutSeconds": 30,
+        "vpc": null
+      }
+    },
+    "listAdminHomeSections": {
+      "kind": "callable",
+      "endpoint": {
+        "availableMemoryMb": null,
+        "callableTrigger": {},
+        "concurrency": 10,
+        "ingressSettings": null,
+        "labels": {},
+        "maxInstances": 2,
+        "minInstances": null,
+        "platform": "gcfv2",
+        "region": [
+          "asia-south1"
+        ],
+        "serviceAccountEmail": null,
+        "timeoutSeconds": 30,
+        "vpc": null
+      }
+    },
+    "listAdminInventory": {
+      "kind": "callable",
+      "endpoint": {
+        "availableMemoryMb": null,
+        "callableTrigger": {},
+        "concurrency": 10,
+        "ingressSettings": null,
+        "labels": {},
+        "maxInstances": 2,
+        "minInstances": null,
+        "platform": "gcfv2",
+        "region": [
+          "asia-south1"
+        ],
+        "serviceAccountEmail": null,
+        "timeoutSeconds": 30,
+        "vpc": null
+      }
+    },
+    "listAdminMarketingTargets": {
+      "kind": "callable",
+      "endpoint": {
+        "availableMemoryMb": null,
+        "callableTrigger": {},
+        "concurrency": 10,
+        "ingressSettings": null,
+        "labels": {},
+        "maxInstances": 2,
+        "minInstances": null,
+        "platform": "gcfv2",
+        "region": [
+          "asia-south1"
+        ],
+        "serviceAccountEmail": null,
+        "timeoutSeconds": 30,
+        "vpc": null
+      }
+    },
+    "listAdminMedia": {
+      "kind": "callable",
+      "endpoint": {
+        "availableMemoryMb": 256,
+        "callableTrigger": {},
+        "concurrency": 10,
+        "ingressSettings": null,
+        "labels": {},
+        "maxInstances": 2,
+        "minInstances": null,
+        "platform": "gcfv2",
+        "region": [
+          "asia-south1"
+        ],
+        "serviceAccountEmail": null,
+        "timeoutSeconds": 30,
+        "vpc": null
+      }
+    },
+    "listAdminOrderEvents": {
+      "kind": "callable",
+      "endpoint": {
+        "availableMemoryMb": null,
+        "callableTrigger": {},
+        "concurrency": 10,
+        "ingressSettings": null,
+        "labels": {},
+        "maxInstances": 2,
+        "minInstances": null,
+        "platform": "gcfv2",
+        "region": [
+          "asia-south1"
+        ],
+        "secretEnvironmentVariables": [
+          {
+            "key": "ORDER_CURSOR_HMAC_KEY"
+          }
+        ],
+        "serviceAccountEmail": null,
+        "timeoutSeconds": 30,
+        "vpc": null
+      }
+    },
+    "listAdminOrders": {
+      "kind": "callable",
+      "endpoint": {
+        "availableMemoryMb": null,
+        "callableTrigger": {},
+        "concurrency": 10,
+        "ingressSettings": null,
+        "labels": {},
+        "maxInstances": 2,
+        "minInstances": null,
+        "platform": "gcfv2",
+        "region": [
+          "asia-south1"
+        ],
+        "secretEnvironmentVariables": [
+          {
+            "key": "ORDER_CURSOR_HMAC_KEY"
+          }
+        ],
+        "serviceAccountEmail": null,
+        "timeoutSeconds": 30,
+        "vpc": null
+      }
+    },
+    "listAdminPendingMediaUploads": {
+      "kind": "callable",
+      "endpoint": {
+        "availableMemoryMb": 256,
+        "callableTrigger": {},
+        "concurrency": 10,
+        "ingressSettings": null,
+        "labels": {},
+        "maxInstances": 2,
+        "minInstances": null,
+        "platform": "gcfv2",
+        "region": [
+          "asia-south1"
+        ],
+        "serviceAccountEmail": null,
+        "timeoutSeconds": 30,
+        "vpc": null
+      }
+    },
+    "listAdminProducts": {
+      "kind": "callable",
+      "endpoint": {
+        "availableMemoryMb": null,
+        "callableTrigger": {},
+        "concurrency": 10,
+        "ingressSettings": null,
+        "labels": {},
+        "maxInstances": 2,
+        "minInstances": null,
+        "platform": "gcfv2",
+        "region": [
+          "asia-south1"
+        ],
+        "serviceAccountEmail": null,
+        "timeoutSeconds": 30,
+        "vpc": null
+      }
+    },
+    "listAdminStockMovements": {
+      "kind": "callable",
+      "endpoint": {
+        "availableMemoryMb": null,
+        "callableTrigger": {},
+        "concurrency": 10,
+        "ingressSettings": null,
+        "labels": {},
+        "maxInstances": 2,
+        "minInstances": null,
+        "platform": "gcfv2",
+        "region": [
+          "asia-south1"
+        ],
+        "serviceAccountEmail": null,
+        "timeoutSeconds": 30,
+        "vpc": null
+      }
+    },
+    "listAdminVariants": {
+      "kind": "callable",
+      "endpoint": {
+        "availableMemoryMb": null,
+        "callableTrigger": {},
+        "concurrency": 10,
+        "ingressSettings": null,
+        "labels": {},
+        "maxInstances": 2,
+        "minInstances": null,
+        "platform": "gcfv2",
+        "region": [
+          "asia-south1"
+        ],
+        "serviceAccountEmail": null,
+        "timeoutSeconds": 30,
+        "vpc": null
+      }
+    },
+    "listPromotionProducts": {
+      "kind": "callable",
+      "endpoint": {
+        "availableMemoryMb": null,
+        "callableTrigger": {},
+        "concurrency": 10,
+        "ingressSettings": null,
+        "labels": {},
+        "maxInstances": 2,
+        "minInstances": null,
+        "platform": "gcfv2",
+        "region": [
+          "asia-south1"
+        ],
+        "serviceAccountEmail": null,
+        "timeoutSeconds": 30,
+        "vpc": null
+      }
+    },
+    "processOrderMetricContributions": {
+      "kind": "schedule",
+      "endpoint": {
+        "availableMemoryMb": null,
+        "concurrency": null,
+        "ingressSettings": null,
+        "labels": {},
+        "maxInstances": 1,
+        "minInstances": null,
+        "platform": "gcfv2",
+        "region": [
+          "asia-south1"
+        ],
+        "scheduleTrigger": {
+          "retryConfig": {},
+          "schedule": "every 5 minutes"
+        },
+        "serviceAccountEmail": null,
+        "timeoutSeconds": 60,
+        "vpc": null
+      }
+    },
+    "publishAdminBanner": {
+      "kind": "callable",
+      "endpoint": {
+        "availableMemoryMb": null,
+        "callableTrigger": {},
+        "concurrency": 10,
+        "ingressSettings": null,
+        "labels": {},
+        "maxInstances": 2,
+        "minInstances": null,
+        "platform": "gcfv2",
+        "region": [
+          "asia-south1"
+        ],
+        "serviceAccountEmail": null,
+        "timeoutSeconds": 30,
+        "vpc": null
+      }
+    },
+    "publishAdminCampaign": {
+      "kind": "callable",
+      "endpoint": {
+        "availableMemoryMb": null,
+        "callableTrigger": {},
+        "concurrency": 10,
+        "ingressSettings": null,
+        "labels": {},
+        "maxInstances": 2,
+        "minInstances": null,
+        "platform": "gcfv2",
+        "region": [
+          "asia-south1"
+        ],
+        "serviceAccountEmail": null,
+        "timeoutSeconds": 30,
+        "vpc": null
+      }
+    },
+    "publishAdminHomeSection": {
+      "kind": "callable",
+      "endpoint": {
+        "availableMemoryMb": null,
+        "callableTrigger": {},
+        "concurrency": 10,
+        "ingressSettings": null,
+        "labels": {},
+        "maxInstances": 2,
+        "minInstances": null,
+        "platform": "gcfv2",
+        "region": [
+          "asia-south1"
+        ],
+        "serviceAccountEmail": null,
+        "timeoutSeconds": 30,
+        "vpc": null
+      }
+    },
+    "publishAdminProduct": {
+      "kind": "callable",
+      "endpoint": {
+        "availableMemoryMb": null,
+        "callableTrigger": {},
+        "concurrency": 10,
+        "ingressSettings": null,
+        "labels": {},
+        "maxInstances": 2,
+        "minInstances": null,
+        "platform": "gcfv2",
+        "region": [
+          "asia-south1"
+        ],
+        "serviceAccountEmail": null,
+        "timeoutSeconds": 30,
+        "vpc": null
+      }
+    },
+    "reconcileAdminCatalogOperation": {
+      "kind": "callable",
+      "endpoint": {
+        "availableMemoryMb": null,
+        "callableTrigger": {},
+        "concurrency": 10,
+        "ingressSettings": null,
+        "labels": {},
+        "maxInstances": 2,
+        "minInstances": null,
+        "platform": "gcfv2",
+        "region": [
+          "asia-south1"
+        ],
+        "serviceAccountEmail": null,
+        "timeoutSeconds": 30,
+        "vpc": null
+      }
+    },
+    "reconcileAdminInventoryOperation": {
+      "kind": "callable",
+      "endpoint": {
+        "availableMemoryMb": null,
+        "callableTrigger": {},
+        "concurrency": 10,
+        "ingressSettings": null,
+        "labels": {},
+        "maxInstances": 2,
+        "minInstances": null,
+        "platform": "gcfv2",
+        "region": [
+          "asia-south1"
+        ],
+        "serviceAccountEmail": null,
+        "timeoutSeconds": 30,
+        "vpc": null
+      }
+    },
+    "reconcileAdminMarketingOperation": {
+      "kind": "callable",
+      "endpoint": {
+        "availableMemoryMb": null,
+        "callableTrigger": {},
+        "concurrency": 10,
+        "ingressSettings": null,
+        "labels": {},
+        "maxInstances": 2,
+        "minInstances": null,
+        "platform": "gcfv2",
+        "region": [
+          "asia-south1"
+        ],
+        "serviceAccountEmail": null,
+        "timeoutSeconds": 30,
+        "vpc": null
+      }
+    },
+    "reconcileAdminOrderOperation": {
+      "kind": "callable",
+      "endpoint": {
+        "availableMemoryMb": null,
+        "callableTrigger": {},
+        "concurrency": 10,
+        "ingressSettings": null,
+        "labels": {},
+        "maxInstances": 2,
+        "minInstances": null,
+        "platform": "gcfv2",
+        "region": [
+          "asia-south1"
+        ],
+        "serviceAccountEmail": null,
+        "timeoutSeconds": 30,
+        "vpc": null
+      }
+    },
+    "refreshInventoryAvailability": {
+      "kind": "event",
+      "endpoint": {
+        "availableMemoryMb": null,
+        "concurrency": 10,
+        "eventTrigger": {
+          "eventFilterPathPatterns": {
+            "document": "inventory/{variantId}"
+          },
+          "eventFilters": {
+            "database": "(default)",
+            "namespace": "(default)"
+          },
+          "eventType": "google.cloud.firestore.document.v1.written",
+          "retry": true
+        },
+        "ingressSettings": null,
+        "labels": {},
+        "maxInstances": 2,
+        "minInstances": null,
+        "platform": "gcfv2",
+        "region": [
+          "asia-south1"
+        ],
+        "serviceAccountEmail": null,
+        "timeoutSeconds": null,
+        "vpc": null
+      }
+    },
+    "saveAdminBanner": {
+      "kind": "callable",
+      "endpoint": {
+        "availableMemoryMb": null,
+        "callableTrigger": {},
+        "concurrency": 10,
+        "ingressSettings": null,
+        "labels": {},
+        "maxInstances": 2,
+        "minInstances": null,
+        "platform": "gcfv2",
+        "region": [
+          "asia-south1"
+        ],
+        "serviceAccountEmail": null,
+        "timeoutSeconds": 30,
+        "vpc": null
+      }
+    },
+    "saveAdminBrand": {
+      "kind": "callable",
+      "endpoint": {
+        "availableMemoryMb": null,
+        "callableTrigger": {},
+        "concurrency": 10,
+        "ingressSettings": null,
+        "labels": {},
+        "maxInstances": 2,
+        "minInstances": null,
+        "platform": "gcfv2",
+        "region": [
+          "asia-south1"
+        ],
+        "serviceAccountEmail": null,
+        "timeoutSeconds": 30,
+        "vpc": null
+      }
+    },
+    "saveAdminCampaign": {
+      "kind": "callable",
+      "endpoint": {
+        "availableMemoryMb": null,
+        "callableTrigger": {},
+        "concurrency": 10,
+        "ingressSettings": null,
+        "labels": {},
+        "maxInstances": 2,
+        "minInstances": null,
+        "platform": "gcfv2",
+        "region": [
+          "asia-south1"
+        ],
+        "serviceAccountEmail": null,
+        "timeoutSeconds": 30,
+        "vpc": null
+      }
+    },
+    "saveAdminCategory": {
+      "kind": "callable",
+      "endpoint": {
+        "availableMemoryMb": null,
+        "callableTrigger": {},
+        "concurrency": 10,
+        "ingressSettings": null,
+        "labels": {},
+        "maxInstances": 2,
+        "minInstances": null,
+        "platform": "gcfv2",
+        "region": [
+          "asia-south1"
+        ],
+        "serviceAccountEmail": null,
+        "timeoutSeconds": 30,
+        "vpc": null
+      }
+    },
+    "saveAdminHomeSection": {
+      "kind": "callable",
+      "endpoint": {
+        "availableMemoryMb": null,
+        "callableTrigger": {},
+        "concurrency": 10,
+        "ingressSettings": null,
+        "labels": {},
+        "maxInstances": 2,
+        "minInstances": null,
+        "platform": "gcfv2",
+        "region": [
+          "asia-south1"
+        ],
+        "serviceAccountEmail": null,
+        "timeoutSeconds": 30,
+        "vpc": null
+      }
+    },
+    "saveAdminProduct": {
+      "kind": "callable",
+      "endpoint": {
+        "availableMemoryMb": null,
+        "callableTrigger": {},
+        "concurrency": 10,
+        "ingressSettings": null,
+        "labels": {},
+        "maxInstances": 2,
+        "minInstances": null,
+        "platform": "gcfv2",
+        "region": [
+          "asia-south1"
+        ],
+        "serviceAccountEmail": null,
+        "timeoutSeconds": 30,
+        "vpc": null
+      }
+    },
+    "saveAdminVariant": {
+      "kind": "callable",
+      "endpoint": {
+        "availableMemoryMb": null,
+        "callableTrigger": {},
+        "concurrency": 10,
+        "ingressSettings": null,
+        "labels": {},
+        "maxInstances": 2,
+        "minInstances": null,
+        "platform": "gcfv2",
+        "region": [
+          "asia-south1"
+        ],
+        "serviceAccountEmail": null,
+        "timeoutSeconds": 30,
+        "vpc": null
+      }
+    },
+    "setAdminBannerActive": {
+      "kind": "callable",
+      "endpoint": {
+        "availableMemoryMb": null,
+        "callableTrigger": {},
+        "concurrency": 10,
+        "ingressSettings": null,
+        "labels": {},
+        "maxInstances": 2,
+        "minInstances": null,
+        "platform": "gcfv2",
+        "region": [
+          "asia-south1"
+        ],
+        "serviceAccountEmail": null,
+        "timeoutSeconds": 30,
+        "vpc": null
+      }
+    },
+    "setAdminBrandActive": {
+      "kind": "callable",
+      "endpoint": {
+        "availableMemoryMb": null,
+        "callableTrigger": {},
+        "concurrency": 10,
+        "ingressSettings": null,
+        "labels": {},
+        "maxInstances": 2,
+        "minInstances": null,
+        "platform": "gcfv2",
+        "region": [
+          "asia-south1"
+        ],
+        "serviceAccountEmail": null,
+        "timeoutSeconds": 30,
+        "vpc": null
+      }
+    },
+    "setAdminCampaignActive": {
+      "kind": "callable",
+      "endpoint": {
+        "availableMemoryMb": null,
+        "callableTrigger": {},
+        "concurrency": 10,
+        "ingressSettings": null,
+        "labels": {},
+        "maxInstances": 2,
+        "minInstances": null,
+        "platform": "gcfv2",
+        "region": [
+          "asia-south1"
+        ],
+        "serviceAccountEmail": null,
+        "timeoutSeconds": 30,
+        "vpc": null
+      }
+    },
+    "setAdminCategoryActive": {
+      "kind": "callable",
+      "endpoint": {
+        "availableMemoryMb": null,
+        "callableTrigger": {},
+        "concurrency": 10,
+        "ingressSettings": null,
+        "labels": {},
+        "maxInstances": 2,
+        "minInstances": null,
+        "platform": "gcfv2",
+        "region": [
+          "asia-south1"
+        ],
+        "serviceAccountEmail": null,
+        "timeoutSeconds": 30,
+        "vpc": null
+      }
+    },
+    "setAdminHomeSectionActive": {
+      "kind": "callable",
+      "endpoint": {
+        "availableMemoryMb": null,
+        "callableTrigger": {},
+        "concurrency": 10,
+        "ingressSettings": null,
+        "labels": {},
+        "maxInstances": 2,
+        "minInstances": null,
+        "platform": "gcfv2",
+        "region": [
+          "asia-south1"
+        ],
+        "serviceAccountEmail": null,
+        "timeoutSeconds": 30,
+        "vpc": null
+      }
+    },
+    "setAdminVariantActive": {
+      "kind": "callable",
+      "endpoint": {
+        "availableMemoryMb": null,
+        "callableTrigger": {},
+        "concurrency": 10,
+        "ingressSettings": null,
+        "labels": {},
+        "maxInstances": 2,
+        "minInstances": null,
+        "platform": "gcfv2",
+        "region": [
+          "asia-south1"
+        ],
+        "serviceAccountEmail": null,
+        "timeoutSeconds": 30,
+        "vpc": null
+      }
+    },
+    "transitionAdminOrder": {
+      "kind": "callable",
+      "endpoint": {
+        "availableMemoryMb": null,
+        "callableTrigger": {},
+        "concurrency": 10,
+        "ingressSettings": null,
+        "labels": {},
+        "maxInstances": 2,
+        "minInstances": null,
+        "platform": "gcfv2",
+        "region": [
+          "asia-south1"
+        ],
+        "serviceAccountEmail": null,
+        "timeoutSeconds": 30,
+        "vpc": null
+      }
+    },
+    "updateAdminCoupon": {
+      "kind": "callable",
+      "endpoint": {
+        "availableMemoryMb": null,
+        "callableTrigger": {},
+        "concurrency": 10,
+        "ingressSettings": null,
+        "labels": {},
+        "maxInstances": 2,
+        "minInstances": null,
+        "platform": "gcfv2",
+        "region": [
+          "asia-south1"
+        ],
+        "serviceAccountEmail": null,
+        "timeoutSeconds": 30,
+        "vpc": null
+      }
+    },
+    "validateCoupon": {
+      "kind": "callable",
+      "endpoint": {
+        "availableMemoryMb": null,
+        "callableTrigger": {},
+        "concurrency": 10,
+        "ingressSettings": null,
+        "labels": {},
+        "maxInstances": 2,
+        "minInstances": null,
+        "platform": "gcfv2",
+        "region": [
+          "asia-south1"
+        ],
+        "serviceAccountEmail": null,
+        "timeoutSeconds": 30,
+        "vpc": null
+      }
+    }
+  },
+  "indexes": [
+    {
+      "collectionGroup": "products",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "status",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "updatedAt",
+          "order": "DESCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "products",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "categoryId",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "status",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "updatedAt",
+          "order": "DESCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "products",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "brandId",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "status",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "updatedAt",
+          "order": "DESCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "products",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "status",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "normalizedName",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "variants",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "active",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "sortOrder",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "items",
+      "queryScope": "COLLECTION_GROUP",
+      "fields": [
+        {
+          "fieldPath": "active",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "productId",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "categories",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "active",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "sortOrder",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "categories",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "parentId",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "sortOrder",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "categories",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "parentId",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "active",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "sortOrder",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "categories",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "path",
+          "arrayConfig": "CONTAINS"
+        },
+        {
+          "fieldPath": "active",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "brands",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "active",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "sortOrder",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "products",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "status",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "brandId",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "banners",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "active",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "actionType",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "actionValue",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "products",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "status",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "featured",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "sortOrder",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "products",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "status",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "newArrival",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "publishedAt",
+          "order": "DESCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "products",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "status",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "categoryId",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "sortOrder",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "products",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "status",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "categoryId",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "minPriceMinor",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "products",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "status",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "categoryId",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "minPriceMinor",
+          "order": "DESCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "products",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "status",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "categoryId",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "ratingAverage",
+          "order": "DESCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "banners",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "placement",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "active",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "sortOrder",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "orders",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "userId",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "placedAt",
+          "order": "DESCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "orders",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "status",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "placedAt",
+          "order": "DESCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "orders",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "schemaVersion",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "status",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "currency",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "payment.method",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "placedAt",
+          "order": "DESCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "orders",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "userId",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "status",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "placedAt",
+          "order": "DESCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "orders",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "schemaVersion",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "status",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "currency",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "placedAt",
+          "order": "DESCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "orders",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "schemaVersion",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "status",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "currency",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "placedAt",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "orders",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "schemaVersion",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "status",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "currency",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "totalMinor",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "notifications",
+      "queryScope": "COLLECTION_GROUP",
+      "fields": [
+        {
+          "fieldPath": "readAt",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "createdAt",
+          "order": "DESCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "mediaUploadTickets",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "uid",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "state",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "createdAt",
+          "order": "DESCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "mediaAssets",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "status",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "createdAt",
+          "order": "DESCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "mediaAssets",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "contentType",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "createdAt",
+          "order": "DESCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "mediaAssets",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "status",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "contentType",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "createdAt",
+          "order": "DESCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "mediaAssets",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "status",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "normalizedName",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "mediaAssets",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "contentType",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "normalizedName",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "mediaAssets",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "status",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "contentType",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "normalizedName",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "mediaAssets",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "sha256",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "status",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "inventory",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "productId",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "available",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "__name__",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "orderMetricContributions",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "lane",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "sequence",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "__name__",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "orderMetricReceipts",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "generation",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "lane",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "stockMovements",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "variantId",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "createdAt",
+          "order": "DESCENDING"
+        },
+        {
+          "fieldPath": "__name__",
+          "order": "DESCENDING"
+        }
+      ]
+    }
+  ],
+  "fieldOverrides": [
+    {
+      "collectionGroup": "marketingCouponRecoveryCodes",
+      "fieldPath": "couponCodeExpiresAt",
+      "ttl": true,
+      "indexes": []
+    },
+    {
+      "collectionGroup": "products",
+      "fieldPath": "description",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "products",
+      "fieldPath": "specifications",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "products",
+      "fieldPath": "images",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "categories",
+      "fieldPath": "description",
+      "indexes": []
+    }
+  ],
+  "files": {
+    ".github/workflows/deploy-c6-staging.yml": "eb97695321910684e764669aeb3a7408d9e0f108e6e70caa83a4595d1a473a2c",
+    ".github/workflows/deploy-staging.yml": "44482d6bde6760ac3db9a5029ab04947eb0afdb40b98465f3c5850c8c2b6f26c",
+    ".github/workflows/pr-validation.yml": "20e7baa49ea0ae60207600b9a6bda6e4a28392a628083d236d0ef2ff00602d33",
+    "deployment-toolchain/c5-reviewed-manifest.json": "e3e74a4e9aaba731cf498eaef15e69590746260ff2b7ed4127107b08c9385c29",
+    "deployment-toolchain/c6-reviewed-manifest.json": "38fb45265a8b13ab24b0cac55c557ac04ed94af17c4b2e0f44eb28aefd5ff0b0",
+    "deployment-toolchain/package-lock.json": "1263c68681865925942c0cb8f314762da536996ee72f7c812c4b8dd0da4f6a5d",
+    "deployment-toolchain/package.json": "ce649509c689a106a5f339a5d4308a93ee79b1f51d354260e91fb1d975437fff",
+    "deployment-toolchain/scripts/c5-artifact.mjs": "eec68c650f3bed78137fd711ad6aff8238aacdbbf44199f597d2dd353edaf322",
+    "deployment-toolchain/scripts/c5-artifact.test.mjs": "5dbb8a6ed3ca7a9d26f2d1203f016471c9d0453fb6fc27c2062e3d035cdcdb71",
+    "deployment-toolchain/scripts/c6-artifact.mjs": "4fa4dcaaefaf9fb8828ca12668269491adfe255124d952b4362897dd667f9301",
+    "deployment-toolchain/scripts/c6-artifact.test.mjs": "0599b17c7d305a212006fae145fb4dc551681539465c3bb6a42e08fd47470840",
+    "deployment-toolchain/scripts/c7-artifact.mjs": "1ddc8bcc47ebc5c4adf4e5c325c9a3727f07de010a5a714a3794c324d910bb96",
+    "deployment-toolchain/scripts/c7-artifact.test.mjs": "c2f949bc85a35f04c1a5a9746b11ddf4aade96284dae7a7986a7542da5acb536",
+    "firebase.json": "b63e3faddf689b759da8b0ed53b77f8cc1ff0734f4718a7001dcf1e4f90c518d",
+    "firestore.indexes.json": "b238a76628e2896609c8b461aab7244475fa58cec891e533cb9584b51ade420f",
+    "firestore.rules": "b099ce0a6605d1efc3a5a72fddf731e6eb07b2b05b74d1b7101714628df33905",
+    "functions/admin-authorization.js": "eb3c80af0fa86445666119c41ff925c10047c2e469a502def7f8daa4df68b4c0",
+    "functions/admin-authorization.test.js": "08fb8ff6af65d8cea0fae64337a1ff6b01a2218d038af2f893ca6c330137c612",
+    "functions/admin-roles.js": "ddb3dbae7177ecde353f5344c5d3d0535aaaebaf2202995e2358bb70787b5b2c",
+    "functions/admin-roles.test.js": "6eb1e52c56a6f2c44a6b674d1a6f9f55a559cedddd1f6e0a1c8d24e7732bc216",
+    "functions/admin/catalog/banner-destinations.js": "5c66c71d00768168900752a686cb01168495accbb88b22b38b3dd77e6a9fbe51",
+    "functions/admin/catalog/banner-destinations.test.js": "7807d45fe3f09dcb2a4b1095600ad70c990abcb89e81f77d04323909eaf8ac08",
+    "functions/admin/catalog/catalog-callables.js": "c24d83c048a95c9d133dff7630698d814ed981af69bb0ffd1afcb0615f49694d",
+    "functions/admin/catalog/catalog-cursor.js": "a2e9ba43c1ac55b17f95ce059b909818ad9293dd9f6496681d0869fba03fcbd5",
+    "functions/admin/catalog/catalog-integration-test.js": "d793222d25cc486481fd9e76186ba3e48b077bd77da63ade842c0717a804d93c",
+    "functions/admin/catalog/catalog-keys.js": "490724931fea626dc12fbd859554771f5ed74b2737698d302b38eb758458e6a5",
+    "functions/admin/catalog/catalog-lifecycle.js": "ff5d9a9581ff979767b48fe0721c4554a448b830627a2920032deb8a0f9a2143",
+    "functions/admin/catalog/catalog-migration.js": "0a2b41a4b6d18111f70bfcc63a54749051759196bf325935d8ec90bdb2fc4d96",
+    "functions/admin/catalog/catalog-repository.js": "7941d0a26abae6a53792b0ad5e661e0fb4b0ccddd2584b1799ed4493b5d20c7c",
+    "functions/admin/catalog/catalog-response.test.js": "b92adf03428644f271c4a181e67a724e572214f57a0828f9743214637016d765",
+    "functions/admin/catalog/catalog-support.js": "920abaf7d66ed9dcf8c25a235ba07930208ae32f955606e585ea50f8a61c553b",
+    "functions/admin/catalog/catalog-support.test.js": "48682e99b793bc60eee5ce52bbbe0f60e24bb5e8804c1166c83362770140c840",
+    "functions/admin/catalog/catalog-validation.js": "5bb26b4d3f1eeb16082e380b1a90a6159f4cb5aca70486e75dafd18ef9a2a4f8",
+    "functions/admin/catalog/catalog-validation.test.js": "46b7408a0c33d6c37b0edab1ecf7173ebcad31478c13ecc5868dcf142f6c4184",
+    "functions/admin/catalog/migrate-catalog.js": "962cf720415767de23e7be163814eb217c556cedda6a0aef1456b88480d1b59d",
+    "functions/admin/catalog/product-callables.js": "3db4d39257c663483aab19dcc9d207488d8ddbc6fa5d4fd90fc7afadd2a87972",
+    "functions/admin/catalog/product-integration-test.js": "c7b15f11cdb66a182bc01354bbac6f9c82ecf75d35e9b49ad1400c7af92f1740",
+    "functions/admin/catalog/product-repository.js": "33546bdc15985f908fc490d15d84f02a13e497cf365954da97bbb8cb01ab668c",
+    "functions/admin/catalog/product-validation.js": "cd4200df84bbae2a00a6838d182dc2c8d3da9232b0239a96eef2b86285f7847a",
+    "functions/admin/catalog/product-validation.test.js": "e813dadca3795cd5cc5ca07848ea67911bea9ab5ce855b1a13dd5063ea84f2eb",
+    "functions/admin/catalog/variant-repository.js": "f1d97779fabae70bdd89653c6fa6e04d7e20f7b31b18a592ad211d12c724698c",
+    "functions/admin/dashboard/dashboard-metrics.js": "27338a22ed315771bcfa27379659ea03399fccd360f7f690ea14f6f108ecfa41",
+    "functions/admin/dashboard/dashboard-metrics.test.js": "1a3d906f8e3f13020f9c20bac594a5d41a6f54d0a5764881a1b66d32a5770ebf",
+    "functions/admin/dashboard/dashboard-repository.js": "f634b75fbc08a995cd11eaf6ac3cc95b30fe498cdf4d9678da88e6a1e5592565",
+    "functions/admin/dashboard/dashboard-repository.test.js": "40d7c42c09943a901034f1e83d1969c7dedbf5ec115e333797d019f5d6c14e49",
+    "functions/admin/dashboard/dashboard-service.js": "8c0d02fe1e50c8aeaa15aa0a6506631d95ccbbcd82554545edb0c400031b81ad",
+    "functions/admin/dashboard/dashboard-validation.js": "41484cbf642cccfbdffebbb702e6c360e1187982247284005be604406d1bc568",
+    "functions/admin/dashboard/get-admin-dashboard.js": "25ba97df10a15e4042e1148c55b4edb2c4b95a02b0951dcc15da5ec830982e1d",
+    "functions/admin/dashboard/get-admin-dashboard.test.js": "358111115b9985d1004ed82f4b76c23f7d7dccfe1445f4ad3578b25d7c21f2ef",
+    "functions/admin/dashboard/order-metrics/emulator-metrics.js": "d4f800f0b76df598df8de065097384b43283ba31b702fd598b4dfcb5b31d7159",
+    "functions/admin/dashboard/order-metrics/metric-certification.js": "951c16eae0279e13cc79ffd1134917c2532706dcf58cf4de9d2730fb7460b1b0",
+    "functions/admin/dashboard/order-metrics/metric-dashboard.js": "dea37e67acef905f611cde99c333581ed1f4199478bc417bd63a087dbbc6a407",
+    "functions/admin/dashboard/order-metrics/metric-emulator-test.js": "0d7168097486fc632ed1cf4d52af648a9e2d70156e1afb9585fdddba94fd764f",
+    "functions/admin/dashboard/order-metrics/metric-initialization.js": "ea2e72c120f4fe107a274348842554cbfe2eb0d3c7f26a026354c83483a73958",
+    "functions/admin/dashboard/order-metrics/metric-load-emulator-test.js": "4701f922bf17e82a396488eb9446f13e74d2b7afec713e74a46f201792f29b15",
+    "functions/admin/dashboard/order-metrics/metric-policy.js": "0eed690669ee8ab5f4ebb066d30e78b7594bfe2030addd7f3a08b3ee162ebacb",
+    "functions/admin/dashboard/order-metrics/metric-policy.test.js": "cda65bcefde90037390dddcc06b2bd3f83daa84c2a6d0967465136733da211ae",
+    "functions/admin/dashboard/order-metrics/metric-processor.js": "12da42ef09bb145f965194d87f9135ef8f009e6c4f4b62102a58873cbcebade5",
+    "functions/admin/dashboard/order-metrics/metric-reconciliation.js": "bcc0d27a0ba4e94f0bb113c92a88101d0e17b79e3a09572bbff4ebce5cedd2c6",
+    "functions/admin/dashboard/order-metrics/metric-recovery-emulator-test.js": "18665fd9411e91285969018e2e74ae1abda193c6ab25af21569b661903560021",
+    "functions/admin/dashboard/order-metrics/metric-registration.js": "076b77a47316860856f2d4a62924f2fc240ac83c6f86c03ab25ac32c7e6bc948",
+    "functions/admin/dashboard/order-metrics/metric-scheduled-emulator-test.js": "6719f380fe9d8c46aaffcbac123d57f107ab0526875e4e2b7980c13581186e88",
+    "functions/admin/inventory/inventory-callables.js": "1e83531295acd1b33bdafd3077aa97a40c4537b6a137796f3259447e19df32c7",
+    "functions/admin/inventory/inventory-checkout.js": "922f81d3ed14e9a66fe836d2737d637d20baa5cc037edd12fab59710961a88bd",
+    "functions/admin/inventory/inventory-integration-test.js": "d8042033993972eec9d94399e2c96f211e5e492717c1e9323a494ab7e433c62e",
+    "functions/admin/inventory/inventory-migration.js": "b4274db557d05946d40dacf5a3011b32c390a10a138a46962bf45d4adf637edc",
+    "functions/admin/inventory/inventory-model.js": "c6cf4e25da0d46ccc9ccb7ac32ea22b94195c8734f24cff4089744d90b7a7132",
+    "functions/admin/inventory/inventory-projection.js": "53bfeab96b3c6a98ef745e73e2b0664836febab474e8306d82e5ec514f4ee5c7",
+    "functions/admin/inventory/inventory-repository.js": "43437187f40ad8b2c6ac90dc6a0342b126d30da63d068288e706aea00975c38b",
+    "functions/admin/inventory/inventory-validation.js": "b358a7e1b2c3a95c37a34a4b698f1ca87d0b16d301803cda7b9624c2dc62a553",
+    "functions/admin/inventory/inventory-validation.test.js": "fd1ff4b73c8b4ea4a91038a85bf75c2c59d6fd139552f1168ee04a04976fb09e",
+    "functions/admin/inventory/migrate-inventory.js": "d02bb46d29962a160939d53abcb3f1e800b59e4b1455889fe0a497f0ddc4e4e8",
+    "functions/admin/inventory/reconcile-availability.js": "d275042c769e133acba85068e2c5229de7c7dd321390912336177c028892ed39",
+    "functions/admin/marketing/banner-callables.js": "e988c05bc910a65fd726ac3a99c9cab3fbdfc90281a6c3e3e393668d28330ad8",
+    "functions/admin/marketing/banner-integration-test.js": "6221076dab658a2a538203ced80a7509f17800dd0db732e5baab28fabb24ff24",
+    "functions/admin/marketing/banner-references.js": "001d1ea48750ac9db91823dedc312aa220880c3762c73e98af774f81503881e1",
+    "functions/admin/marketing/banner-references.test.js": "608d622fe7459617c987187297b26a544aae68821a054c5cddeb2560576ec7ff",
+    "functions/admin/marketing/banner-repository.js": "93133e7daa435a4c6c553e8d69cf08f8fd79a85e0147a266e3ef3ee20a8057c0",
+    "functions/admin/marketing/banner-validation.js": "04c4c0636036c795600824b549c820dcd1aec965fb2037f9dc16c02a6cea2ba6",
+    "functions/admin/marketing/banner-validation.test.js": "bc106df01db2d0333debf5940a550bc74fcefd709e50ed0383404edc447b48e7",
+    "functions/admin/marketing/campaign-repository.js": "daff5977fa488c5c997b63eeb54ff832e6bc11ae018439fdda3eabcbf0ccf1f3",
+    "functions/admin/marketing/campaign-validation.js": "94bdb2cbca72454324e4303df81078d20a5817fb41f6bcbfadf2b4860e70789d",
+    "functions/admin/marketing/checkout-pricing.js": "c63418343ccbf783a8d323d64f7f8bdd408dc73595f68cc930b532d4f6fe2532",
+    "functions/admin/marketing/coupon-recovery.test.js": "e698ec98e202f96c8060202e8c8ba36b4cbf47304ed88e6e13a2d9399e9413c9",
+    "functions/admin/marketing/coupon-repository.js": "7636c85e0277f531168207bddc2c4b49d0daf6c3c230a6eebd721fe684a1f881",
+    "functions/admin/marketing/coupon-validation.js": "4f09a8c52d67dc69df05ccbcc6ea68771b69fb617ae45bd7a5a52ef7de43889d",
+    "functions/admin/marketing/home-section-repository.js": "41c037115c8edc1b2f59cd0b2fc7d508666f8675433367dae637e7a9c29af092",
+    "functions/admin/marketing/home-section-repository.test.js": "0c59f2e71c82e8a3208c425bcc568ef9dbc2aef66b369d813f29ff85ab457f79",
+    "functions/admin/marketing/home-section-validation.js": "2764d20e28875eaceaac2793128308f46c2f3a4b16cd316a165efcf715b07a9c",
+    "functions/admin/marketing/marketing-callables.js": "e7e5e39dec9e1dfaf57d202891a9c734a90d73268bc91841b595d6ab852f1e5f",
+    "functions/admin/marketing/marketing-core.js": "c8362408a6bb5ed8af3ff1a6bdb6c96a247f367ce5760db364ad7d7964a6c7b0",
+    "functions/admin/marketing/marketing-integration-test.js": "e456d3b12920a7692707d9c9b9cdb9bcd1d0821e45aeff780ba52018c977cb53",
+    "functions/admin/marketing/marketing-validation.test.js": "e48840d06c6f222b3f607258ee653fc6b0bc985cb2180ddad2a1d56e77acafca",
+    "functions/admin/marketing/pricing.js": "6af310d22d6197002497d22a69ad8708b20d025331c6493a0e44ef82f4053911",
+    "functions/admin/marketing/pricing.test.js": "ff69699022b977d9d5ee39476a4e044765647467e73573690a95204ad2f7ebdc",
+    "functions/admin/marketing/public-card-pricing.js": "38cdad66b3c6e2c42edb61cb34e1fa8af6459b22d1e4017f0f2498bc22fd84a7",
+    "functions/admin/marketing/public-card-pricing.test.js": "a1c7cec3e39c3625f4e4adaae00a6b8ae769e1bab34eace6245bbd24e52942cb",
+    "functions/admin/marketing/public-marketing.js": "2f0318f0bc6fb02c63a71092b3ccafa227ec49fa1fb51c10b38c5e7bf99aa288",
+    "functions/admin/media/legacy-media-backfill.js": "75311696178c19625ac78cfbe5dc145347b095c410fc1bc1562d7202156174d2",
+    "functions/admin/media/legacy-media-inspect.js": "77c9f579fb30e0448c562d60d5fbce6f3a67c645191777a0d5b0042a4c6298ac",
+    "functions/admin/media/legacy-media-inspect.test.js": "5f2dee831be077f39c5ce83e39d51bfa32bc9a9fed3baf81da37b3cf407ffa99",
+    "functions/admin/media/media-callables.js": "cd6db5a6a55edfc7fde3134b752dd9bc13071b8fbb68456db321afc99ba3e275",
+    "functions/admin/media/media-integration-test.js": "43304d995a6189f90c8587daea587dd9c3cdd0be46cced57783107be821cd6c1",
+    "functions/admin/media/media-processing.js": "f160feba3e435240089da7512a8cfb835b37eb957a97306cef06bca8576d0171",
+    "functions/admin/media/media-processing.test.js": "eef5e54932a7a0b99c753217cc6e54724853217e73e4c82975f155d2574871fb",
+    "functions/admin/media/media-repository.js": "a605226ca66a8356f64289c3c9f610e075d5f17aa70b8dcb084ea634257c1ae7",
+    "functions/admin/media/media-validation.js": "47ebe5d23702a50b53c2cd56418809f44a407ca272e664e0a15039e323ae88b2",
+    "functions/admin/media/media-validation.test.js": "e8008aaba9474492df19235ad33725340be7bdf4514f42b38a8cc6bcf246bd75",
+    "functions/admin/media/migrate-legacy-media.js": "47ca38792aa41bb88c85c94b81b0867a96e1e6ec256348d4da61a2caef6c4cb1",
+    "functions/admin/orders/order-callable-integration-test.js": "5ee9b0c77b1414d3cd9306e05501f4050aa037305ac38460311776b0b9d9da5b",
+    "functions/admin/orders/order-callables.js": "3814ad2605f80e58894234f3daa270f83ad25c829dde6c97247bb126a1d5c6d3",
+    "functions/admin/orders/order-callables.test.js": "bad3f6900cfec9586b306085fe563e4f926571d4d1458bec5b0af4e44e9e3fea",
+    "functions/admin/orders/order-cursor.js": "100139e653e1e0c863a4cb4c22b8400d331775fc073a557fa1acf7141e0f810e",
+    "functions/admin/orders/order-cursor.test.js": "12df60395c6cd6fdb70a8f6713466a15d04a9a31169d042b2bdcaa925572dea0",
+    "functions/admin/orders/order-integration-test.js": "b71135469333caed82684618cc945c9ec6a8915390cce7671b23ad30bfd4ef0d",
+    "functions/admin/orders/order-lifecycle.js": "303290f3fcf7b35077739f354eafc0310ca2763b868a8de2cad3bb4036f3c5ec",
+    "functions/admin/orders/order-mutation-integration-test.js": "e3558a791ec13f38728f79d3b467dcb7fa55097ebbdbcbdf98c90da6dc616be1",
+    "functions/admin/orders/order-recovery.js": "80d547ee4ea1d902c05fc2d68bc38c1f11e53a4ee1a09a5a1a0975513bbd1c18",
+    "functions/admin/orders/order-recovery.test.js": "5863a45508745d766f70f10a42e097ee6205008232ee5963663df0cc45c4e760",
+    "functions/admin/orders/order-repository.js": "80209544895040d8204f3c1971c7c9bfe368b67f13ad6d3c8ba4a70227e8b2d6",
+    "functions/admin/orders/order-validation.js": "2142573135e59584acd6926021a5bcd1161d062af5ce1b9b6c9c175f498117e8",
+    "functions/admin/orders/order-validation.test.js": "e9b6d6df2f34d8131da6cd47f08f2bc47b9ec90df6da5c5a6f26928b2562b912",
+    "functions/admin/orders/run-order-callable-emulator.js": "638b64481fea54118e86904a31db18684d3f18f5c317e085716850ace8678520",
+    "functions/admin/sessions/get-admin-session.js": "648f39376f3a58890d79925aa04aefa47b59c0d9af06d805e5c619d4c6e2754b",
+    "functions/admin/sessions/get-admin-session.test.js": "c6c4e26625d0e5adf055e349a34fe8b6ec40c47422d37ced0554b0e518e2a5ab",
+    "functions/assistant-core.js": "a3bad89e382c4db75f77f78c6371b313b269519fc46cf04021e3c3efede1553b",
+    "functions/assistant-core.test.js": "61046df7822398086d3dc2ec93c1254774f6d8deb32eaf4628dd8d8d8fd76ab5",
+    "functions/index.js": "32b1d4f6187debb52a2fe31acc64d87c54876834fb13a20700d1350753682b91",
+    "functions/integration-test.js": "28157153a2c072bc7c5fb57d1601c0624266efc8e4b829c3aa8cbccdb838d291",
+    "functions/manage-staging-admin.js": "171ba7dadba2e304c9b3c9307efdeea8dde4fc8245b1b9d2fdb6959694153a4a",
+    "functions/package-lock.json": "8c75ac96104f07d742593aade91bc6071ebf80f1523c6624ec3e07a708639b71",
+    "functions/package.json": "da7970a2b6e9c63fc9f8d9de9b28135cd8b8d705b5bbc2146db8df71a0f1764f",
+    "storage.rules": "760780d29469b7815dcca481d29bb1b611941051b0065aae01e5c62e94e23755"
+  }
+}

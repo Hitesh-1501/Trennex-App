@@ -1,6 +1,9 @@
 const DEFAULT_LOW_STOCK_THRESHOLD = 5;
 const MAX_LIST_ITEMS = 10;
-const SUPPORTED_ORDER_STATUSES = Object.freeze(['CONFIRMED']);
+const SUPPORTED_ORDER_STATUSES = Object.freeze([
+  'CONFIRMED', 'PACKED', 'SHIPPED', 'OUT_FOR_DELIVERY',
+  'DELIVERY_EXCEPTION', 'DELIVERED', 'CANCELLED',
+]);
 
 function parseDashboardRequest(data) {
   if (!data || typeof data !== 'object' || Array.isArray(data)

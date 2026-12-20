@@ -22,7 +22,7 @@ async function getAdminDashboard(request, { auth, db, now = Date.now,
         || JSON.stringify(first.scopes) !== JSON.stringify(last.scopes)) {
       throw new AdminAuthorizationError();
     }
-    return { schemaVersion: 1, generatedAt, timezone: 'UTC', currency: 'INR',
+    return { schemaVersion: 3, generatedAt, timezone: 'UTC', currency: 'INR',
       orderActivityRange: { start: window.start.toISOString(), endExclusive: window.end.toISOString() },
       sections };
   } catch (error) {

@@ -28,3 +28,5 @@ firestore-debug.log
 ui-debug.log
 firebase-tests/coverage/
 keystore.properties
+functions/.secret.local
+functions/.local-metrics/

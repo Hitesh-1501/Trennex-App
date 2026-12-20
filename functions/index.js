@@ -1,13 +1,16 @@
 const { onCall, HttpsError } = require('firebase-functions/v2/https');
 const { onDocumentWritten } = require('firebase-functions/v2/firestore');
-const { getFirestore, FieldValue } = require('firebase-admin/firestore');
+const { onSchedule } = require('firebase-functions/v2/scheduler');
+const { getFirestore, FieldValue, Timestamp } = require('firebase-admin/firestore');
 const { initializeApp } = require('firebase-admin/app');
 const { getAuth } = require('firebase-admin/auth');
 const { getStorage } = require('firebase-admin/storage');
 const { createHash } = require('node:crypto');
+const { defineSecret } = require('firebase-functions/params');
 const { validateQuestion, formatPrice, selectProducts, parseGroundedAnswer } = require('./assistant-core');
 const { getAdminSession } = require('./admin/sessions/get-admin-session');
 const { getAdminDashboard } = require('./admin/dashboard/get-admin-dashboard');
+const orders = require('./admin/orders/order-callables');
 const catalog = require('./admin/catalog/catalog-callables');
 const productCatalog = require('./admin/catalog/product-callables');
 const catalogSupport = require('./admin/catalog/catalog-support');
@@ -21,6 +24,9 @@ const { refreshProductAvailability } = require('./admin/inventory/inventory-proj
 const { InventoryError } = require('./admin/inventory/inventory-validation');
 const checkoutPricing = require('./admin/marketing/checkout-pricing');
 const couponRepository = require('./admin/marketing/coupon-repository');
+const metricRegistration = require('./admin/dashboard/order-metrics/metric-registration');
+const metricProcessor = require('./admin/dashboard/order-metrics/metric-processor');
+const metricCertification = require('./admin/dashboard/order-metrics/metric-certification');
 
 function canonical(value) {
   if (Array.isArray(value)) return value.map(canonical);
@@ -42,6 +48,49 @@ initializeApp();
 
 const db = getFirestore();
 const REGION = 'asia-south1';
+const ORDER_CURSOR_HMAC_KEY = defineSecret('ORDER_CURSOR_HMAC_KEY');
+exports.processOrderMetricContributions = onSchedule({
+  schedule: 'every 5 minutes', region: REGION, maxInstances: 1,
+  timeoutSeconds: 60,
+}, async () => {
+  const control = await db.doc('orderMetricControl/current').get();
+  if (!control.exists) return;
+  const generations = [control.get('active'), control.get('building')]
+    .filter((value) => typeof value === 'string');
+  for (const generation of generations) {
+    let result;
+    try { result = await metricProcessor.drain(db, { generation, max: 40 }); }
+    catch (error) {
+      console.error('Order metric worker unavailable', {
+        generation, code: /^[A-Z_]+$/.test(error?.message)
+          ? error.message : 'PROCESSING_UNAVAILABLE',
+      });
+      throw new Error('ORDER_METRIC_PROCESSING_UNAVAILABLE');
+    }
+    if (result.failed) console.error('Order metric processing failed', {
+      generation, failed: result.failed, inspected: result.inspected,
+    });
+    try { await metricCertification.certify(db, {
+      generation, minimumIntervalMs: 15 * 60_000,
+    }); } catch (error) { console.error('Order metric certification unavailable', {
+      generation, code: /^[A-Z_]+$/.test(error?.message) ? error.message : 'CERTIFICATION_UNAVAILABLE',
+    }); throw new Error('ORDER_METRIC_CERTIFICATION_UNAVAILABLE'); }
+  }
+});
+for (const name of ['listAdminOrders', 'listAdminOrderEvents']) {
+  exports[name] = onCall({ region: REGION, maxInstances: 2, concurrency: 10,
+    timeoutSeconds: 30, secrets: [ORDER_CURSOR_HMAC_KEY] },
+  (request) => orders[name](request, { auth: getAuth(), db,
+    cursorSecret: () => ORDER_CURSOR_HMAC_KEY.value() }));
+}
+exports.getAdminOrder = onCall({ region: REGION, maxInstances: 2, concurrency: 10,
+  timeoutSeconds: 30 },
+(request) => orders.getAdminOrder(request, { auth: getAuth(), db }));
+for (const name of ['transitionAdminOrder', 'reconcileAdminOrderOperation']) {
+  exports[name] = onCall({ region: REGION, maxInstances: 2, concurrency: 10,
+    timeoutSeconds: 30 },
+  (request) => orders[name](request, { auth: getAuth(), db }));
+}
 exports.getAdminSession = onCall({ region: REGION, maxInstances: 2, concurrency: 10,
   timeoutSeconds: 15 }, (request) => getAdminSession(request, { auth: getAuth(), db }));
 exports.getAdminDashboard = onCall({ region: REGION, maxInstances: 2, concurrency: 10,
@@ -210,6 +259,8 @@ exports.createOrder = onCall({ region: REGION }, async (request) => {
 
   const uid = request.auth.uid;
   const requestRef = db.doc(`users/${uid}/orderRequests/${requestId}`);
+  // Keep the original trusted placement instant across transaction retries.
+  const placedAt = Timestamp.now();
 
   return db.runTransaction(async (transaction) => {
     const requestSnapshot = await transaction.get(requestRef);
@@ -382,6 +433,9 @@ exports.createOrder = onCall({ region: REGION }, async (request) => {
     const orderRef = db.collection('orders').doc();
     const orderNumber = `TNX-${Date.now().toString(36).toUpperCase()}-${orderRef.id.slice(0, 6).toUpperCase()}`;
     const now = FieldValue.serverTimestamp();
+    const registration = await metricRegistration.readRegistration(
+      transaction, db, orderRef.id,
+    );
 
     if (selection?.coupon) {
       await couponRepository.redeem(transaction, db, selection.coupon,
@@ -416,8 +470,12 @@ exports.createOrder = onCall({ region: REGION }, async (request) => {
         imageUrl: resolvedItems[0].imageUrl,
       },
       expectedDeliveryAt: null,
-      placedAt: now,
+      placedAt,
       updatedAt: now,
+    });
+    metricRegistration.writeRegistration(transaction, registration, {
+      orderId: orderRef.id, placedAt, totalMinor, currency: 'INR',
+      sourceSchemaVersion: checkout.schemaVersion === 2 ? 2 : 1,
     });
 
     resolvedItems.forEach((item, index) => {

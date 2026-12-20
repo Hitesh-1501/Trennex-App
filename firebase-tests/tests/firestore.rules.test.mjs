@@ -58,6 +58,32 @@ after(async () => {
 });
 
 describe('catalog rules', () => {
+  test('metric outbox, generations and counters deny every client identity', async () => {
+    const paths = [
+      'orderMetricContributions/order-one', 'orderMetricIssued/0',
+      'orderMetricApplied/g1_0', 'orderMetricReceipts/g1_00_0000000000000001',
+      'orderMetricDayMarkers/g1_2026-12-17_0',
+      'orderMetricDiscovery/g1_0', 'orderMetricFailures/g1_order-one',
+      'orderMetricHistoricalIssues/g1_order-one', 'orderMetricGenerations/g1',
+      'orderMetricControl/current', 'orderMetricCertificates/g1_cert',
+      'orderMetricTotals/g1/shards/0', 'orderMetricDays/g1_2026-12-17/shards/0',
+    ];
+    for (const pathName of paths) await seed(pathName, { schemaVersion: 1 });
+    for (const client of [publicClient(), user('buyer-1'), admin()]) {
+      for (const pathName of paths) {
+        await assertFails(getDoc(doc(client, pathName)));
+        await assertFails(setDoc(doc(client, pathName), { schemaVersion: 99 }));
+      }
+    }
+  });
+  test('order operation results are private and server writable only', async () => {
+    await seed('orderOperationResults/recovery-one', { schemaVersion: 1 });
+    for (const client of [publicClient(), user('buyer-1'), admin()]) {
+      await assertFails(getDoc(doc(client, 'orderOperationResults/recovery-one')));
+      await assertFails(setDoc(doc(client, 'orderOperationResults/recovery-two'),
+        { schemaVersion: 1 }));
+    }
+  });
   test('legacy Android banner query works and private v2 banners remain server-writable only', async () => {
     await seed('banners/legacy-one', { schemaVersion: 1, active: true, title: 'Legacy' });
     await seed('marketingBanners/private-one', { schemaVersion: 2, active: true,
@@ -208,6 +234,36 @@ describe('user-owned data', () => {
 });
 
 describe('order migration rules', () => {
+  test('customer owns order, items and events; admin scope does not cross owner boundary', async () => {
+    await seed('orders/order-1', { userId: 'buyer-1', status: 'CONFIRMED' });
+    await seed('orders/order-1/items/1', { productId: 'shirt' });
+    await seed('orders/order-1/events/evt_1', { type: 'PACKED' });
+    const paths = ['orders/order-1', 'orders/order-1/items/1',
+      'orders/order-1/events/evt_1'];
+    for (const pathName of paths) {
+      await assertSucceeds(getDoc(doc(user('buyer-1'), pathName)));
+      await assertFails(getDoc(doc(user('buyer-2'), pathName)));
+      await assertFails(getDoc(doc(admin(), pathName)));
+      await assertFails(getDoc(doc(publicClient(), pathName)));
+      await assertFails(setDoc(doc(admin(), pathName), { forged: true }));
+      await assertFails(setDoc(doc(user('buyer-1'), pathName), { forged: true }));
+    }
+    await assertSucceeds(getDocs(query(collection(user('buyer-1'), 'orders'),
+      where('userId', '==', 'buyer-1'))));
+    await assertFails(getDocs(collection(user('buyer-1'), 'orders')));
+    await assertFails(getDocs(collection(admin(), 'orders')));
+    await seed('orders/owned-admin', { userId: 'admin-user' });
+    await assertSucceeds(getDoc(doc(admin(), 'orders/owned-admin')));
+    await assertFails(getDoc(doc(admin(), 'orders/order-1')));
+    await seed('orderOperationResults/private-1', { status: 'SUCCEEDED' });
+    await assertFails(getDoc(doc(admin(), 'orderOperationResults/private-1')));
+    await seed('adminRoleGrants/admin-user', { targetUid: 'admin-user', version: 2,
+      operationState: 'SUCCEEDED', active: true, scopes: ['audit'] });
+    await assertFails(getDoc(doc(admin(), 'orderOperationResults/private-1')));
+    await seed('adminRoleGrants/admin-user', { targetUid: 'admin-user', version: 3,
+      operationState: 'SUCCEEDED', active: false, scopes: ['orders', 'audit'] });
+    await assertFails(getDoc(doc(admin(), 'orderOperationResults/private-1')));
+  });
   test('top-level orders are readable only by their owner and are not client-writable', async () => {
     await seed('orders/order-1', { userId: 'buyer-1', status: 'PLACED' });
 
@@ -448,7 +504,7 @@ describe('B5 scoped admin roles', () => {
     await seed('orders/order-1', { userId: 'buyer-1', totalMinor: 1000 });
     await assertFails(getDoc(doc(admin(), 'users/buyer-1')));
     await assertFails(getDoc(doc(admin(), 'users/buyer-1/cartItems/sku')));
-    await assertSucceeds(getDoc(doc(admin(), 'orders/order-1')));
+    await assertFails(getDoc(doc(admin(), 'orders/order-1')));
     await assertFails(updateDoc(doc(admin(), 'orders/order-1'), { totalMinor: 1 }));
   });
 
