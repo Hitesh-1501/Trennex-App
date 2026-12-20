@@ -136,12 +136,14 @@ jobs:
         run: npm audit --prefix deployment-toolchain --audit-level=low
       - name: Audit installed Functions runtime dependencies
         run: npm audit --prefix functions --omit=dev --audit-level=low
-      - name: Verify exact C6 deployment manifest and C5 baseline
-        run: node deployment-toolchain/scripts/c6-artifact.mjs
-      - name: Verify C6 manifest and deployment guard regressions
-        run: node --test deployment-toolchain/scripts/c6-artifact.test.mjs
-      - name: Verify C5 manifest regression tests
-        run: node --test deployment-toolchain/scripts/c5-artifact.test.mjs
+      - name: Verify exact C7 source manifest and C5/C6 baselines (no deployment authorization)
+        run: node deployment-toolchain/scripts/c7-artifact.mjs
+      - name: Verify C7 source inventory and fail-closed regressions
+        run: node --test deployment-toolchain/scripts/c7-artifact.test.mjs
+      - name: Verify C6 live deployment guard regressions without C6-only source assertion
+        run: node --test --test-name-pattern='C5 or partial C6|C5 index baseline' deployment-toolchain/scripts/c6-artifact.test.mjs
+      - name: Verify C5 deployment guard regressions without C5-only source assertion
+        run: node --test --test-name-pattern='Sharp|Git LF|reviewed C5 manifest|partial live C4' deployment-toolchain/scripts/c5-artifact.test.mjs
       - name: Verify scoped retry deployment safeguards
         run: node --test deployment-toolchain/scripts/c5-retry-deploy-guard.test.mjs
       - name: Decode and generate images with Linux Sharp
