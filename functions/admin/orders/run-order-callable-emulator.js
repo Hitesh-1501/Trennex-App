@@ -23,10 +23,18 @@ const inventoryMode = process.argv.length === 3 && process.argv[2] === '--invent
 const metricMode = process.argv.length === 3 && process.argv[2] === '--metric';
 const scheduledMode = process.argv.length === 3 && process.argv[2] === '--scheduled';
 const loadMode = process.argv.length === 3 && process.argv[2] === '--load';
+const recoveryInitializationMode = process.argv.length === 3
+  && process.argv[2] === '--recovery-initialization';
+const recoveryProcessorMode = process.argv.length === 3
+  && process.argv[2] === '--recovery-processor';
+const recoveryCertificateMode = process.argv.length === 3
+  && process.argv[2] === '--recovery-certificate';
 const marketingMode = process.argv.length === 3 && process.argv[2] === '--marketing';
 const integrationMode = process.argv.length === 3 && process.argv[2] === '--integration';
 if (process.argv.length !== 2 && !inventoryMode && !metricMode && !scheduledMode
-    && !loadMode && !marketingMode && !integrationMode && !preflightMissingMode)
+    && !loadMode && !recoveryInitializationMode && !recoveryProcessorMode
+    && !recoveryCertificateMode && !marketingMode && !integrationMode
+    && !preflightMissingMode)
   fail('Unsupported runner arguments.');
 if (!existsSync(secretPath)) fail('Local order cursor secret override is missing. Emulator not started.');
 const ignored = spawnSync('git', ['check-ignore', '-q', '--', 'functions/.secret.local'],
@@ -49,6 +57,12 @@ const command = inventoryMode
   : metricMode ? 'node functions/admin/dashboard/order-metrics/metric-emulator-test.js'
     : scheduledMode ? 'node functions/admin/dashboard/order-metrics/metric-scheduled-emulator-test.js'
       : loadMode ? 'node functions/admin/dashboard/order-metrics/metric-load-emulator-test.js'
+        : recoveryInitializationMode
+          ? 'node functions/admin/dashboard/order-metrics/metric-recovery-emulator-test.js initialization'
+          : recoveryProcessorMode
+            ? 'node functions/admin/dashboard/order-metrics/metric-recovery-emulator-test.js processor'
+            : recoveryCertificateMode
+              ? 'node functions/admin/dashboard/order-metrics/metric-recovery-emulator-test.js certificate'
         : marketingMode ? 'node functions/admin/marketing/marketing-integration-test.js'
           : integrationMode ? 'node functions/integration-test.js'
     : 'node functions/admin/orders/order-callable-integration-test.js';

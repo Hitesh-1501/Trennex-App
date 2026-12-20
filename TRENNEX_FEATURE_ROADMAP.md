@@ -1,6 +1,6 @@
 # TrenNex app development roadmap
 
-> **Latest local checkpoint:** C7.2.5 outbox/materialized dashboard v3 is under final local verification. The corrected future staging sequence gates the new writer on initialized issuer ledgers. Owner closure, Node 22, remaining emulator/environment checks and separate staging acceptance are open. C7.3 has not started; C7.2, C7 and Milestone C remain open.
+> **Latest local checkpoint:** C7.2.5 targeted recovery verification passed locally and C7.2 local technical closure is recommended pending owner approval. The future staging sequence gates the new writer on initialized issuer ledgers. Node 22, Pub/Sub delivery, browser visual, egress isolation and separate staging acceptance remain open. C7.3 has not started; C7.2, C7 and Milestone C remain open.
 
 > **Current local checkpoint:** C7.2.1/C7.2.2 are owner-approved local implementations; C7.2.3 dashboard/security/index changes are local and C7.2.4 verification is recorded with a dashboard integrity blocker. Exact validated historical dashboard value requires a separately approved scalable integrity approach. No C7.3, staging deployment or milestone closure is implied; preserve existing A+B and C5/C6 deferrals.
 
