@@ -58,15 +58,23 @@ exports.processOrderMetricContributions = onSchedule({
   const generations = [control.get('active'), control.get('building')]
     .filter((value) => typeof value === 'string');
   for (const generation of generations) {
-    const result = await metricProcessor.drain(db, { generation, max: 40 });
+    let result;
+    try { result = await metricProcessor.drain(db, { generation, max: 40 }); }
+    catch (error) {
+      console.error('Order metric worker unavailable', {
+        generation, code: /^[A-Z_]+$/.test(error?.message)
+          ? error.message : 'PROCESSING_UNAVAILABLE',
+      });
+      throw new Error('ORDER_METRIC_PROCESSING_UNAVAILABLE');
+    }
     if (result.failed) console.error('Order metric processing failed', {
       generation, failed: result.failed, inspected: result.inspected,
     });
     try { await metricCertification.certify(db, {
       generation, minimumIntervalMs: 15 * 60_000,
     }); } catch (error) { console.error('Order metric certification unavailable', {
-      generation, code: error.message,
-    }); }
+      generation, code: /^[A-Z_]+$/.test(error?.message) ? error.message : 'CERTIFICATION_UNAVAILABLE',
+    }); throw new Error('ORDER_METRIC_CERTIFICATION_UNAVAILABLE'); }
   }
 });
 for (const name of ['listAdminOrders', 'listAdminOrderEvents']) {

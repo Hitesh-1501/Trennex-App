@@ -62,6 +62,7 @@ describe('catalog rules', () => {
     const paths = [
       'orderMetricContributions/order-one', 'orderMetricIssued/0',
       'orderMetricApplied/g1_0', 'orderMetricReceipts/g1_00_0000000000000001',
+      'orderMetricDayMarkers/g1_2026-12-17_0',
       'orderMetricDiscovery/g1_0', 'orderMetricFailures/g1_order-one',
       'orderMetricHistoricalIssues/g1_order-one', 'orderMetricGenerations/g1',
       'orderMetricControl/current', 'orderMetricCertificates/g1_cert',

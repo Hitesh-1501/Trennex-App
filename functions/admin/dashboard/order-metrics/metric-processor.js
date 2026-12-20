@@ -49,9 +49,10 @@ async function processOne(db, generation, orderId, now = Date.now()) {
     const receiptRef = db.doc(`orderMetricReceipts/${receiptId(generation, item.lane, item.sequence)}`);
     const totalRef = db.doc(`orderMetricTotals/${generation}/shards/${item.lane}`);
     const dailyRef = db.doc(`orderMetricDays/${generation}_${item.day}/shards/${item.lane}`);
-    const [genSnap, issuedSnap, appliedSnap, receiptSnap, totalSnap, dailySnap] =
+    const dayMarkerRef = db.doc(`orderMetricDayMarkers/${generation}_${item.day}_${item.lane}`);
+    const [genSnap, issuedSnap, appliedSnap, receiptSnap, totalSnap, dailySnap, dayMarkerSnap] =
       await Promise.all([generationRef, issuedRef, appliedRef, receiptRef,
-        totalRef, dailyRef].map((ref) => tx.get(ref)));
+        totalRef, dailyRef, dayMarkerRef].map((ref) => tx.get(ref)));
     const gen = genSnap.data();
     if (!genSnap.exists || gen.schemaVersion !== VERSION || !['INITIALIZING',
       'ACTIVE', 'RECONCILIATION_REQUIRED'].includes(gen.state))
@@ -75,6 +76,15 @@ async function processOne(db, generation, orderId, now = Date.now()) {
     const recentCutoff = new Date(now - 36 * 86_400_000).toISOString().slice(0, 10);
     const recent = item.day >= recentCutoff;
     const expectedDaily = recent ? (applied.days[item.day] || zero()) : null;
+    let markerTotals = null;
+    if (dayMarkerSnap.exists) {
+      const marker = dayMarkerSnap.data();
+      if (marker.schemaVersion !== VERSION || marker.generation !== generation
+          || marker.lane !== item.lane || marker.day !== item.day)
+        throw new Error('INVALID_DAY_MARKER');
+      markerTotals = validateTotals(marker);
+      if (!dailySnap.exists) throw new Error('MISSING_METRIC_SHARD');
+    } else if (dailySnap.exists) throw new Error('MISSING_DAY_MARKER');
     let currentDaily;
     if (recent) currentDaily = counter(dailyRef, dailySnap, generation,
       item.lane, expectedDaily, item.day);
@@ -85,6 +95,8 @@ async function processOne(db, generation, orderId, now = Date.now()) {
         throw new Error('INVALID_METRIC_SHARD');
       currentDaily = validateTotals(data);
     } else currentDaily = zero();
+    if (markerTotals && Object.keys(zero()).some((key) =>
+      markerTotals[key] !== currentDaily[key])) throw new Error('COUNTER_DRIFT');
     const nextTotal = applyTotals(currentTotal, item);
     const nextDaily = applyTotals(currentDaily, item);
     const days = Object.fromEntries(Object.entries(applied.days)
@@ -99,6 +111,8 @@ async function processOne(db, generation, orderId, now = Date.now()) {
     tx.set(dailyRef, { schemaVersion: VERSION, generation, lane: item.lane,
       day: item.day, currency: 'INR', ...nextDaily,
       updatedAt: FieldValue.serverTimestamp() });
+    tx.set(dayMarkerRef, { schemaVersion: VERSION, generation,
+      lane: item.lane, day: item.day, ...nextDaily });
     tx.update(appliedRef, { applied: add(applied.applied, 1),
       ...nextTotal, days, updatedAt: FieldValue.serverTimestamp() });
     return 'APPLIED';
@@ -178,10 +192,18 @@ async function drain(db, { generation = GENERATION, now = Date.now,
     return { inspected: 0, applied: 0, failed: 0, state: 'UNINITIALIZED' };
   const started = now();
   const results = [];
-  for (let lane = 0; lane < LANES && results.length < max; lane += 1) {
+  // Rotate the first lane each five-minute window so the duration cap cannot
+  // repeatedly favor low-numbered lanes during a sustained backlog.
+  const firstLane = Math.floor(started / 300_000) % LANES;
+  for (let index = 0; index < LANES && results.length < max; index += 1) {
     if (now() - started >= MAX_DURATION_MS) break;
-    const page = await discoverLane(db, generation, lane,
-      Math.min(PER_LANE, max - results.length));
+    const lane = (firstLane + index) % LANES;
+    // Reserve capacity for later lanes when a scheduled run is capped at 40.
+    const remainingLanes = LANES - index;
+    const capacity = Math.min(PER_LANE,
+      Math.floor((max - results.length) / remainingLanes));
+    if (capacity < 1) break;
+    const page = await discoverLane(db, generation, lane, capacity);
     results.push(...page);
   }
   return { inspected: results.length, applied: results.filter((r) => r.state === 'APPLIED').length,

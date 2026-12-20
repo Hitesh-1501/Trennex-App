@@ -8,7 +8,10 @@ const os = require('node:os');
 const path = require('node:path');
 
 const root = path.resolve(__dirname, '..', '..', '..');
-const secretPath = path.join(root, 'functions', '.secret.local');
+const preflightMissingMode = process.argv.length === 3
+  && process.argv[2] === '--preflight-missing';
+const secretPath = path.join(root, 'functions', preflightMissingMode
+  ? '.secret.c7-intentionally-missing' : '.secret.local');
 const cliPath = path.join(root, 'firebase-tests', 'node_modules',
   'firebase-tools', 'lib', 'bin', 'firebase.js');
 
@@ -17,7 +20,14 @@ function fail(message) {
   process.exit(1);
 }
 const inventoryMode = process.argv.length === 3 && process.argv[2] === '--inventory';
-if (process.argv.length !== 2 && !inventoryMode) fail('Unsupported runner arguments.');
+const metricMode = process.argv.length === 3 && process.argv[2] === '--metric';
+const scheduledMode = process.argv.length === 3 && process.argv[2] === '--scheduled';
+const loadMode = process.argv.length === 3 && process.argv[2] === '--load';
+const marketingMode = process.argv.length === 3 && process.argv[2] === '--marketing';
+const integrationMode = process.argv.length === 3 && process.argv[2] === '--integration';
+if (process.argv.length !== 2 && !inventoryMode && !metricMode && !scheduledMode
+    && !loadMode && !marketingMode && !integrationMode && !preflightMissingMode)
+  fail('Unsupported runner arguments.');
 if (!existsSync(secretPath)) fail('Local order cursor secret override is missing. Emulator not started.');
 const ignored = spawnSync('git', ['check-ignore', '-q', '--', 'functions/.secret.local'],
   { cwd: root, stdio: 'ignore' });
@@ -36,14 +46,23 @@ if (!match || Buffer.byteLength(match[1], 'utf8') < 32) {
 if (!existsSync(cliPath)) fail('Local Firebase CLI is unavailable. Emulator not started.');
 const command = inventoryMode
   ? 'node functions/admin/inventory/inventory-integration-test.js'
-  : 'node functions/admin/orders/order-callable-integration-test.js';
+  : metricMode ? 'node functions/admin/dashboard/order-metrics/metric-emulator-test.js'
+    : scheduledMode ? 'node functions/admin/dashboard/order-metrics/metric-scheduled-emulator-test.js'
+      : loadMode ? 'node functions/admin/dashboard/order-metrics/metric-load-emulator-test.js'
+        : marketingMode ? 'node functions/admin/marketing/marketing-integration-test.js'
+          : integrationMode ? 'node functions/integration-test.js'
+    : 'node functions/admin/orders/order-callable-integration-test.js';
 const isolatedConfig = path.join(os.tmpdir(), 'trennex-demo-emulator-cloudsdk');
 mkdirSync(isolatedConfig, { recursive: true });
-const env = { ...process.env, CI: 'true', CLOUDSDK_CONFIG: isolatedConfig };
+const isolatedAppData = path.join(os.tmpdir(), 'trennex-demo-emulator-appdata');
+mkdirSync(isolatedAppData, { recursive: true });
+const env = { ...process.env, CI: 'true', CLOUDSDK_CONFIG: isolatedConfig,
+  APPDATA: isolatedAppData, XDG_CONFIG_HOME: isolatedConfig };
 delete env.GOOGLE_APPLICATION_CREDENTIALS;
 delete env.CLOUDSDK_AUTH_CREDENTIAL_FILE_OVERRIDE;
 const child = spawnSync(process.execPath, [cliPath, 'emulators:exec', '--config',
-  'firebase.json', '--project', 'demo-trennex', '--only', 'auth,firestore,functions',
+  'firebase.json', '--project', 'demo-trennex', '--only',
+  marketingMode || integrationMode ? 'auth,firestore,functions,storage' : 'auth,firestore,functions',
   command], { cwd: root, encoding: 'utf8', maxBuffer: 20 * 1024 * 1024,
   env });
 const output = `${child.stdout ?? ''}${child.stderr ?? ''}`;

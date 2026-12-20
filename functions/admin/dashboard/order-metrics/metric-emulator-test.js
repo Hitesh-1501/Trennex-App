@@ -10,7 +10,7 @@ const { processOne, advanceLane, drain } = require('./metric-processor');
 const { certify } = require('./metric-certification');
 const { loadMaterializedOrders } = require('./metric-dashboard');
 const { utcWindow } = require('../dashboard-metrics');
-const { laneFor, checkContribution } = require('./metric-policy');
+const { laneFor, checkContribution, receiptId } = require('./metric-policy');
 const reconciliation = require('./metric-reconciliation');
 
 async function main() {
@@ -28,8 +28,7 @@ async function main() {
   assert.equal(before.integrityState, 'VERIFIED_COMPLETE');
   assert.equal(before.totalPlacedOrders, 0);
   const orderId = 'metric_test_order_1';
-  async function register(id, totalMinor) {
-    const placedAt = Timestamp.now();
+  async function register(id, totalMinor, placedAt = Timestamp.now()) {
     await db.runTransaction(async (tx) => {
       const reg = await readRegistration(tx, db, id);
       const order = db.doc(`orders/${id}`);
@@ -106,6 +105,59 @@ async function main() {
   assert.equal(await advanceLane(db, 'g2', earlier.lane), 3);
   assert.equal((await certify(db, { generation: 'g2' })).state,
     'VERIFIED_COMPLETE');
+  const nextUtcDay = await loadMaterializedOrders(db,
+    utcWindow(Date.now() + 86_400_000, 7), []);
+  assert.equal(nextUtcDay.integrityState, 'VERIFIED_AS_OF');
+  assert.equal(nextUtcDay.activity, null);
+  const oldDay = Timestamp.fromDate(new Date(Date.now() - 45 * 86_400_000));
+  const oldIds = [];
+  for (let i = 0; i < 1000 && oldIds.length < 2; i += 1) {
+    const id = `metric_old_${i}`;
+    if (laneFor(id) === contribution.lane) oldIds.push(id);
+  }
+  await register(oldIds[0], 100, oldDay);
+  await register(oldIds[1], 50, oldDay);
+  assert.equal(await processOne(db, 'g2', oldIds[0]), 'APPLIED');
+  const oldShard = db.doc(`orderMetricDays/g2_${oldDay.toDate().toISOString().slice(0, 10)}`
+    + `/shards/${contribution.lane}`);
+  const oldShardData = (await oldShard.get()).data();
+  await oldShard.delete();
+  await assert.rejects(processOne(db, 'g2', oldIds[1]),
+    { message: 'MISSING_METRIC_SHARD' });
+  await oldShard.set({ ...oldShardData, placedValueMinor: 101 });
+  await assert.rejects(processOne(db, 'g2', oldIds[1]),
+    { message: 'COUNTER_DRIFT' });
+  await oldShard.set(oldShardData);
+  const oldMarker = db.doc(`orderMetricDayMarkers/g2_${oldDay.toDate()
+    .toISOString().slice(0, 10)}_${contribution.lane}`);
+  const oldMarkerData = (await oldMarker.get()).data();
+  await oldMarker.delete();
+  await assert.rejects(processOne(db, 'g2', oldIds[1]),
+    { message: 'MISSING_DAY_MARKER' });
+  await oldMarker.set(oldMarkerData);
+  const firstReceipt = db.doc(`orderMetricReceipts/${receiptId('g2',
+    contribution.lane, 4)}`);
+  const firstReceiptData = (await firstReceipt.get()).data();
+  await firstReceipt.update({ digest: 'conflicting' });
+  await assert.rejects(processOne(db, 'g2', oldIds[0]),
+    { message: 'CONFLICTING_RECEIPT' });
+  await firstReceipt.set(firstReceiptData);
+  const firstContribution = db.doc(`orderMetricContributions/${oldIds[0]}`);
+  const firstContributionData = (await firstContribution.get()).data();
+  await firstContribution.delete();
+  await assert.rejects(advanceLane(db, 'g2', contribution.lane),
+    { message: 'ORPHANED_RECEIPT' });
+  await firstContribution.set(firstContributionData);
+  const generationRef = db.doc('orderMetricGenerations/g2');
+  await generationRef.update({ state: 'RECONCILIATION_REQUIRED' });
+  assert.equal((await loadMaterializedOrders(db, window, [])).integrityState,
+    'RECONCILIATION_REQUIRED');
+  await generationRef.update({ state: 'INVALID' });
+  assert.equal((await loadMaterializedOrders(db, window, [])).integrityState,
+    'INVALID');
+  assert.equal((await db.doc(`orderMetricReceipts/${receiptId('g2',
+    contribution.lane, 5)}`).get()).exists,
+    false);
   console.log('C7.2.5 metric emulator smoke passed');
 }
 main().catch((error) => { console.error(error); process.exitCode = 1; });

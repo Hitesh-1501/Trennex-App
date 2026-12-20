@@ -1,5 +1,9 @@
 # TrenNex plan
 
+## Latest local position — C7.2.5 verification
+
+The approved transactional outbox, materialized order metrics and dashboard v3 are implemented locally. Final verification is correcting and testing old-day integrity, processor fairness and the combined v2 checkout/order lifecycle. A future staging sequence must initialize issuer ledgers behind an old-writer barrier before activating the new checkout writer, then reconcile, process and certify coverage. No staging action or C7.3 is authorized. See `C7_2_5_TRUSTED_DASHBOARD_METRICS_AND_FINAL_VERIFICATION.md`; C7.2/C7/Milestone C remain open.
+
 ## Current position — C7.2.3 local correction, C7.2.4 verification
 
 C7.2.1 and C7.2.2 are owner-approved local implementations. C7.2.3 adds dashboard response v2 query-level v1/v2 placement counts, Rules closure of direct cross-customer admin reads and required indexes. Historical monetary values remain unavailable until an approved scalable integrity design exists. C7.2.4 local verification found a dashboard integrity blocker; release, hosted CI, staging secret/index readiness and owner acceptance remain open. See `C7_2_3_DASHBOARD_SECURITY_AND_INDEXES.md` and `C7_2_4_CONSOLIDATED_BACKEND_VERIFICATION.md`. C7.3 has not started. C7, Milestone C and the project remain open.

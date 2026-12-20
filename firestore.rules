@@ -453,6 +453,7 @@ service cloud.firestore {
     match /orderMetricIssued/{id} { allow read, write: if false; }
     match /orderMetricApplied/{id} { allow read, write: if false; }
     match /orderMetricReceipts/{id} { allow read, write: if false; }
+    match /orderMetricDayMarkers/{id} { allow read, write: if false; }
     match /orderMetricDiscovery/{id} { allow read, write: if false; }
     match /orderMetricFailures/{id} { allow read, write: if false; }
     match /orderMetricHistoricalIssues/{id} { allow read, write: if false; }
