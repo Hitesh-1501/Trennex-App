@@ -31,6 +31,7 @@ async function main() {
   const db = getFirestore();
   const auth = getAuth();
   await initializeEmptyLedgers(db);
+  await require('../checkout-admission-test-helper').openDemoAdmission(db);
   const prefix = randomUUID().replaceAll('-', '').slice(0, 12);
   const password = 'synthetic-test-password-123';
   async function user(role) {

@@ -1,5 +1,10 @@
 # TrenNex plan
 
+## Current C7 staging release implementation — local only
+
+The owner-approved checkout admission gate, bounded staging metric operator, durable reconciliation checkpoint adapter, C7 source/live guards, manual workflow skeletons, Rules and emulator tests are implemented locally. This does not authorize or complete deployment. The deployed C6 writer barrier, release attestation producer, complete live artifact verification and C7 Functions deployment phase remain release blockers. See `C7_STAGING_RELEASE_IMPLEMENTATION_AND_VERIFICATION.md`. C7 and Milestone C remain open; C7.4 has not started.
+
+
 ## C7.3.4/C7.3.5 Web packing checkpoint — conditional
 
 Final local Web regression passed 355 tests, skipped 2 emulator-only tests and failed 0 after explicit actor-isolation coverage. Functional implementation and automated local verification are complete for the authorized C7.3.4/C7.3.5 scope. Manual browser, hosted Node 22 and staging gates remain open; the fail-closed unresolved-journal capacity policy awaits owner acceptance. Backend production source remains unchanged.

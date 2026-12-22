@@ -27,6 +27,7 @@ const couponRepository = require('./admin/marketing/coupon-repository');
 const metricRegistration = require('./admin/dashboard/order-metrics/metric-registration');
 const metricProcessor = require('./admin/dashboard/order-metrics/metric-processor');
 const metricCertification = require('./admin/dashboard/order-metrics/metric-certification');
+const checkoutAdmission = require('./admin/checkout-admission');
 
 function canonical(value) {
   if (Array.isArray(value)) return value.map(canonical);
@@ -282,6 +283,10 @@ exports.createOrder = onCall({ region: REGION }, async (request) => {
     }
     if (checkout.status !== 'PENDING' || ![1, 2].includes(checkout.schemaVersion)) {
       throw new HttpsError('failed-precondition', 'This checkout request is unavailable.');
+    }
+    try { await checkoutAdmission.requireOpen(transaction, db); }
+    catch {
+      throw new HttpsError('unavailable', 'Checkout is temporarily unavailable. Keep this request for retry.');
     }
     if (checkout.schemaVersion === 2 && (!Number.isSafeInteger(checkout.acceptedTotalMinor)
         || checkout.acceptedTotalMinor < 0)) {

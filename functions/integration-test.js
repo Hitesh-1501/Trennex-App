@@ -7,6 +7,7 @@ const { getAuth } = require('firebase-admin/auth');
 const { getFirestore, Timestamp, FieldValue } = require('firebase-admin/firestore');
 const { applyRoleChange } = require('./admin-roles');
 const { initializeEmptyLedgers } = require('./admin/dashboard/order-metrics/metric-initialization');
+const { openDemoAdmission } = require('./admin/checkout-admission-test-helper');
 
 initializeApp({ projectId: 'demo-trennex' });
 const auth = getAuth();
@@ -14,6 +15,7 @@ const db = getFirestore();
 
 async function main() {
   await initializeEmptyLedgers(db);
+  await openDemoAdmission(db);
   const email = `checkout-test-${Date.now()}@example.test`;
   const password = 'test-password-123';
   const user = await auth.createUser({ email, password });

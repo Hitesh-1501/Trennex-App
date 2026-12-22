@@ -19,6 +19,7 @@ async function main() {
   initializeApp({ projectId: 'demo-trennex' });
   const db = getFirestore(); const auth = getAuth();
   await initializeEmptyLedgers(db);
+  await require('../checkout-admission-test-helper').openDemoAdmission(db);
   const prefix = randomUUID().replaceAll('-', '').slice(0, 12);
   async function identity(role) {
     const email = `c722-${role}-${prefix}@example.test`;
@@ -62,6 +63,13 @@ async function main() {
     itemCount: 1, shippingAddress: { address: 'Private street' },
     recipient: { name: 'Private customer' }, payment: { method: 'COD' },
     createdAt: Timestamp.now() });
+  const admissionRef = db.doc('checkoutAdmission/staging');
+  await admissionRef.update({ state: 'CLOSED', revision: 2 });
+  const blocked = await call('createOrder', customer.token, { requestId });
+  assert.equal(blocked.error?.status, 'UNAVAILABLE');
+  assert.equal((await checkoutRef.get()).get('status'), 'PENDING');
+  assert.equal((await inventory.get()).get('available'), 5);
+  await admissionRef.update({ state: 'OPEN', revision: 3 });
   const checkout = await call('createOrder', customer.token, { requestId });
   assert.ok(checkout.result?.orderId, JSON.stringify(checkout));
   const orderId = checkout.result.orderId;
@@ -114,8 +122,10 @@ async function main() {
   assert.equal(after.totalMinor, before.totalMinor);
   assert.deepEqual((await orderRef.collection('items').doc('1').get()).data(), lineBefore);
   assert.deepEqual((await inventory.get()).data(), stockBefore);
+  await admissionRef.update({ state: 'CLOSED', revision: 4 });
   const checkoutReplay = await call('createOrder', customer.token, { requestId });
   assert.equal(checkoutReplay.result?.orderId, orderId);
+  await admissionRef.update({ state: 'OPEN', revision: 5 });
   assert.equal((await db.doc(`orderMetricContributions/${orderId}`).get()).get('digest'),
     contribution.get('digest'));
   // The second checkout uses schema v2. A valid coupon replaces the automatic

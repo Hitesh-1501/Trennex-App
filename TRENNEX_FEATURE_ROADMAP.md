@@ -1,5 +1,8 @@
 # TrenNex app development roadmap
 
+> C7 staging release local tooling and checkout admission are implemented, but the cutover remains blocked by the old C6 writer barrier, attestation, and complete live verification. See `C7_STAGING_RELEASE_IMPLEMENTATION_AND_VERIFICATION.md`. No staging deployment or C7.4 work has occurred.
+
+
 > **Final C7.3.4/C7.3.5 local check:** 355 Web tests passed, 2 emulator-only tests skipped, 0 failed after actor-isolation coverage. Actual Web SDK-to-demo-emulator integration passed previously. Manual browser, hosted Node 22 CI and staging acceptance remain pending; the 20-slot unresolved-journal policy awaits owner acceptance. No C7.4 work or backend/Android functional change occurred.
 
 > **C7.3.4/C7.3.5 local checkpoint:** Web Admin packing and bounded durable recovery are locally implemented. Actual Web SDK Orders service/Zod integration passed against guarded `demo-trennex` emulators. Manual browser UI and authenticated browser workflows, hosted Node 22 CI and staging acceptance remain pending. Backend/Android functional source is unchanged; C7.4 has not started. Earlier checkpoints below are historical.

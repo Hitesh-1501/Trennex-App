@@ -67,6 +67,11 @@ describe('catalog rules', () => {
       'orderMetricHistoricalIssues/g1_order-one', 'orderMetricGenerations/g1',
       'orderMetricControl/current', 'orderMetricCertificates/g1_cert',
       'orderMetricTotals/g1/shards/0', 'orderMetricDays/g1_2026-12-17/shards/0',
+      'checkoutAdmission/staging', 'checkoutAdmissionOperations/operation_01',
+      'c7MetricOperatorRuns/review_run_01',
+      'c7MetricOperatorRuns/review_run_01/checkpoints/checkpoint_01/chunks/0',
+      'c7MetricOperatorOperations/operation_01',
+      'c7BarrierAttestations/release_01', 'c7ReleaseAttestations/release_01',
     ];
     for (const pathName of paths) await seed(pathName, { schemaVersion: 1 });
     for (const client of [publicClient(), user('buyer-1'), admin()]) {

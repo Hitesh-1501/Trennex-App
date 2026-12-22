@@ -1,5 +1,10 @@
 # TrenNex development status
 
+## C7 staging release — local implementation, blocked for live cutover
+
+Checkout admission, staging operator CLIs, remote checkpointing, C7 source/live guards, manual workflow skeletons, and private Rules were implemented locally. Final local checks passed: 110 Functions unit tests, 47 Rules tests, nine C7 guard/operator tests, guarded five-callable, checkpoint and Web SDK emulator integrations. The live C6 writer barrier and trusted attestations are not implemented, so the new C7 workflow deliberately has no Functions deployment phase. Hosted Node 22 and staging acceptance remain open. See `C7_STAGING_RELEASE_IMPLEMENTATION_AND_VERIFICATION.md` for exact results and blockers. No deployment occurred.
+
+
 ## C7.3.4/C7.3.5 Web Admin checkpoint — conditional
 
 Final Web regression passed 355 tests, skipped 2 emulator-only tests and failed 0 across 54 files after explicit actor-isolation coverage and corrected restored-UNCONFIRMED notice wording. Web typecheck, lint, format and build passed; both repository diff checks passed. The actual Web SDK-to-`demo-trennex` emulator integration passed previously and was not rerun in this regression-only check. Functional implementation and automated local verification are complete for C7.3.4/C7.3.5. Manual browser, hosted Node 22 and staging acceptance remain pending; the 20-slot unresolved-journal policy awaits owner acceptance. The six unrelated untracked `.idea` XML files remain untouched.
