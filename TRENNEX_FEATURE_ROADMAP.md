@@ -1,5 +1,13 @@
 # TrenNex app development roadmap
 
+> **Final C7.3.4/C7.3.5 local check:** 355 Web tests passed, 2 emulator-only tests skipped, 0 failed after actor-isolation coverage. Actual Web SDK-to-demo-emulator integration passed previously. Manual browser, hosted Node 22 CI and staging acceptance remain pending; the 20-slot unresolved-journal policy awaits owner acceptance. No C7.4 work or backend/Android functional change occurred.
+
+> **C7.3.4/C7.3.5 local checkpoint:** Web Admin packing and bounded durable recovery are locally implemented. Actual Web SDK Orders service/Zod integration passed against guarded `demo-trennex` emulators. Manual browser UI and authenticated browser workflows, hosted Node 22 CI and staging acceptance remain pending. Backend/Android functional source is unchanged; C7.4 has not started. Earlier checkpoints below are historical.
+
+> **C7.3.2/C7.3.3 local checkpoint:** Web Admin Orders listing, read-only detail and PACKED timeline are implemented locally. Backend and Android functional source are unchanged; the guarded `demo-trennex` five-callable backend emulator run passed using process-only JBR 21 with no Secret Manager lookup. Web-to-emulator and authenticated browser review remain open, as do C7.3.4–C7.3.5, staging acceptance, C7 and Milestone C. Earlier checkpoints below are historical.
+
+> **C7.3.1 local checkpoint:** Web Admin order API foundation is implemented; the `/orders` route remains a placeholder. C7.3.2–C7.3.5, C7 staging acceptance, C7 and Milestone C remain open. Backend and Android functional source are unchanged.
+
 > **Latest local checkpoint:** C7.2.5 targeted recovery verification passed locally and C7.2 local technical closure is recommended pending owner approval. The future staging sequence gates the new writer on initialized issuer ledgers. Node 22, Pub/Sub delivery, browser visual, egress isolation and separate staging acceptance remain open. C7.3 has not started; C7.2, C7 and Milestone C remain open.
 
 > **Current local checkpoint:** C7.2.1/C7.2.2 are owner-approved local implementations; C7.2.3 dashboard/security/index changes are local and C7.2.4 verification is recorded with a dashboard integrity blocker. Exact validated historical dashboard value requires a separately approved scalable integrity approach. No C7.3, staging deployment or milestone closure is implied; preserve existing A+B and C5/C6 deferrals.

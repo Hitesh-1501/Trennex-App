@@ -1,5 +1,19 @@
 # TrenNex plan
 
+## C7.3.4/C7.3.5 Web packing checkpoint — conditional
+
+Final local Web regression passed 355 tests, skipped 2 emulator-only tests and failed 0 after explicit actor-isolation coverage. Functional implementation and automated local verification are complete for the authorized C7.3.4/C7.3.5 scope. Manual browser, hosted Node 22 and staging gates remain open; the fail-closed unresolved-journal capacity policy awaits owner acceptance. Backend production source remains unchanged.
+
+The Web Admin locally adds guarded MARK_PACKED confirmation and a bounded durable recovery journal. The backend repository receives test-only emulator orchestration and documentation; actual Web SDK service/Zod integration passed against guarded `demo-trennex` emulators. Manual browser UI and authenticated browser workflows, hosted Node 22 CI and staging acceptance remain pending. C7.4 has not started. Previous checkpoints below are historical.
+
+## Current C7.3 position — Web Orders read UI
+
+The Web Admin locally implements C7.3.2 protected listing and C7.3.3 read-only detail/PACKED timeline against the existing five C7.2 callable contracts. This backend repository has documentation-only changes for this step; Functions, Rules, indexes, deployment configuration and Android functional source are unchanged. C7.3.4–C7.3.5 and staging acceptance remain open. See the Web Admin C7.3.2 and C7.3.3 reports; earlier checkpoints below are historical.
+
+## Current C7.3 position — Web API foundation
+
+C7.3.1 is a local Web Admin contract/service/query foundation for the five existing C7.2 order callables. No backend business logic, Android behavior or order UI was added. The listing, detail/timeline, packing/recovery UI and consolidated verification remain C7.3.2–C7.3.5; staging deployment remains separately gated.
+
 ## Latest local position — C7.2.5 verification
 
 The approved transactional outbox, materialized order metrics and dashboard v3 are implemented locally. Targeted recovery emulator checks have passed without a new functional defect; C7.2 local technical closure is recommended pending owner approval. A future staging sequence must initialize issuer ledgers behind an old-writer barrier before activating the new checkout writer, then reconcile, process and certify coverage. Hosted Node 22, Pub/Sub delivery, browser visual, egress isolation and staging acceptance remain separate gates. No staging action or C7.3 is authorized. See `C7_2_5_TRUSTED_DASHBOARD_METRICS_AND_FINAL_VERIFICATION.md`; C7.2/C7/Milestone C remain open.
