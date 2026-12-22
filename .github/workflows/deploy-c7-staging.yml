@@ -4,10 +4,10 @@ on:
   workflow_dispatch:
     inputs:
       phase:
-        description: Read-only preflight or reviewed Rules/index deployment
+        description: Reserved for C7.8; live job is disabled
         required: true
         type: choice
-        options: [preflight, config]
+        options: [preflight]
       confirm_project:
         description: Type the exact staging project
         required: true
@@ -30,7 +30,8 @@ jobs:
 
   staging:
     needs: checks
-    if: github.ref == 'refs/heads/master' && inputs.confirm_project == 'trennex-staging-ebbeb' && inputs.reviewed_sha == github.sha
+    # C7.8: no live phase until old-writer barrier and attestations are reviewed.
+    if: false
     runs-on: ubuntu-latest
     timeout-minutes: 45
     environment: staging
@@ -62,9 +63,5 @@ jobs:
         env:
           GCLOUD_PROJECT: trennex-staging-ebbeb
         run: node deployment-toolchain/scripts/c7-live-artifact.mjs before
-      - name: Deploy only reviewed C7 Rules and indexes
-        if: inputs.phase == 'config'
-        run: node deployment-toolchain/node_modules/firebase-tools/lib/bin/firebase.js deploy --config firebase.json --project trennex-staging-ebbeb --only firestore,storage --non-interactive
-      - name: Require separate barrier and writer deployment approval
-        if: inputs.phase == 'config'
-        run: echo 'C7 checkout writer deployment is a separate blocked release phase; this workflow does not deploy Functions.'
+      - name: C7.8 release phase remains disabled
+        run: echo 'No C7 deployment phase is enabled.'

@@ -1,6 +1,13 @@
 # TrenNex plan
 
-## Current C7 staging release implementation — local only
+## Current C7 development sequence — owner revision
+
+Complete C7 functional milestones before consolidated testing and staging release: C7.4 shipment, tracking and delivery; C7.5 cancellation, returns and simulated refunds; C7.6 trusted customer reviews; C7.7 Admin review moderation; then C7.8 Android integration, consolidated verification, remaining release infrastructure, approved staging deployment, metrics migration and final owner acceptance. Maintain the C7 source manifest and milestone-level automated tests through C7.4–C7.7. This checkpoint starts none of those features.
+
+The checkout admission gate and staging operators remain in source for local development. Both incomplete C7 staging workflow jobs are disabled. The old C6 writer barrier, attestation producers, complete live artifact validation and Functions deployment phase are deferred to C7.8 and are not complete. Demo emulator fixtures explicitly initialize admission for synthetic checkouts; production authorization remains unchanged. See `C7_STAGING_RELEASE_IMPLEMENTATION_AND_VERIFICATION.md` for the earlier local implementation record.
+
+
+## Prior C7 staging release implementation — local only
 
 The owner-approved checkout admission gate, bounded staging metric operator, durable reconciliation checkpoint adapter, C7 source/live guards, manual workflow skeletons, Rules and emulator tests are implemented locally. This does not authorize or complete deployment. The deployed C6 writer barrier, release attestation producer, complete live artifact verification and C7 Functions deployment phase remain release blockers. See `C7_STAGING_RELEASE_IMPLEMENTATION_AND_VERIFICATION.md`. C7 and Milestone C remain open; C7.4 has not started.
 

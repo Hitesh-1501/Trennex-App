@@ -3,6 +3,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { valid, requireOpen, transition } = require('./checkout-admission');
+const { openDemoAdmission } = require('./checkout-admission-test-helper');
 
 const releaseId = 'release_c7_01';
 const releaseSha = 'a'.repeat(40);
@@ -68,4 +69,30 @@ test('operator reopens against the active certified candidate generation', async
   assert.equal(result.state, 'OPEN');
   assert(paths.includes('orderMetricGenerations/g2'));
   assert(!paths.some((path) => path.startsWith('orderMetricApplied/g1_')));
+});
+
+test('synthetic admission fixture rejects non-demo and non-loopback targets', async () => {
+  const project = process.env.GCLOUD_PROJECT;
+  const host = process.env.FIRESTORE_EMULATOR_HOST;
+  const writes = [];
+  const db = { doc: (path) => ({ set: (value) => writes.push({ path, value }) }) };
+  try {
+    process.env.GCLOUD_PROJECT = 'trennex-staging-ebbeb';
+    process.env.FIRESTORE_EMULATOR_HOST = '127.0.0.1:8080';
+    await assert.rejects(openDemoAdmission(db), /DEMO_EMULATOR_ONLY/);
+    process.env.GCLOUD_PROJECT = 'demo-trennex';
+    process.env.FIRESTORE_EMULATOR_HOST = 'example.com:8080';
+    await assert.rejects(openDemoAdmission(db), /DEMO_EMULATOR_ONLY/);
+    assert.equal(writes.length, 0);
+    process.env.FIRESTORE_EMULATOR_HOST = '127.0.0.1:8080';
+    await openDemoAdmission(db);
+    assert.equal(writes.length, 1);
+    assert.equal(writes[0].path, 'checkoutAdmission/staging');
+    assert.equal(writes[0].value.state, 'OPEN');
+  } finally {
+    if (project === undefined) delete process.env.GCLOUD_PROJECT;
+    else process.env.GCLOUD_PROJECT = project;
+    if (host === undefined) delete process.env.FIRESTORE_EMULATOR_HOST;
+    else process.env.FIRESTORE_EMULATOR_HOST = host;
+  }
 });

@@ -1,6 +1,13 @@
 # TrenNex development status
 
-## C7 staging release — local implementation, blocked for live cutover
+## C7 local checkpoint — development continues before release
+
+Owner sequence: C7.4 shipment/tracking/delivery, C7.5 cancellation/returns/simulated refunds, C7.6 trusted customer reviews, C7.7 Admin moderation, then C7.8 Android integration, consolidated testing, release infrastructure, staging deployment, metrics migration and acceptance. C7.4 has not begun in this checkpoint. C7 source manifests and milestone tests remain required throughout.
+
+The committed checkout admission and metric tooling is retained; both incomplete staging workflow jobs are disabled pending C7.8. Synthetic `demo-trennex` fixtures initialize admission explicitly on loopback emulators, without changing the production gate or Rules. The old-writer barrier, trusted attestations, complete live guard and Functions deployment phase remain outstanding. This checkpoint passed 111 Functions tests, 10 C7 guard/operator tests, source inventory validation (74 Functions exports, 40 composite indexes, five field overrides, one TTL), and the guarded five-callable demo emulator integration with no Secret Manager lookup. `npm run check` and `git diff --check` passed. Local Node 24 was used; hosted Node 22 remains pending. No live resources or workflows were accessed.
+
+
+## Earlier C7 staging release implementation — blocked for live cutover
 
 Checkout admission, staging operator CLIs, remote checkpointing, C7 source/live guards, manual workflow skeletons, and private Rules were implemented locally. Final local checks passed: 110 Functions unit tests, 47 Rules tests, nine C7 guard/operator tests, guarded five-callable, checkpoint and Web SDK emulator integrations. The live C6 writer barrier and trusted attestations are not implemented, so the new C7 workflow deliberately has no Functions deployment phase. Hosted Node 22 and staging acceptance remain open. See `C7_STAGING_RELEASE_IMPLEMENTATION_AND_VERIFICATION.md` for exact results and blockers. No deployment occurred.
 

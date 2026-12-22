@@ -44,7 +44,8 @@ concurrency:
 
 jobs:
   operator:
-    if: github.ref == 'refs/heads/master' && inputs.confirm_project == 'trennex-staging-ebbeb' && inputs.reviewed_sha == github.sha
+    # C7.8: no live operator until barrier and release attestations are reviewed.
+    if: false
     runs-on: ubuntu-latest
     timeout-minutes: 45
     environment: staging

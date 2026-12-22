@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { assertStagingIdentity, parseArgs } from './c7-staging-identity.mjs';
 import { validateOperation } from './c7-staging-metrics.mjs';
 import { validateMode } from './c7-staging-admission.mjs';
@@ -36,4 +37,13 @@ test('operator accepts exact arguments and bounded modes only', () => {
     pages: 1, operationId: 'operation_01' }));
   assert.throws(() => validateOperation({ mode: 'activate', generation: 'g1',
     pages: 1, operationId: 'operation_01', barrierEvidence: 'reviewed_barrier_evidence' }));
+});
+
+test('incomplete C7 staging workflow jobs remain disabled', () => {
+  for (const filename of ['deploy-c7-staging.yml', 'c7-staging-metrics.yml']) {
+    const workflow = readFileSync(new URL(`../../.github/workflows/${filename}`, import.meta.url), 'utf8');
+    assert.match(workflow, /\n  (?:staging|operator):\n(?:[^\n]*\n){0,4}    if: false\n/);
+  }
+  const deploy = readFileSync(new URL('../../.github/workflows/deploy-c7-staging.yml', import.meta.url), 'utf8');
+  assert.doesNotMatch(deploy, /firebase\.js deploy|--only functions/);
 });

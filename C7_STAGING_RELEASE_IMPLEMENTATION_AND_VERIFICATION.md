@@ -1,5 +1,7 @@
 # C7 staging release — local implementation and verification
 
+> **Later owner strategy revision:** C7.4–C7.7 functional milestones now precede the C7.8 release. Both incomplete C7 staging workflow jobs have been disabled. The workflow description below records the earlier implementation state; it does not authorize or describe an executable current deployment path. See the current `PLAN.md` and `DEVELOPMENT_STATUS.md`.
+
 ## Scope and result
 
 Owner authorized local source implementation only. The checkout admission gate, operator CLIs, durable metric checkpoint adapter, source/live guards, manual staging workflows, Rules, and tests are implemented. **This is not an executable C7 staging cutover yet.** No staging or production request, deployment, live secret read, Git write, or workflow execution occurred. All emulator work used `demo-trennex`.

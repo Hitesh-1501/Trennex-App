@@ -1,6 +1,9 @@
 # TrenNex app development roadmap
 
-> C7 staging release local tooling and checkout admission are implemented, but the cutover remains blocked by the old C6 writer barrier, attestation, and complete live verification. See `C7_STAGING_RELEASE_IMPLEMENTATION_AND_VERIFICATION.md`. No staging deployment or C7.4 work has occurred.
+> **Current owner sequence:** C7.4 shipment, tracking and delivery; C7.5 cancellation, returns and simulated refunds; C7.6 trusted customer reviews; C7.7 Admin review moderation; C7.8 Android integration, consolidated verification, remaining staging release infrastructure, approved deployment, metrics migration and final acceptance. Maintain source manifests and automated milestone tests. The C7 staging jobs are disabled until C7.8; deferred deployment requirements are not complete. No C7.4 work started in this checkpoint.
+
+
+> **Earlier release checkpoint:** C7 staging release local tooling and checkout admission were implemented, but the cutover remains blocked by the old C6 writer barrier, attestation, and complete live verification. See `C7_STAGING_RELEASE_IMPLEMENTATION_AND_VERIFICATION.md`. No staging deployment or C7.4 work has occurred.
 
 
 > **Final C7.3.4/C7.3.5 local check:** 355 Web tests passed, 2 emulator-only tests skipped, 0 failed after actor-isolation coverage. Actual Web SDK-to-demo-emulator integration passed previously. Manual browser, hosted Node 22 CI and staging acceptance remain pending; the 20-slot unresolved-journal policy awaits owner acceptance. No C7.4 work or backend/Android functional change occurred.
