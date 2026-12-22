@@ -1,0 +1,39 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { assertStagingIdentity, parseArgs } from './c7-staging-identity.mjs';
+import { validateOperation } from './c7-staging-metrics.mjs';
+import { validateMode } from './c7-staging-admission.mjs';
+
+const sha = 'a'.repeat(40);
+const args = { project: 'trennex-staging-ebbeb', releaseSha: sha, runId: 'review_run_01' };
+const env = { GITHUB_ACTIONS: 'true', GITHUB_REF: 'refs/heads/master',
+  GITHUB_SHA: sha, GITHUB_REPOSITORY: 'Hitesh-1501/Trennex-App',
+  GCLOUD_PROJECT: 'trennex-staging-ebbeb' };
+
+test('staging operator rejects every wrong project and emulator environment', () => {
+  assert.doesNotThrow(() => assertStagingIdentity({ ...args, env }));
+  for (const bad of [
+    { ...args, project: 'trennex-ebbeb', env },
+    { ...args, project: 'demo-trennex', env },
+    { ...args, env: { ...env, FIRESTORE_EMULATOR_HOST: '127.0.0.1:8080' } },
+    { ...args, env: { ...env, GITHUB_REF: 'refs/heads/codex/development' } },
+    { ...args, env: { ...env, GITHUB_SHA: 'b'.repeat(40) } },
+    { ...args, env: { ...env, GITHUB_ACTIONS: undefined } },
+  ]) assert.throws(() => assertStagingIdentity(bad));
+});
+
+test('operator accepts exact arguments and bounded modes only', () => {
+  assert.deepEqual(parseArgs(['--mode', 'preflight', '--project', args.project,
+    '--release-sha', sha, '--run-id', args.runId]), { mode: 'preflight', ...args });
+  assert.throws(() => parseArgs(['--mode', 'preflight']));
+  assert.doesNotThrow(() => validateMode('initialize-closed'));
+  assert.throws(() => validateMode('set-any-document'));
+  assert.doesNotThrow(() => validateOperation({ mode: 'scan', generation: 'g1',
+    pages: 10, operationId: 'operation_01' }));
+  assert.throws(() => validateOperation({ mode: 'scan', generation: 'g1',
+    pages: 11, operationId: 'operation_01' }));
+  assert.throws(() => validateOperation({ mode: 'finish', generation: 'g1',
+    pages: 1, operationId: 'operation_01' }));
+  assert.throws(() => validateOperation({ mode: 'activate', generation: 'g1',
+    pages: 1, operationId: 'operation_01', barrierEvidence: 'reviewed_barrier_evidence' }));
+});

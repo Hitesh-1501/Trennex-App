@@ -1,0 +1,70 @@
+name: Prepare reviewed C7 Firebase staging
+
+on:
+  workflow_dispatch:
+    inputs:
+      phase:
+        description: Read-only preflight or reviewed Rules/index deployment
+        required: true
+        type: choice
+        options: [preflight, config]
+      confirm_project:
+        description: Type the exact staging project
+        required: true
+        type: string
+      reviewed_sha:
+        description: Reviewed master commit SHA
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: firebase-staging-deploy
+  cancel-in-progress: false
+
+jobs:
+  checks:
+    uses: ./.github/workflows/pr-validation.yml
+
+  staging:
+    needs: checks
+    if: github.ref == 'refs/heads/master' && inputs.confirm_project == 'trennex-staging-ebbeb' && inputs.reviewed_sha == github.sha
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    environment: staging
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.reviewed_sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - run: npm ci --prefix functions --ignore-scripts --no-audit --no-fund
+      - run: npm ci --prefix deployment-toolchain --ignore-scripts --no-audit --no-fund
+      - name: Verify pinned source and fail-closed guards
+        run: |
+          test "$(git rev-parse HEAD)" = "${{ inputs.reviewed_sha }}"
+          node deployment-toolchain/scripts/c7-artifact.mjs
+          node --test deployment-toolchain/scripts/c7-artifact.test.mjs deployment-toolchain/scripts/c7-live-artifact.test.mjs deployment-toolchain/scripts/c7-staging-operator.test.mjs
+      - uses: google-github-actions/auth@v3
+        with:
+          project_id: trennex-staging-ebbeb
+          workload_identity_provider: ${{ vars.STAGING_WIF_PROVIDER }}
+          service_account: ${{ vars.STAGING_DEPLOY_SERVICE_ACCOUNT }}
+      - name: Verify documented C6 live baseline
+        env:
+          GCLOUD_PROJECT: trennex-staging-ebbeb
+        run: node deployment-toolchain/scripts/c7-live-artifact.mjs before
+      - name: Deploy only reviewed C7 Rules and indexes
+        if: inputs.phase == 'config'
+        run: node deployment-toolchain/node_modules/firebase-tools/lib/bin/firebase.js deploy --config firebase.json --project trennex-staging-ebbeb --only firestore,storage --non-interactive
+      - name: Require separate barrier and writer deployment approval
+        if: inputs.phase == 'config'
+        run: echo 'C7 checkout writer deployment is a separate blocked release phase; this workflow does not deploy Functions.'

@@ -1,0 +1,90 @@
+name: C7 staging operator (manual)
+
+on:
+  workflow_dispatch:
+    inputs:
+      operator:
+        required: true
+        type: choice
+        options: [admission, metrics]
+      mode:
+        required: true
+        type: string
+      confirm_project:
+        required: true
+        type: string
+      reviewed_sha:
+        required: true
+        type: string
+      run_id:
+        required: true
+        type: string
+      operation_id:
+        required: true
+        type: string
+      expected_revision:
+        required: true
+        type: string
+      generation:
+        required: true
+        type: string
+      max_pages:
+        required: true
+        type: string
+      barrier_evidence:
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: firebase-staging-deploy
+  cancel-in-progress: false
+
+jobs:
+  operator:
+    if: github.ref == 'refs/heads/master' && inputs.confirm_project == 'trennex-staging-ebbeb' && inputs.reviewed_sha == github.sha
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    environment: staging
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.reviewed_sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - run: npm ci --prefix functions --ignore-scripts --no-audit --no-fund
+      - run: npm ci --prefix deployment-toolchain --ignore-scripts --no-audit --no-fund
+      - run: node deployment-toolchain/scripts/c7-artifact.mjs
+      - uses: google-github-actions/auth@v3
+        with:
+          project_id: trennex-staging-ebbeb
+          workload_identity_provider: ${{ vars.STAGING_WIF_PROVIDER }}
+          service_account: ${{ vars.STAGING_C7_OPERATOR_SERVICE_ACCOUNT }}
+      - name: Execute exact bounded operator request
+        env:
+          GCLOUD_PROJECT: trennex-staging-ebbeb
+          C7_OPERATION_ID: ${{ inputs.operation_id }}
+          C7_EXPECTED_REVISION: ${{ inputs.expected_revision }}
+          C7_GENERATION: ${{ inputs.generation }}
+          C7_MAX_PAGES: ${{ inputs.max_pages }}
+          C7_BARRIER_EVIDENCE: ${{ inputs.barrier_evidence }}
+          C7_OPERATOR: ${{ inputs.operator }}
+          C7_MODE: ${{ inputs.mode }}
+          C7_RUN_ID: ${{ inputs.run_id }}
+          C7_RELEASE_SHA: ${{ inputs.reviewed_sha }}
+        run: |
+          if [ "$C7_OPERATOR" = admission ]; then
+            node deployment-toolchain/scripts/c7-staging-admission.mjs --mode "$C7_MODE" --project trennex-staging-ebbeb --release-sha "$C7_RELEASE_SHA" --run-id "$C7_RUN_ID"
+          elif [ "$C7_OPERATOR" = metrics ]; then
+            node deployment-toolchain/scripts/c7-staging-metrics.mjs --mode "$C7_MODE" --project trennex-staging-ebbeb --release-sha "$C7_RELEASE_SHA" --run-id "$C7_RUN_ID"
+          else
+            exit 1
+          fi
