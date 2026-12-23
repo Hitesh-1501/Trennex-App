@@ -1,5 +1,9 @@
 # TrenNex development status
 
+## C7.4 shipment and delivery — local implementation
+
+The backend now enforces the full five-step progression from CONFIRMED to DELIVERED using the existing trusted transition and reconciliation callables. It records simulated shipment metadata and bounded immutable events; original checkout, inventory, coupon and metric contribution data remain untouched. Android order detail now reads the signed-in customer's persisted status and events with loading, empty, retry and legacy states. No live Firebase or staging deployment occurred. Verification evidence and remaining C7.8 gates are in `C7_4_SHIPMENT_TRACKING_AND_DELIVERY_IMPLEMENTATION.md`. Earlier sections below are historical checkpoints.
+
 ## C7 local checkpoint — development continues before release
 
 Owner sequence: C7.4 shipment/tracking/delivery, C7.5 cancellation/returns/simulated refunds, C7.6 trusted customer reviews, C7.7 Admin moderation, then C7.8 Android integration, consolidated testing, release infrastructure, staging deployment, metrics migration and acceptance. C7.4 has not begun in this checkpoint. C7 source manifests and milestone tests remain required throughout.

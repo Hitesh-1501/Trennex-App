@@ -8,7 +8,7 @@ const { validShard } = require('./metric-certification');
 const { certificate } = require('./metric-dashboard');
 
 const PAGE = 25;
-const STATUSES = new Set(['CONFIRMED', 'PACKED', 'SHIPPED',
+const STATUSES = new Set(['CONFIRMED', 'PACKED', 'SHIPPED', 'IN_TRANSIT',
   'OUT_FOR_DELIVERY', 'DELIVERY_EXCEPTION', 'DELIVERED', 'CANCELLED']);
 
 function validateHistorical(orderId, data, itemDocs) {

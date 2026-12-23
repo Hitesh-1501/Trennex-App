@@ -51,4 +51,14 @@
     <string name="desc_expand_reviews">Expand reviews</string>
     <string name="desc_wishlist">Wishlist button</string>
     <string name="desc_add_to_cart">Add to cart button</string>
+    <string name="tracking_title">Order tracking</string>
+    <string name="tracking_loading">Loading trusted tracking…</string>
+    <string name="tracking_retry">Retry tracking</string>
+    <string name="tracking_current_status">Current status: %1$s</string>
+    <string name="tracking_simulated_reference">Simulated shipment · %1$s</string>
+    <string name="tracking_legacy">Tracking history is unavailable for this older order.</string>
+    <string name="tracking_no_shipment">No simulated shipment recorded yet.</string>
+    <string name="tracking_no_events">No recorded tracking events yet.</string>
+    <string name="tracking_event">%1$s · %2$s</string>
+    <string name="tracking_error">Tracking could not be loaded. Check your connection and try again.</string>
 </resources>

@@ -1,11 +1,14 @@
 'use strict';
 
 const { Timestamp } = require('firebase-admin/firestore');
-const { allowedActions } = require('./order-lifecycle');
+const { allowedActions, STEPS } = require('./order-lifecycle');
 
 const ID = /^[A-Za-z0-9_-]{1,128}$/;
 const UTC = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?Z$/;
-const STATUSES = new Set(['CONFIRMED', 'PACKED']);
+const STATUSES = new Set(['CONFIRMED', 'PACKED', 'SHIPPED', 'IN_TRANSIT',
+  'OUT_FOR_DELIVERY', 'DELIVERY_EXCEPTION', 'DELIVERED', 'CANCELLED']);
+const ACTIONS = new Set(STEPS.map((step) => step[1]));
+const EVENT_CODES = new Map(STEPS.map((step) => [step[2], step[3]]));
 const DAY = 86_400_000;
 
 class OrderError extends Error {
@@ -55,7 +58,7 @@ function operationId(value) {
 }
 function mutation(value) {
   const data = object(value, ['orderId', 'action', 'expectedRevision', 'operationId']);
-  if (data.action !== 'MARK_PACKED' || !nonnegative(data.expectedRevision)) throw new OrderError();
+  if (!ACTIONS.has(data.action) || !nonnegative(data.expectedRevision)) throw new OrderError();
   return { orderId: id(data.orderId), action: data.action,
     expectedRevision: data.expectedRevision, operationId: operationId(data.operationId) };
 }
@@ -148,12 +151,26 @@ function detailProjection(doc, itemDocs) {
     && d.baseSellingSubtotalMinor - d.promotionDiscountMinor - d.couponDiscountMinor
       === d.effectiveSubtotalMinor
     && items.reduce((sum, value) => sum + value.lineTotalMinor, 0) === d.effectiveSubtotalMinor);
+  const progressed = ['SHIPPED', 'IN_TRANSIT', 'OUT_FOR_DELIVERY', 'DELIVERED'].includes(d.status);
+  const shipmentValid = !progressed || (d.shipment?.schemaVersion === 1
+    && d.shipment?.simulated === true
+    && typeof d.shipment?.reference === 'string'
+    && /^SIM-[A-F0-9]{16}$/.test(d.shipment.reference)
+    && d.shipment.status === d.status
+    && d.shipment.dispatchedAt instanceof Timestamp
+    && (d.status === 'DELIVERED'
+      ? d.shipment.deliveredAt instanceof Timestamp && d.deliveredAt instanceof Timestamp
+      : d.shipment.deliveredAt == null && d.deliveredAt == null));
   const valid = Boolean(validMoney && validIdentity && validItems && validLines && validV1 && validV2
+    && shipmentValid
     && d.updatedAt instanceof Timestamp
     && (d.status !== 'CONFIRMED' || (d.lastEventId == null && d.lifecycleUpdatedAt == null
       && d.packedAt == null && d.shippedAt == null && d.deliveredAt == null
       && d.deliveryExceptionAt == null && d.cancelledAt == null
       && d.cancellationRequestId == null))
+    && (d.status === 'CONFIRMED' || (typeof d.lastEventId === 'string'
+      && /^evt_[a-f0-9]{32}$/.test(d.lastEventId)
+      && d.lifecycleUpdatedAt instanceof Timestamp))
     && d.totalMinor === d.subtotalMinor + d.shippingMinor + d.taxMinor
       - (d.schemaVersion === 2 ? d.promotionDiscountMinor + d.couponDiscountMinor : 0));
   const actions = allowedActions({ status: d.status, revision: base.revision,
@@ -164,6 +181,12 @@ function detailProjection(doc, itemDocs) {
     flatNo: d.shippingAddress.flatNo ?? null, placeName: d.shippingAddress.placeName ?? null,
     addressType: d.shippingAddress.addressType ?? null } : null;
   const recipient = validIdentity ? { name: d.recipient.name, phone: d.recipient.phone ?? null } : null;
+  const shipment = shipmentValid && progressed ? {
+    schemaVersion: 1, simulated: true, reference: d.shipment.reference, status: d.shipment.status,
+    dispatchedAt: time(d.shipment.dispatchedAt),
+    deliveredAt: d.shipment.deliveredAt instanceof Timestamp
+      ? time(d.shipment.deliveredAt) : null,
+  } : null;
   return { order: { ...base, userId: d.userId,
     subtotalMinor: nonnegative(d.subtotalMinor) ? d.subtotalMinor : null,
     discountMinor: nonnegative(d.discountMinor) ? d.discountMinor : null,
@@ -175,7 +198,8 @@ function detailProjection(doc, itemDocs) {
     promotionDiscountMinor: d.schemaVersion === 2 && nonnegative(d.promotionDiscountMinor)
       ? d.promotionDiscountMinor : null,
     shippingAddress: address, recipient,
-    updatedAt: d.updatedAt instanceof Timestamp ? time(d.updatedAt) : null },
+    updatedAt: d.updatedAt instanceof Timestamp ? time(d.updatedAt) : null,
+    ...(shipment ? { shipment } : {}) },
   items, allowedActions: actions, readOnlyReason };
 }
 function event(doc, orderId) {
@@ -183,7 +207,7 @@ function event(doc, orderId) {
   const d = doc.data();
   if (Object.keys(d).sort().join(',') !== 'occurredAt,orderId,schemaVersion,sequence,summaryCode,type'
       || d.schemaVersion !== 1 || d.orderId !== orderId || !positive(d.sequence)
-      || d.type !== 'PACKED' || d.summaryCode !== 'ORDER_PACKED') {
+      || !EVENT_CODES.has(d.type) || d.summaryCode !== EVENT_CODES.get(d.type)) {
     throw new OrderError('failed-precondition');
   }
   return { eventId: doc.id, orderId, sequence: d.sequence,

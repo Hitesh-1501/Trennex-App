@@ -114,7 +114,7 @@ async function main() {
   assert.ok(list.result?.result?.items.some((item) => item.id === orderId));
   const detail = await call('getAdminOrder', admin.token, { orderId });
   assert.equal(detail.result?.result?.order?.revision, 1);
-  assert.deepEqual(detail.result?.result?.allowedActions, []);
+  assert.deepEqual(detail.result?.result?.allowedActions, ['MARK_SHIPPED']);
   const timeline = await call('listAdminOrderEvents', admin.token, { orderId });
   assert.equal(timeline.result?.result?.events?.length, 1);
   assert.equal(JSON.stringify(timeline).includes(admin.user.uid), false);

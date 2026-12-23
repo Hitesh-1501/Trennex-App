@@ -1,5 +1,9 @@
 # TrenNex plan
 
+## C7.4 local implementation checkpoint
+
+The trusted order lifecycle now supports PACKED → SHIPPED → IN_TRANSIT → OUT_FOR_DELIVERY → DELIVERED with atomic events, audit evidence and exact operation recovery. The Android order detail reads own-order simulated tracking from Firestore. C7.4 local verification is recorded in `C7_4_SHIPMENT_TRACKING_AND_DELIVERY_IMPLEMENTATION.md`. C7.5–C7.7 remain next functional milestones; C7.8 owns consolidated device and browser acceptance, remaining release infrastructure and approved staging deployment. Historical checkpoints below retain their original dates and meaning.
+
 ## Current C7 development sequence — owner revision
 
 Complete C7 functional milestones before consolidated testing and staging release: C7.4 shipment, tracking and delivery; C7.5 cancellation, returns and simulated refunds; C7.6 trusted customer reviews; C7.7 Admin review moderation; then C7.8 Android integration, consolidated verification, remaining release infrastructure, approved staging deployment, metrics migration and final owner acceptance. Maintain the C7 source manifest and milestone-level automated tests through C7.4–C7.7. This checkpoint starts none of those features.

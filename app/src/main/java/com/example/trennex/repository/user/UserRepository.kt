@@ -1,6 +1,8 @@
 package com.example.trennex.repository.user
 
 import com.example.trennex.ui.profile.model.OrderModel
+import com.example.trennex.ui.profile.model.OrderTracking
+import com.example.trennex.ui.profile.model.OrderTrackingContract
 import com.example.trennex.analytics.AnalyticsItem
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FieldValue
@@ -23,6 +25,36 @@ class UserRepository {
     private val functions = FirebaseFunctions.getInstance("asia-south1")
 
     fun getUserId(): String? = auth.currentUser?.uid
+
+    /** Server-owned order and bounded immutable event history. Rules enforce ownership again. */
+    suspend fun getOrderTracking(orderId: String): OrderTracking {
+        require(orderId.matches(Regex("^[A-Za-z0-9_-]{1,128}$")))
+        val uid = getUserId() ?: error("Sign in to view tracking")
+        val current = try {
+            firestore.collection("orders").document(orderId).get(Source.SERVER).await()
+        } catch (error: com.google.firebase.firestore.FirebaseFirestoreException) {
+            if (error.code != com.google.firebase.firestore.FirebaseFirestoreException.Code.PERMISSION_DENIED) throw error
+            null
+        }
+        if (current == null || !current.exists()) {
+            val legacy = firestore.collection("users").document(uid).collection("orders")
+                .document(orderId).get(Source.SERVER).await()
+            require(legacy.exists() && getUserId() == uid) { "Order unavailable" }
+            return OrderTracking(legacy.getString("status") ?: "", null, emptyList(), legacy = true)
+        }
+        require(current.getString("userId") == uid && getUserId() == uid) { "Order unavailable" }
+        val shipment = current.get("shipment") as? Map<*, *>
+        val reference = (shipment?.get("reference") as? String)?.takeIf {
+            shipment["simulated"] == true && it.matches(Regex("^SIM-[A-F0-9]{16}$"))
+        }
+        val snapshot = firestore.collection("orders").document(orderId).collection("events")
+            .orderBy("sequence", Query.Direction.DESCENDING).limit(25).get(Source.SERVER).await()
+        require(getUserId() == uid) { "Order access changed" }
+        val events = snapshot.documents.mapNotNull { doc ->
+            OrderTrackingContract.event(doc.getLong("sequence"), doc.getString("type"), doc.getTimestamp("occurredAt"))
+        }
+        return OrderTracking(current.getString("status") ?: "", reference, OrderTrackingContract.ordered(events))
+    }
 
     suspend fun getUserName(): String {
         val uid = getUserId() ?: return "Guest User"

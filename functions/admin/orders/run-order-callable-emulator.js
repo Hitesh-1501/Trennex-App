@@ -32,11 +32,12 @@ const recoveryCertificateMode = process.argv.length === 3
 const marketingMode = process.argv.length === 3 && process.argv[2] === '--marketing';
 const integrationMode = process.argv.length === 3 && process.argv[2] === '--integration';
 const webOrdersMode = process.argv.length === 3 && process.argv[2] === '--web-orders';
+const mutationMode = process.argv.length === 3 && process.argv[2] === '--mutations';
 const checkpointMode = process.argv.length === 3 && process.argv[2] === '--checkpoint';
 if (process.argv.length !== 2 && !inventoryMode && !metricMode && !scheduledMode
     && !loadMode && !recoveryInitializationMode && !recoveryProcessorMode
     && !recoveryCertificateMode && !marketingMode && !integrationMode
-    && !preflightMissingMode && !webOrdersMode && !checkpointMode)
+    && !preflightMissingMode && !webOrdersMode && !checkpointMode && !mutationMode)
   fail('Unsupported runner arguments.');
 if (!existsSync(secretPath)) fail('Local order cursor secret override is missing. Emulator not started.');
 const ignored = spawnSync('git', ['check-ignore', '-q', '--', 'functions/.secret.local'],
@@ -69,6 +70,7 @@ const command = inventoryMode
           : integrationMode ? 'node functions/integration-test.js'
     : webOrdersMode ? 'node functions/admin/orders/web-order-service-emulator-test.js'
     : checkpointMode ? 'node functions/admin/dashboard/order-metrics/staging-checkpoint-emulator-test.js'
+    : mutationMode ? 'node functions/admin/orders/order-mutation-integration-test.js'
     : 'node functions/admin/orders/order-callable-integration-test.js';
 const isolatedConfig = path.join(os.tmpdir(), 'trennex-demo-emulator-cloudsdk');
 mkdirSync(isolatedConfig, { recursive: true });

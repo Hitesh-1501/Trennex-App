@@ -69,7 +69,7 @@ async function main() {
   assert.ok(savedEvent.occurredAt instanceof Timestamp);
   const detail = await api.getAdminOrder(request(actors[0], { orderId: first.id }), services);
   assert.equal(detail.result.order.status, 'PACKED');
-  assert.deepEqual(detail.result.allowedActions, []);
+  assert.deepEqual(detail.result.allowedActions, ['MARK_SHIPPED']);
   const listed = await api.listAdminOrders(request(actors[0], { status: 'PACKED' }), services);
   assert.ok(listed.result.items.some((entry) => entry.id === first.id && entry.revision === 1));
   const timeline = await api.listAdminOrderEvents(request(actors[0],
@@ -77,11 +77,56 @@ async function main() {
   assert.equal(timeline.result.events[0].sequence, 1);
   assert.equal(JSON.stringify(timeline).includes(actors[0]), false);
   await assert.rejects(run(actors[0], input(first, op('second'))),
-    { code: 'failed-precondition' });
+    { code: 'aborted' });
   await assert.rejects(run(actors[0], { ...input(first, key), expectedRevision: 1 }),
     { code: 'already-exists' });
   await assert.rejects(run(actors[1], input(first, key)),
     { code: 'permission-denied' });
+  await assert.rejects(run(actors[0], { orderId: first.id,
+    action: 'MARK_DELIVERED', expectedRevision: 1,
+    operationId: op('early-delivery') }), { code: 'failed-precondition' });
+  const progression = [
+    ['MARK_SHIPPED', 'SHIPPED', 'MARK_IN_TRANSIT'],
+    ['MARK_IN_TRANSIT', 'IN_TRANSIT', 'MARK_OUT_FOR_DELIVERY'],
+    ['MARK_OUT_FOR_DELIVERY', 'OUT_FOR_DELIVERY', 'MARK_DELIVERED'],
+    ['MARK_DELIVERED', 'DELIVERED', null],
+  ];
+  for (let index = 0; index < progression.length; index += 1) {
+    const [action, status, next] = progression[index];
+    const operationId = op(`progress-${index}`);
+    const transitionInput = { orderId: first.id, action,
+      expectedRevision: index + 1, operationId };
+    const committed = await run(actors[0], transitionInput);
+    assert.equal(committed.result.status, status);
+    assert.equal(committed.result.revision, index + 2);
+    assert.deepEqual((await run(actors[0], transitionInput)).result, committed.result);
+    assert.deepEqual((await reconcile(actors[0], operationId)).result,
+      { state: 'COMMITTED', result: committed.result });
+    const current = (await first.get()).data();
+    assert.equal(current.status, status);
+    assert.equal(current.shipment?.simulated, true);
+    assert.match(current.shipment?.reference, /^SIM-[A-F0-9]{16}$/);
+    assert.equal(current.shipment?.status, status);
+    assert.ok(current.shipment?.dispatchedAt instanceof Timestamp);
+    assert.equal(current.shipment?.deliveredAt instanceof Timestamp,
+      status === 'DELIVERED');
+    for (const field of ['subtotalMinor', 'discountMinor', 'shippingMinor',
+      'taxMinor', 'totalMinor', 'payment', 'shippingAddress', 'recipient',
+      'itemCount', 'placedAt']) assert.deepEqual(current[field], initial[field]);
+    assert.equal((await first.collection('events').get()).size, index + 2);
+    assert.equal((await db.doc(`adminAuditLogs/${operationId}`).get()).exists, true);
+    assert.deepEqual((await api.getAdminOrder(request(actors[0],
+      { orderId: first.id }), services)).result.allowedActions,
+    next ? [next] : []);
+  }
+  const finalTimeline = await api.listAdminOrderEvents(request(actors[0],
+    { orderId: first.id, limit: 2 }), services);
+  assert.deepEqual(finalTimeline.result.events.map((entry) => entry.type),
+    ['DELIVERED', 'OUT_FOR_DELIVERY']);
+  assert.ok(finalTimeline.result.nextCursor);
+  await assert.rejects(run(actors[0], { orderId: first.id,
+    action: 'MARK_SHIPPED', expectedRevision: 5,
+    operationId: op('after-delivery') }), { code: 'failed-precondition' });
   const v2line = { ...line, pricingVersion: 2, baseSellingLineTotalMinor: 189900,
     catalogMrpSavingsMinor: 160000, promotionDiscountMinor: 18990,
     couponDiscountMinor: 0, lineTotalMinor: 170910 };
@@ -140,6 +185,15 @@ async function main() {
   assert.equal(outcomes.filter((value) => value.status === 'fulfilled').length, 1);
   assert.equal((await concurrent.get()).get('revision'), 1);
   assert.equal((await concurrent.collection('events').get()).size, 1);
+  const shipmentOutcomes = await Promise.allSettled([
+    run(actors[0], { orderId: concurrent.id, action: 'MARK_SHIPPED',
+      expectedRevision: 1, operationId: op('ship-race-a') }),
+    run(actors[1], { orderId: concurrent.id, action: 'MARK_SHIPPED',
+      expectedRevision: 1, operationId: op('ship-race-b') }),
+  ]);
+  assert.equal(shipmentOutcomes.filter((value) => value.status === 'fulfilled').length, 1);
+  assert.equal((await concurrent.get()).get('revision'), 2);
+  assert.equal((await concurrent.collection('events').get()).size, 2);
   const identical = await order('identical');
   const duplicate = await Promise.all([
     run(actors[0], input(identical, op('same'))),
