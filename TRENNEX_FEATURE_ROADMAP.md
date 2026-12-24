@@ -1,5 +1,7 @@
 # TrenNex app development roadmap
 
+> **C7.5 local implementation:** Trusted cancellation, returns, simulated refunds, inventory restoration and versioned cancellation metrics are implemented across backend, Android and Web Admin. The C7.5 report records local verification and open gates. C7.6 customer reviews, C7.7 Admin moderation and C7.8 consolidated acceptance/release remain open. Historical notes below retain their original meaning.
+
 > **C7.4 local implementation:** Simulated shipment, transit, delivery, customer timeline and Admin controls are implemented locally. Automated verification and remaining limits are recorded in `C7_4_SHIPMENT_TRACKING_AND_DELIVERY_IMPLEMENTATION.md`. C7.5 cancellation/returns/refunds, C7.6 reviews, C7.7 moderation and C7.8 release acceptance remain open. Historical notes below describe earlier checkpoints.
 
 > **Current owner sequence:** C7.4 shipment, tracking and delivery; C7.5 cancellation, returns and simulated refunds; C7.6 trusted customer reviews; C7.7 Admin review moderation; C7.8 Android integration, consolidated verification, remaining staging release infrastructure, approved deployment, metrics migration and final acceptance. Maintain source manifests and automated milestone tests. The C7 staging jobs are disabled until C7.8; deferred deployment requirements are not complete. No C7.4 work started in this checkpoint.

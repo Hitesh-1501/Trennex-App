@@ -48,13 +48,50 @@ class UserRepository {
             shipment["simulated"] == true && it.matches(Regex("^SIM-[A-F0-9]{16}$"))
         }
         val snapshot = firestore.collection("orders").document(orderId).collection("events")
-            .orderBy("sequence", Query.Direction.DESCENDING).limit(25).get(Source.SERVER).await()
+            .orderBy("sequence", Query.Direction.ASCENDING).limit(9).get(Source.SERVER).await()
         require(getUserId() == uid) { "Order access changed" }
-        val events = snapshot.documents.mapNotNull { doc ->
-            OrderTrackingContract.event(doc.getLong("sequence"), doc.getString("type"), doc.getTimestamp("occurredAt"))
+        val revision = current.getLong("revision") ?: 0L
+        require(revision in 0..8 && snapshot.size() == revision.toInt()) { "Order history unavailable" }
+        val events = snapshot.documents.mapIndexed { index, doc ->
+            val event = OrderTrackingContract.event(doc.getLong("sequence"), doc.getString("type"), doc.getTimestamp("occurredAt"))
+                ?: error("Order history unavailable")
+            require(event.sequence == index + 1L) { "Order history unavailable" }
+            event
         }
-        return OrderTracking(current.getString("status") ?: "", reference, OrderTrackingContract.ordered(events))
+        val response = functions.getHttpsCallable("getCustomerOrderResolution")
+            .call(mapOf("orderId" to orderId)).await().data as? Map<*, *>
+            ?: error("Order resolution unavailable")
+        require(response["schemaVersion"] == 1L || response["schemaVersion"] == 1) {
+            "Order resolution unavailable"
+        }
+        val result = response["result"] as? Map<*, *> ?: error("Order resolution unavailable")
+        require(result["orderId"] == orderId && (result["revision"] as? Number)?.toLong() == revision
+            && result["status"] == current.getString("status") && getUserId() == uid) {
+            "Order changed; refresh tracking"
+        }
+        val actions = (result["allowedActions"] as? List<*>)?.map {
+            it as? String ?: error("Invalid order action")
+        } ?: error("Order resolution unavailable")
+        require(actions.all { it == "CANCEL_ORDER" || it == "REQUEST_RETURN" }) {
+            "Invalid order action"
+        }
+        val refund = result["simulatedRefund"] as? Map<*, *>
+        return OrderTracking(current.getString("status") ?: "", reference,
+            OrderTrackingContract.ordered(events), revision = revision,
+            returnState = result["returnState"] as? String,
+            allowedResolutionActions = actions,
+            simulatedRefundStatus = refund?.get("status") as? String,
+            simulatedRefundEligibleMinor = (refund?.get("eligibleMinor") as? Number)?.toLong())
     }
+
+    suspend fun resolveCustomerOrder(request: Map<String, Any>): Map<*, *> =
+        (functions.getHttpsCallable("resolveCustomerOrder").call(request).await().data as? Map<*, *>)
+            ?: error("Order resolution response unavailable")
+
+    suspend fun reconcileCustomerOrder(operationId: String): Map<*, *> =
+        (functions.getHttpsCallable("reconcileCustomerOrderResolution")
+            .call(mapOf("operationId" to operationId)).await().data as? Map<*, *>)
+            ?: error("Order recovery response unavailable")
 
     suspend fun getUserName(): String {
         val uid = getUserId() ?: return "Guest User"

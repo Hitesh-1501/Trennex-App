@@ -52,6 +52,10 @@
     <string name="desc_wishlist">Wishlist button</string>
     <string name="desc_add_to_cart">Add to cart button</string>
     <string name="tracking_title">Order tracking</string>
+    <string name="order_cancel_action">Cancel order</string>
+    <string name="order_return_action">Request return</string>
+    <string name="order_check_resolution">Check trusted status</string>
+    <string name="order_simulated_refund">Simulated refund state: %1$s. Eligible amount: ₹%2$s. No payment or refund settlement is verified.</string>
     <string name="tracking_loading">Loading trusted tracking…</string>
     <string name="tracking_retry">Retry tracking</string>
     <string name="tracking_current_status">Current status: %1$s</string>

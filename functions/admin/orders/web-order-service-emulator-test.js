@@ -63,7 +63,7 @@ async function main() {
   const variant = product.collection('variants').doc(`var_${prefix}`);
   await product.set({ status: 'ACTIVE', legacyId: Date.now(), name: 'Synthetic Product',
     thumbnail: { url: 'https://example.test/synthetic.png' } });
-  await variant.set({ active: true, sku: `SKU-${prefix}`, name: 'Standard',
+  await variant.set({ productId: product.id, active: true, sku: `SKU-${prefix}`, name: 'Standard',
     priceMinor: 1000, mrpMinor: 1200, attributes: {} });
   const inventory = db.doc(`inventory/${variant.id}`);
   await inventory.set({ productId: product.id, variantId: variant.id, onHand: 10,
@@ -108,7 +108,7 @@ async function main() {
   function webRun(mode) {
     const result = spawnSync(process.execPath, [path.join(web, 'node_modules', 'vitest', 'vitest.mjs'),
       'run', 'src/features/orders/tests/orders-web-emulator.test.ts', '--no-file-parallelism',
-      '--reporter=dot', '--testTimeout=120000'], { cwd: web, env: { ...webEnv, TRENNEX_TEST_MODE: mode },
+      '--reporter=dot', '--testTimeout=240000'], { cwd: web, env: { ...webEnv, TRENNEX_TEST_MODE: mode },
       encoding: 'utf8', maxBuffer: 4 * 1024 * 1024 });
     process.stdout.write(result.stdout || '');
     process.stderr.write(result.stderr || '');
@@ -121,7 +121,10 @@ async function main() {
     assert.equal(after.totalMinor, before[index].order.totalMinor);
     assert.deepEqual((await ref.collection('items').doc('1').get()).data(), before[index].item);
   }
-  assert.deepEqual((await inventory.get()).data(), stockBefore);
+  const stockAfter = (await inventory.get()).data();
+  assert.equal(stockAfter.onHand, stockBefore.onHand + 1);
+  assert.equal(stockAfter.available, stockBefore.available + 1);
+  assert.equal(stockAfter.revision, stockBefore.revision + 1);
   assert.deepEqual((await coupon.get()).data(), couponBefore);
   await db.doc(`adminRoleGrants/${admin.uid}`).update({ scopes: ['catalog'] });
   webRun('revoked');

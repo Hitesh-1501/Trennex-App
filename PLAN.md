@@ -1,5 +1,9 @@
 # TrenNex plan
 
+## C7.5 local implementation — verification in progress
+
+Cancellation before shipment, delivered-order return requests and decisions, physical receipt, conditional stock restoration and simulated refund summaries are implemented in the trusted backend, Android and Web Admin. A versioned cancellation contribution preserves the original placement contribution and passes through the materialized metric processor and certification path. The exact local results and remaining gates are recorded in `C7_5_CANCELLATION_RETURNS_AND_SIMULATED_REFUNDS_IMPLEMENTATION.md`. C7.6 and C7.7 remain open; C7.8 retains consolidated UI/device acceptance and release work. Earlier checkpoints below are historical.
+
 ## C7.4 local implementation checkpoint
 
 The trusted order lifecycle now supports PACKED → SHIPPED → IN_TRANSIT → OUT_FOR_DELIVERY → DELIVERED with atomic events, audit evidence and exact operation recovery. The Android order detail reads own-order simulated tracking from Firestore. C7.4 local verification is recorded in `C7_4_SHIPMENT_TRACKING_AND_DELIVERY_IMPLEMENTATION.md`. C7.5–C7.7 remain next functional milestones; C7.8 owns consolidated device and browser acceptance, remaining release infrastructure and approved staging deployment. Historical checkpoints below retain their original dates and meaning.
