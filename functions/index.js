@@ -92,6 +92,13 @@ for (const name of ['transitionAdminOrder', 'reconcileAdminOrderOperation']) {
     timeoutSeconds: 30 },
   (request) => orders[name](request, { auth: getAuth(), db }));
 }
+for (const name of ['resolveAdminOrder', 'reconcileAdminOrderResolution',
+  'resolveCustomerOrder', 'reconcileCustomerOrderResolution',
+  'getCustomerOrderResolution']) {
+  exports[name] = onCall({ region: REGION, maxInstances: 2, concurrency: 10,
+    timeoutSeconds: 30 },
+  (request) => orders[name](request, { auth: getAuth(), db }));
+}
 exports.getAdminSession = onCall({ region: REGION, maxInstances: 2, concurrency: 10,
   timeoutSeconds: 15 }, (request) => getAdminSession(request, { auth: getAuth(), db }));
 exports.getAdminDashboard = onCall({ region: REGION, maxInstances: 2, concurrency: 10,

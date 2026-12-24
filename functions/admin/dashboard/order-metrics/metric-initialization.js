@@ -2,7 +2,7 @@
 
 const { FieldPath, Timestamp, FieldValue } = require('firebase-admin/firestore');
 const { LANES, GENERATION, VERSION, safe, add, laneFor,
-  contribution, checkContribution, zero } = require('./metric-policy');
+  contribution, checkContribution, cancellationId, checkCancellation, zero } = require('./metric-policy');
 const { readRegistration, writeRegistration } = require('./metric-registration');
 const { validShard } = require('./metric-certification');
 const { certificate } = require('./metric-dashboard');
@@ -205,13 +205,27 @@ async function scanPage(db, generation = GENERATION) {
         if (!current.exists || current.updateTime.toMillis() !== order.updateTime.toMillis())
           throw new Error('HISTORICAL_ORDER_CHANGED');
         const existing = await tx.get(db.doc(`orderMetricContributions/${order.id}`));
+        const delta = await tx.get(db.doc(`orderMetricContributions/${cancellationId(order.id)}`));
         if (existing.exists) {
           const item = checkContribution(existing.data(), order.id);
-          const expected = contribution({ ...fields, lane: item.lane,
+          const expected = contribution({ ...fields, cancelled: item.cancelled,
+            lane: item.lane,
             sequence: item.sequence });
           if (item.digest !== expected.digest) throw new Error('CONFLICTING_CONTRIBUTION');
+          if (fields.cancelled) {
+            if (item.cancelled && delta.exists) throw new Error('DUPLICATE_CANCELLATION');
+            if (!item.cancelled && !delta.exists) throw new Error('MISSING_CANCELLATION');
+          } else if (item.cancelled || delta.exists) throw new Error('CONFLICTING_CANCELLATION');
+          if (delta.exists) {
+            const cancellation = checkCancellation(delta.data(), delta.id);
+            if (cancellation.placementDigest !== item.digest
+                || cancellation.totalMinor !== item.totalMinor
+                || !cancellation.placedAt.isEqual(item.placedAt))
+              throw new Error('CONFLICTING_CANCELLATION');
+          }
           return 'EXISTING';
         }
+        if (delta.exists) throw new Error('MISSING_PLACEMENT_CONTRIBUTION');
         const reg = await readRegistration(tx, db, order.id);
         writeRegistration(tx, reg, fields);
         return 'REGISTERED';
