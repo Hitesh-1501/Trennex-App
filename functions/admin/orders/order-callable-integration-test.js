@@ -89,7 +89,7 @@ async function main() {
   assert.equal((await call('getAdminOrder', customer.token, { orderId })).error?.status,
     'PERMISSION_DENIED');
   const initial = await call('getAdminOrder', admin.token, { orderId });
-  assert.deepEqual(initial.result?.result?.allowedActions, ['MARK_PACKED'], JSON.stringify(initial));
+  assert.deepEqual(initial.result?.result?.allowedActions, ['MARK_PACKED', 'CANCEL_ORDER'], JSON.stringify(initial));
   const dashboardBefore = await call('getAdminDashboard', admin.token, { days: 7 });
   assert.equal(dashboardBefore.result?.schemaVersion, 3, JSON.stringify(dashboardBefore));
   const placementBefore = dashboardBefore.result.sections.orders;
@@ -114,7 +114,7 @@ async function main() {
   assert.ok(list.result?.result?.items.some((item) => item.id === orderId));
   const detail = await call('getAdminOrder', admin.token, { orderId });
   assert.equal(detail.result?.result?.order?.revision, 1);
-  assert.deepEqual(detail.result?.result?.allowedActions, ['MARK_SHIPPED']);
+  assert.deepEqual(detail.result?.result?.allowedActions, ['MARK_SHIPPED', 'CANCEL_ORDER']);
   const timeline = await call('listAdminOrderEvents', admin.token, { orderId });
   assert.equal(timeline.result?.result?.events?.length, 1);
   assert.equal(JSON.stringify(timeline).includes(admin.user.uid), false);
@@ -202,7 +202,7 @@ async function main() {
   assert.ok((await call('listAdminOrders', admin.token,
     { status: 'CONFIRMED' })).result?.result?.items.some((item) => item.id === orderV2Id));
   assert.deepEqual((await call('getAdminOrder', admin.token,
-    { orderId: orderV2Id })).result?.result?.allowedActions, ['MARK_PACKED']);
+    { orderId: orderV2Id })).result?.result?.allowedActions, ['MARK_PACKED', 'CANCEL_ORDER']);
   assert.equal((await call('getAdminOrder', customer.token,
     { orderId: orderV2Id })).error?.status, 'PERMISSION_DENIED');
   const packedV2 = await call('transitionAdminOrder', admin.token, mutationV2);

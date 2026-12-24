@@ -14,7 +14,8 @@ function key(secret) {
 }
 function binding(kind, input, session) {
   return { kind, uid: session.uid, grantVersion: session.grantVersion,
-    status: input.status ?? null, placedFrom: input.placedFrom ?? null,
+    status: input.status ?? null, returnState: input.returnState ?? null,
+    placedFrom: input.placedFrom ?? null,
     placedBefore: input.placedBefore ?? null, orderId: input.orderId ?? null,
     limit: input.limit };
 }

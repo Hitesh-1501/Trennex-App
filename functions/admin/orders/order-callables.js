@@ -1,11 +1,13 @@
 'use strict';
 
 const { HttpsError } = require('firebase-functions/v2/https');
+const { FieldPath, Timestamp } = require('firebase-admin/firestore');
 const { AdminAuthorizationError, requireAdminSession } = require('../../admin-authorization');
 const validation = require('./order-validation');
 const repository = require('./order-repository');
 const cursor = require('./order-cursor');
 const recovery = require('./order-recovery');
+const resolution = require('./order-resolution');
 
 const MESSAGES = Object.freeze({
   'unauthenticated': 'Sign in again to continue.',
@@ -82,5 +84,67 @@ const reconcileAdminOrderOperation = (request, services) => operate(request, ser
   validation.reconciliation, (db, session, input) => (services.recovery ?? recovery)
     .reconcile(db, session, input.operationId));
 
+const resolveAdminOrder = (request, services) => operate(request, services,
+  (data) => resolution.request(data, 'ADMIN'),
+  (db, session, input) => resolution.mutate(db,
+    { type: 'ADMIN', uid: session.uid, grantVersion: session.grantVersion }, input));
+const reconcileAdminOrderResolution = (request, services) => operate(request, services,
+  validation.reconciliation, (db, session, input) => resolution.reconcile(db,
+    { type: 'ADMIN', uid: session.uid, grantVersion: session.grantVersion }, input.operationId));
+
+async function customer(request, services) {
+  const uid = request?.auth?.uid;
+  if (typeof uid !== 'string' || !/^[A-Za-z0-9_-]{1,128}$/.test(uid))
+    throw new validation.OrderError('unauthenticated');
+  const token = /^Bearer (\S+)$/i.exec(
+    request?.rawRequest?.headers?.authorization ?? '')?.[1];
+  if (!token) throw new validation.OrderError('unauthenticated');
+  const verified = await services.auth.verifyIdToken(token, true);
+  if (verified.uid !== uid) throw new validation.OrderError('permission-denied');
+  const user = await services.auth.getUser(uid);
+  if (user.disabled) throw new validation.OrderError('permission-denied');
+  return uid;
+}
+async function customerCall(request, services, parse, perform) {
+  try {
+    const input = parse(request?.data);
+    const uid = await customer(request, services);
+    const result = await perform(uid, input);
+    if (uid !== await customer(request, services))
+      throw new validation.OrderError('permission-denied');
+    return { schemaVersion: 1, result };
+  } catch (error) { throw sanitize(error); }
+}
+const resolveCustomerOrder = (request, services) => customerCall(request, services,
+  (data) => resolution.request(data, 'CUSTOMER'),
+  (uid, input) => resolution.mutate(services.db, { type: 'CUSTOMER', uid }, input));
+const reconcileCustomerOrderResolution = (request, services) => customerCall(request, services,
+  validation.reconciliation,
+  (uid, input) => resolution.reconcile(services.db,
+    { type: 'CUSTOMER', uid }, input.operationId));
+const getCustomerOrderResolution = (request, services) => customerCall(request, services,
+  validation.detail, async (uid, input) => {
+    const ref = services.db.doc(`orders/${input.orderId}`);
+    const order = await ref.get();
+    if (!order.exists || order.get('userId') !== uid)
+      throw new validation.OrderError('not-found');
+    const items = await ref.collection('items').orderBy(FieldPath.documentId()).limit(51).get();
+    const detail = validation.detailProjection(order, items.docs);
+    const at = Timestamp.now();
+    const base = { orderId: input.orderId, status: detail.order.status,
+      revision: detail.order.revision,
+      returnState: order.get('returnState') ?? null,
+      allowedActions: detail.validForMutation
+        ? ['CANCEL_ORDER', 'REQUEST_RETURN'].filter((action) =>
+          resolution.eligibility(order, items.docs, { action }, at)) : [],
+      simulatedRefund: detail.order.simulatedRefund ?? null };
+    const latest = await ref.get();
+    if (!latest.exists || latest.updateTime.toMillis() !== order.updateTime.toMillis())
+      throw new validation.OrderError('aborted');
+    return base;
+  });
+
 module.exports = { listAdminOrders, getAdminOrder, listAdminOrderEvents,
-  transitionAdminOrder, reconcileAdminOrderOperation, sanitize };
+  transitionAdminOrder, reconcileAdminOrderOperation, resolveAdminOrder,
+  reconcileAdminOrderResolution, resolveCustomerOrder,
+  reconcileCustomerOrderResolution, getCustomerOrderResolution, sanitize };
