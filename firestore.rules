@@ -450,6 +450,8 @@ service cloud.firestore {
 
     // C7.2.5 outbox, processing, counters and coverage are server-owned.
     match /orderMetricContributions/{id} { allow read, write: if false; }
+    match /orderResolutionResults/{id} { allow read, write: if false; }
+    match /customerOrderOperationResults/{id} { allow read, write: if false; }
     match /orderMetricIssued/{id} { allow read, write: if false; }
     match /checkoutAdmission/{id} { allow read, write: if false; }
     match /checkoutAdmissionOperations/{id} { allow read, write: if false; }

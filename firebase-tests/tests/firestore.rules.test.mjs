@@ -83,10 +83,15 @@ describe('catalog rules', () => {
   });
   test('order operation results are private and server writable only', async () => {
     await seed('orderOperationResults/recovery-one', { schemaVersion: 1 });
+    await seed('orderResolutionResults/recovery-one', { schemaVersion: 1 });
+    await seed('customerOrderOperationResults/recovery-one', { schemaVersion: 1 });
     for (const client of [publicClient(), user('buyer-1'), admin()]) {
-      await assertFails(getDoc(doc(client, 'orderOperationResults/recovery-one')));
-      await assertFails(setDoc(doc(client, 'orderOperationResults/recovery-two'),
-        { schemaVersion: 1 }));
+      for (const group of ['orderOperationResults', 'orderResolutionResults',
+        'customerOrderOperationResults']) {
+        await assertFails(getDoc(doc(client, `${group}/recovery-one`)));
+        await assertFails(setDoc(doc(client, `${group}/recovery-two`),
+          { schemaVersion: 1 }));
+      }
     }
   });
   test('legacy Android banner query works and private v2 banners remain server-writable only', async () => {

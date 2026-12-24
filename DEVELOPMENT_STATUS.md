@@ -1,5 +1,9 @@
 # TrenNex development status
 
+## C7.5 cancellation, returns and simulated refunds — local verification
+
+The trusted order resolution path adds customer ownership and scoped Admin operations with revision checks, durable exact-request recovery, bounded events and atomic cancellation/receipt effects. Cancellation registers an immutable versioned metric delta with the order transaction; it never rewrites original placement evidence. Android provides customer actions and a project/actor-bound local recovery journal. No actual money movement or coupon reversal is performed. See `C7_5_CANCELLATION_RETURNS_AND_SIMULATED_REFUNDS_IMPLEMENTATION.md` for exact test evidence and limitations. Browser/device acceptance, hosted Node 22 and staging deployment remain C7.8 gates; C7.6 has not started.
+
 ## C7.4 shipment and delivery — local implementation
 
 The backend now enforces the full five-step progression from CONFIRMED to DELIVERED using the existing trusted transition and reconciliation callables. It records simulated shipment metadata and bounded immutable events; original checkout, inventory, coupon and metric contribution data remain untouched. Android order detail now reads the signed-in customer's persisted status and events with loading, empty, retry and legacy states. No live Firebase or staging deployment occurred. Verification evidence and remaining C7.8 gates are in `C7_4_SHIPMENT_TRACKING_AND_DELIVERY_IMPLEMENTATION.md`. Earlier sections below are historical checkpoints.
