@@ -3,7 +3,7 @@
 const { createHash } = require('node:crypto');
 const { FieldPath, FieldValue } = require('firebase-admin/firestore');
 const { validGrant } = require('../../admin-authorization');
-const { OrderError, detailProjection, event } = require('./order-validation');
+const { OrderError, detailProjection, validateEventHistory } = require('./order-validation');
 const { transition, STEPS } = require('./order-lifecycle');
 const byAction = new Map(STEPS.map((step) => [step[1], step]));
 
@@ -98,7 +98,7 @@ async function transitionOrder(db, session, input) {
       .orderBy(FieldPath.documentId()).limit(51));
     if (itemsSnap.size > 50) throw new OrderError('failed-precondition');
     const eventsSnap = await tx.get(orderRef.collection('events')
-      .orderBy(FieldPath.documentId()).limit(6));
+      .orderBy(FieldPath.documentId()).limit(9));
     const detail = detailProjection(orderSnap, itemsSnap.docs);
     const state = transition({ status: detail.order.status, revision: detail.order.revision,
       cancelledAt: orderSnap.get('cancelledAt'),
@@ -107,20 +107,9 @@ async function transitionOrder(db, session, input) {
     detail.allowedActions.includes(input.action), input.action, input.expectedRevision);
     if (!state.allowed) throw new OrderError(state.reason === 'STALE_REVISION'
       ? 'aborted' : 'failed-precondition');
-    if (eventsSnap.size !== detail.order.revision) throw new OrderError('failed-precondition');
-    const recorded = eventsSnap.docs.map((doc) => ({ id: doc.id, value: event(doc, input.orderId) }));
-    if (new Set(recorded.map((entry) => entry.value.sequence)).size !== recorded.length
-        || recorded.some((entry) => entry.value.sequence > detail.order.revision
-          || STEPS[entry.value.sequence - 1]?.[2] !== entry.value.type))
-      throw new OrderError('failed-precondition');
-    if (state.beforeStatus === 'CONFIRMED') {
-      if (!eventsSnap.empty) throw new OrderError('failed-precondition');
-    } else {
-      const latest = recorded.find((entry) => entry.value.sequence === detail.order.revision);
-      if (!latest || latest.id !== orderSnap.get('lastEventId')
-          || latest.value.type !== state.beforeStatus)
-        throw new OrderError('failed-precondition');
-    }
+    validateEventHistory({ status: detail.order.status,
+      returnState: orderSnap.get('returnState'), revision: detail.order.revision,
+      lastEventId: orderSnap.get('lastEventId') }, eventsSnap.docs, input.orderId);
     const id = eventId(input);
     const eventRef = orderRef.collection('events').doc(id);
     if ((await tx.get(eventRef)).exists) throw new OrderError('failed-precondition');

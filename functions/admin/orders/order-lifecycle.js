@@ -1,7 +1,7 @@
 'use strict';
 
-// Single authoritative fulfillment progression. Cancellation and exception
-// states have no C7.4 mutation action.
+// Single authoritative fulfillment progression. Resolution is a separate
+// revisioned concern; cancellation is terminal and returns retain DELIVERED.
 const STEPS = Object.freeze([
   ['CONFIRMED', 'MARK_PACKED', 'PACKED', 'ORDER_PACKED'],
   ['PACKED', 'MARK_SHIPPED', 'SHIPPED', 'ORDER_SHIPPED'],
@@ -18,9 +18,14 @@ function allowedActions(order, valid) {
       || order.revision < 0 || order.cancelledAt || order.cancellationRequestId)
     return [];
   const step = byStatus.get(order.status);
-  if (!step || (order.status === 'CONFIRMED' && order.lastEventId)
-      || (order.status !== 'CONFIRMED' && !order.lastEventId)) return [];
-  return [step[1]];
+  if (step && (order.status === 'CONFIRMED' ? !order.lastEventId : !!order.lastEventId))
+    return ['CONFIRMED', 'PACKED'].includes(order.status)
+      ? [step[1], 'CANCEL_ORDER'] : [step[1]];
+  if (order.status === 'DELIVERED' && order.lastEventId) {
+    if (order.returnState === 'REQUESTED') return ['APPROVE_RETURN', 'REJECT_RETURN'];
+    if (order.returnState === 'APPROVED') return ['CONFIRM_RETURN'];
+  }
+  return [];
 }
 
 function transition(order, valid, action, expectedRevision) {

@@ -52,6 +52,7 @@ class OrderDetailsFragment : Fragment(R.layout.fragment_order_details) {
         bindOrderData()
         observeUserData()
         observeTracking()
+        observeResolution()
         setupListeners()
     }
 
@@ -89,6 +90,24 @@ class OrderDetailsFragment : Fragment(R.layout.fragment_order_details) {
                                 tracking.legacy -> getString(R.string.tracking_legacy)
                                 else -> getString(R.string.tracking_no_shipment)
                             }
+                            val resolutionLines = listOfNotNull(
+                                tracking.returnState?.let { "Return: ${OrderTrackingContract.statusLabel(it)}" },
+                                tracking.simulatedRefundStatus?.let { status ->
+                                    getString(R.string.order_simulated_refund,
+                                        status.replace('_', ' ').lowercase(),
+                                        "%.2f".format((tracking.simulatedRefundEligibleMinor ?: 0L) / 100.0))
+                                })
+                            if (resolutionLines.isNotEmpty()) binding.tvTrackingReference.text =
+                                listOf(binding.tvTrackingReference.text.toString(),
+                                    *resolutionLines.toTypedArray()).joinToString("\n")
+                            binding.btnCancelOrder.visibility = if (
+                                "CANCEL_ORDER" in tracking.allowedResolutionActions &&
+                                !tracking.legacy && !trackingViewModel.resolution.value.pending
+                            ) View.VISIBLE else View.GONE
+                            binding.btnRequestReturn.visibility = if (
+                                "REQUEST_RETURN" in tracking.allowedResolutionActions &&
+                                !tracking.legacy && !trackingViewModel.resolution.value.pending
+                            ) View.VISIBLE else View.GONE
                             if (tracking.events.isEmpty()) {
                                 binding.layoutTrackingEvents.addView(trackingText(getString(R.string.tracking_no_events)))
                             } else {
@@ -105,6 +124,50 @@ class OrderDetailsFragment : Fragment(R.layout.fragment_order_details) {
                 }
             }
         }
+    }
+
+    private fun observeResolution() {
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                trackingViewModel.resolution.collect { state ->
+                    binding.tvResolutionNotice.visibility = if (state.notice == null) View.GONE else View.VISIBLE
+                    binding.tvResolutionNotice.text = state.notice
+                    binding.btnCheckResolution.visibility = if (state.pending) View.VISIBLE else View.GONE
+                    binding.btnCheckResolution.isEnabled = !state.busy
+                    val ready = (trackingViewModel.state.value as? TrackingState.Ready)?.tracking
+                    binding.btnCancelOrder.visibility = if (!state.pending && !state.busy &&
+                        ready?.allowedResolutionActions?.contains("CANCEL_ORDER") == true) View.VISIBLE else View.GONE
+                    binding.btnRequestReturn.visibility = if (!state.pending && !state.busy &&
+                        ready?.allowedResolutionActions?.contains("REQUEST_RETURN") == true) View.VISIBLE else View.GONE
+                }
+            }
+        }
+    }
+
+    private fun confirmResolution(action: String) {
+        val choices = if (action == "CANCEL_ORDER")
+            listOf("Changed my mind" to "CHANGED_MIND", "Order mistake" to "ORDER_MISTAKE",
+                "Other" to "OTHER")
+        else listOf("Damaged" to "DAMAGED", "Wrong item" to "WRONG_ITEM",
+            "Not as described" to "NOT_AS_DESCRIBED", "Other" to "OTHER")
+        var selected = -1
+        val dialog = AlertDialog.Builder(requireContext())
+            .setTitle(if (action == "CANCEL_ORDER") "Cancel this order?" else "Request a return?")
+            .setMessage("Choose a reason and confirm. The trusted service checks eligibility again.")
+            .setSingleChoiceItems(choices.map { it.first }.toTypedArray(), -1) { _, index ->
+                selected = index
+            }
+            .setNegativeButton("Keep order", null)
+            .setPositiveButton("Confirm", null)
+            .create()
+        dialog.setOnShowListener {
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                if (selected < 0) return@setOnClickListener
+                trackingViewModel.submit(args.orderId, action, choices[selected].second)
+                dialog.dismiss()
+            }
+        }
+        dialog.show()
     }
 
     private fun trackingText(value: String) = TextView(requireContext()).apply {
@@ -194,6 +257,9 @@ class OrderDetailsFragment : Fragment(R.layout.fragment_order_details) {
             trackingViewModel.refresh(args.orderId)
         }
         binding.btnRetryTracking.setOnClickListener { trackingViewModel.refresh(args.orderId) }
+        binding.btnCancelOrder.setOnClickListener { confirmResolution("CANCEL_ORDER") }
+        binding.btnRequestReturn.setOnClickListener { confirmResolution("REQUEST_RETURN") }
+        binding.btnCheckResolution.setOnClickListener { trackingViewModel.reconcile(args.orderId) }
 
         binding.btnShopMore.setOnClickListener {
             findNavController().navigate(R.id.homeFragment)

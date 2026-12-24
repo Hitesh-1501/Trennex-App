@@ -26,7 +26,8 @@ test('v1 and v2 original prices, quantity and missing revision project without f
   assert.equal(first.order.revision, 0);
   assert.equal(first.order.discountMinor, 160000);
   assert.equal(first.order.totalMinor, 189900);
-  assert.deepEqual(first.allowedActions, ['MARK_PACKED']);
+  assert.deepEqual(first.allowedActions, ['MARK_PACKED', 'CANCEL_ORDER']);
+  assert.equal(first.validForMutation, true);
   assert.deepEqual(first.order.shippingAddress,
     { address: 'Example street', flatNo: null, placeName: null, addressType: null });
   assert.equal(JSON.stringify(first).includes('latitude'), false);
@@ -40,7 +41,7 @@ test('v1 and v2 original prices, quantity and missing revision project without f
   assert.equal(second.order.totalMinor, 170910);
   assert.equal(second.order.promotionDiscountMinor, 18990);
   assert.equal(second.order.couponDiscountMinor, 0);
-  assert.deepEqual(second.allowedActions, ['MARK_PACKED']);
+  assert.deepEqual(second.allowedActions, ['MARK_PACKED', 'CANCEL_ORDER']);
 });
 
 test('incomplete historical order is read-only and unsafe records reject', () => {
@@ -48,6 +49,7 @@ test('incomplete historical order is read-only and unsafe records reject', () =>
   assert.equal(incomplete.order.totalMinor, null);
   assert.deepEqual(incomplete.allowedActions, []);
   assert.equal(incomplete.readOnlyReason, 'ORDER_NOT_ELIGIBLE');
+  assert.equal(incomplete.validForMutation, false);
   const packed = current({ ...orderData, status: 'PACKED', revision: 1 });
   assert.deepEqual(packed.allowedActions, []);
   for (const change of [{ revision: -1 }, { schemaVersion: 3 },
@@ -71,7 +73,8 @@ test('each fulfillment action requires its exact prior status and revision', () 
   for (let i = 1; i < policy.STEPS.length; i += 1) {
     const [before, action, after, code] = policy.STEPS[i];
     const progressed = { status: before, revision: i, lastEventId: 'evt_prev' };
-    assert.deepEqual(policy.allowedActions(progressed, true), [action]);
+    assert.deepEqual(policy.allowedActions(progressed, true),
+      before === 'PACKED' ? [action, 'CANCEL_ORDER'] : [action]);
     assert.deepEqual(policy.transition(progressed, true, action, i),
       { allowed: true, beforeStatus: before, nextStatus: after,
         summaryCode: code, nextRevision: i + 1 });
@@ -85,7 +88,7 @@ test('each fulfillment action requires its exact prior status and revision', () 
 });
 
 test('strict bounded requests and customer-safe event allowlist', () => {
-  assert.deepEqual(v.page({}, 'orders'), { status: null, placedFrom: null,
+  assert.deepEqual(v.page({}, 'orders'), { status: null, returnState: null, placedFrom: null,
     placedBefore: null, limit: 25, cursor: null });
   for (const input of [{ limit: 26 }, { limit: 0 }, { limit: 2.5 },
     { status: 'UNKNOWN' }, { placedFrom: '2026-01-01T00:00:00Z' },

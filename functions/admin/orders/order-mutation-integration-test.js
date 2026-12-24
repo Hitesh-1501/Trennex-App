@@ -69,7 +69,7 @@ async function main() {
   assert.ok(savedEvent.occurredAt instanceof Timestamp);
   const detail = await api.getAdminOrder(request(actors[0], { orderId: first.id }), services);
   assert.equal(detail.result.order.status, 'PACKED');
-  assert.deepEqual(detail.result.allowedActions, ['MARK_SHIPPED']);
+  assert.deepEqual(detail.result.allowedActions, ['MARK_SHIPPED', 'CANCEL_ORDER']);
   const listed = await api.listAdminOrders(request(actors[0], { status: 'PACKED' }), services);
   assert.ok(listed.result.items.some((entry) => entry.id === first.id && entry.revision === 1));
   const timeline = await api.listAdminOrderEvents(request(actors[0],

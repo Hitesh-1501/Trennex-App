@@ -9,6 +9,8 @@ const STATUSES = new Set(['CONFIRMED', 'PACKED', 'SHIPPED', 'IN_TRANSIT',
   'OUT_FOR_DELIVERY', 'DELIVERY_EXCEPTION', 'DELIVERED', 'CANCELLED']);
 const ACTIONS = new Set(STEPS.map((step) => step[1]));
 const EVENT_CODES = new Map(STEPS.map((step) => [step[2], step[3]]));
+for (const type of ['CANCELLED', 'RETURN_REQUESTED', 'RETURN_APPROVED',
+  'RETURN_REJECTED', 'RETURN_RECEIVED']) EVENT_CODES.set(type, `ORDER_${type}`);
 const DAY = 86_400_000;
 
 class OrderError extends Error {
@@ -35,20 +37,24 @@ function iso(value) {
 }
 function page(value, kind) {
   const data = object(value ?? {}, kind === 'orders'
-    ? ['status', 'placedFrom', 'placedBefore', 'limit', 'cursor'] : ['orderId', 'limit', 'cursor']);
+    ? ['status', 'returnState', 'placedFrom', 'placedBefore', 'limit', 'cursor'] : ['orderId', 'limit', 'cursor']);
   const limit = data.limit ?? 25;
   if (!Number.isSafeInteger(limit) || limit < 1 || limit > 25) throw new OrderError();
   if (data.cursor !== undefined && (typeof data.cursor !== 'string'
       || data.cursor.length < 3 || data.cursor.length > 2048)) throw new OrderError();
   if (kind === 'events') return { orderId: id(data.orderId), limit, cursor: data.cursor ?? null };
   if (data.status !== undefined && !STATUSES.has(data.status)) throw new OrderError();
+  if (data.returnState !== undefined && !['REQUESTED', 'APPROVED',
+    'REJECTED', 'RECEIVED'].includes(data.returnState)) throw new OrderError();
+  if (data.status !== undefined && data.returnState !== undefined) throw new OrderError();
   if ((data.placedFrom === undefined) !== (data.placedBefore === undefined)) throw new OrderError();
   if (data.placedFrom !== undefined) {
     iso(data.placedFrom); iso(data.placedBefore);
     const duration = Date.parse(data.placedBefore) - Date.parse(data.placedFrom);
     if (duration <= 0 || duration > 366 * DAY) throw new OrderError();
   }
-  return { status: data.status ?? null, placedFrom: data.placedFrom ?? null,
+  return { status: data.status ?? null, returnState: data.returnState ?? null,
+    placedFrom: data.placedFrom ?? null,
     placedBefore: data.placedBefore ?? null, limit, cursor: data.cursor ?? null };
 }
 function detail(value) { return { orderId: id(object(value, ['orderId']).orderId) }; }
@@ -175,7 +181,7 @@ function detailProjection(doc, itemDocs) {
       - (d.schemaVersion === 2 ? d.promotionDiscountMinor + d.couponDiscountMinor : 0));
   const actions = allowedActions({ status: d.status, revision: base.revision,
     cancelledAt: d.cancelledAt, cancellationRequestId: d.cancellationRequestId,
-    lastEventId: d.lastEventId }, valid);
+    lastEventId: d.lastEventId, returnState: d.returnState }, valid);
   const readOnlyReason = actions.length ? null : 'ORDER_NOT_ELIGIBLE';
   const address = validIdentity ? { address: d.shippingAddress.address,
     flatNo: d.shippingAddress.flatNo ?? null, placeName: d.shippingAddress.placeName ?? null,
@@ -187,6 +193,23 @@ function detailProjection(doc, itemDocs) {
     deliveredAt: d.shipment.deliveredAt instanceof Timestamp
       ? time(d.shipment.deliveredAt) : null,
   } : null;
+  const resolution = d.returnState ? {
+    state: d.returnState,
+    requestedAt: d.returnRequestedAt instanceof Timestamp ? time(d.returnRequestedAt) : null,
+    decidedAt: d.returnDecidedAt instanceof Timestamp ? time(d.returnDecidedAt) : null,
+    receivedAt: d.returnReceivedAt instanceof Timestamp ? time(d.returnReceivedAt) : null,
+    reasonCode: d.returnReasonCode ?? null,
+    restocked: d.returnRestocked === true,
+  } : null;
+  const refund = d.simulatedRefund?.schemaVersion === 1
+    ? { schemaVersion: 1, simulated: true,
+      id: d.simulatedRefund.id,
+      status: d.simulatedRefund.status,
+      eligibleMinor: d.simulatedRefund.eligibleMinor,
+      processedMinor: 0, currency: 'INR' } : null;
+  const cancellation = d.status === 'CANCELLED' && d.cancelledAt instanceof Timestamp
+    ? { cancelledAt: time(d.cancelledAt), reasonCode: d.cancellationReasonCode ?? null }
+    : null;
   return { order: { ...base, userId: d.userId,
     subtotalMinor: nonnegative(d.subtotalMinor) ? d.subtotalMinor : null,
     discountMinor: nonnegative(d.discountMinor) ? d.discountMinor : null,
@@ -199,8 +222,11 @@ function detailProjection(doc, itemDocs) {
       ? d.promotionDiscountMinor : null,
     shippingAddress: address, recipient,
     updatedAt: d.updatedAt instanceof Timestamp ? time(d.updatedAt) : null,
-    ...(shipment ? { shipment } : {}) },
-  items, allowedActions: actions, readOnlyReason };
+    ...(shipment ? { shipment } : {}),
+    ...(resolution ? { returnRequest: resolution } : {}),
+    ...(cancellation ? { cancellation } : {}),
+    ...(refund ? { simulatedRefund: refund } : {}) },
+  items, allowedActions: actions, readOnlyReason, validForMutation: valid };
 }
 function event(doc, orderId) {
   if (!doc?.exists || !ID.test(doc.id)) throw new OrderError('failed-precondition');
@@ -213,5 +239,32 @@ function event(doc, orderId) {
   return { eventId: doc.id, orderId, sequence: d.sequence,
     type: d.type, summaryCode: d.summaryCode, occurredAt: time(d.occurredAt) };
 }
+function validateEventHistory(order, docs, orderId) {
+  if (docs.length > 8 || docs.length !== order.revision) throw new OrderError('failed-precondition');
+  const events = docs.map((doc) => ({ id: doc.id, value: event(doc, orderId) }))
+    .sort((a, b) => a.value.sequence - b.value.sequence);
+  let status = 'CONFIRMED'; let returnState = null;
+  for (let index = 0; index < events.length; index += 1) {
+    const type = events[index].value.type;
+    if (events[index].value.sequence !== index + 1) throw new OrderError('failed-precondition');
+    const step = STEPS.find((candidate) => candidate[0] === status && candidate[2] === type);
+    if (step && returnState === null) status = type;
+    else if (type === 'CANCELLED' && ['CONFIRMED', 'PACKED'].includes(status)
+        && returnState === null) status = type;
+    else if (type === 'RETURN_REQUESTED' && status === 'DELIVERED' && returnState === null)
+      returnState = 'REQUESTED';
+    else if (type === 'RETURN_APPROVED' && returnState === 'REQUESTED')
+      returnState = 'APPROVED';
+    else if (type === 'RETURN_REJECTED' && returnState === 'REQUESTED')
+      returnState = 'REJECTED';
+    else if (type === 'RETURN_RECEIVED' && returnState === 'APPROVED')
+      returnState = 'RECEIVED';
+    else throw new OrderError('failed-precondition');
+  }
+  if (status !== order.status || (order.returnState ?? null) !== returnState
+      || (events.at(-1)?.id ?? null) !== (order.lastEventId ?? null))
+    throw new OrderError('failed-precondition');
+  return events;
+}
 module.exports = { OrderError, id, page, detail, mutation, reconciliation,
-  row, detailProjection, event, revision };
+  row, detailProjection, event, validateEventHistory, revision };
