@@ -517,6 +517,25 @@
         "vpc": null
       }
     },
+    "getCustomerOrderResolution": {
+      "kind": "callable",
+      "endpoint": {
+        "availableMemoryMb": null,
+        "callableTrigger": {},
+        "concurrency": 10,
+        "ingressSettings": null,
+        "labels": {},
+        "maxInstances": 2,
+        "minInstances": null,
+        "platform": "gcfv2",
+        "region": [
+          "asia-south1"
+        ],
+        "serviceAccountEmail": null,
+        "timeoutSeconds": 30,
+        "vpc": null
+      }
+    },
     "getHomeMarketing": {
       "kind": "callable",
       "endpoint": {
@@ -1100,6 +1119,44 @@
         "vpc": null
       }
     },
+    "reconcileAdminOrderResolution": {
+      "kind": "callable",
+      "endpoint": {
+        "availableMemoryMb": null,
+        "callableTrigger": {},
+        "concurrency": 10,
+        "ingressSettings": null,
+        "labels": {},
+        "maxInstances": 2,
+        "minInstances": null,
+        "platform": "gcfv2",
+        "region": [
+          "asia-south1"
+        ],
+        "serviceAccountEmail": null,
+        "timeoutSeconds": 30,
+        "vpc": null
+      }
+    },
+    "reconcileCustomerOrderResolution": {
+      "kind": "callable",
+      "endpoint": {
+        "availableMemoryMb": null,
+        "callableTrigger": {},
+        "concurrency": 10,
+        "ingressSettings": null,
+        "labels": {},
+        "maxInstances": 2,
+        "minInstances": null,
+        "platform": "gcfv2",
+        "region": [
+          "asia-south1"
+        ],
+        "serviceAccountEmail": null,
+        "timeoutSeconds": 30,
+        "vpc": null
+      }
+    },
     "refreshInventoryAvailability": {
       "kind": "event",
       "endpoint": {
@@ -1126,6 +1183,44 @@
         ],
         "serviceAccountEmail": null,
         "timeoutSeconds": null,
+        "vpc": null
+      }
+    },
+    "resolveAdminOrder": {
+      "kind": "callable",
+      "endpoint": {
+        "availableMemoryMb": null,
+        "callableTrigger": {},
+        "concurrency": 10,
+        "ingressSettings": null,
+        "labels": {},
+        "maxInstances": 2,
+        "minInstances": null,
+        "platform": "gcfv2",
+        "region": [
+          "asia-south1"
+        ],
+        "serviceAccountEmail": null,
+        "timeoutSeconds": 30,
+        "vpc": null
+      }
+    },
+    "resolveCustomerOrder": {
+      "kind": "callable",
+      "endpoint": {
+        "availableMemoryMb": null,
+        "callableTrigger": {},
+        "concurrency": 10,
+        "ingressSettings": null,
+        "labels": {},
+        "maxInstances": 2,
+        "minInstances": null,
+        "platform": "gcfv2",
+        "region": [
+          "asia-south1"
+        ],
+        "serviceAccountEmail": null,
+        "timeoutSeconds": 30,
         "vpc": null
       }
     },
@@ -1792,6 +1887,20 @@
       "queryScope": "COLLECTION",
       "fields": [
         {
+          "fieldPath": "returnState",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "placedAt",
+          "order": "DESCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "orders",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
           "fieldPath": "schemaVersion",
           "order": "ASCENDING"
         },
@@ -2146,19 +2255,19 @@
     "deployment-toolchain/scripts/c5-artifact.test.mjs": "5dbb8a6ed3ca7a9d26f2d1203f016471c9d0453fb6fc27c2062e3d035cdcdb71",
     "deployment-toolchain/scripts/c6-artifact.mjs": "4fa4dcaaefaf9fb8828ca12668269491adfe255124d952b4362897dd667f9301",
     "deployment-toolchain/scripts/c6-artifact.test.mjs": "0599b17c7d305a212006fae145fb4dc551681539465c3bb6a42e08fd47470840",
-    "deployment-toolchain/scripts/c7-artifact.mjs": "646d3e910bab98296b9c2aaa8ff6121500249dd04f681d1ae075457681b0222a",
-    "deployment-toolchain/scripts/c7-artifact.test.mjs": "c2f949bc85a35f04c1a5a9746b11ddf4aade96284dae7a7986a7542da5acb536",
-    "deployment-toolchain/scripts/c7-live-artifact.mjs": "65808564da7b77a645b15812fdca759b384f2ab81da17ec243d3198b098cfa7f",
-    "deployment-toolchain/scripts/c7-live-artifact.test.mjs": "381760e876334538c0b70687908303de5feea8bc64b329db65c2f414961f7886",
+    "deployment-toolchain/scripts/c7-artifact.mjs": "ccaff82c62a685fdf58772d4e55a9442158c7aa81f481c4dd1ae202d685992c5",
+    "deployment-toolchain/scripts/c7-artifact.test.mjs": "66af3b160f7ba7853679dc50e3a80a55428b0575f72abb0de69a83ff52d8e07b",
+    "deployment-toolchain/scripts/c7-live-artifact.mjs": "e42914c009e6649dafd051b1679f74b40b34af9feab3603f3a4926d60f9320a9",
+    "deployment-toolchain/scripts/c7-live-artifact.test.mjs": "480a8bc2a10d4cf0c4cf2dd2d736a5a3601b445861d1fb11571ba09e5f515218",
     "deployment-toolchain/scripts/c7-remote-checkpoint.mjs": "f5c3fc6c2f2ba19509eafd25223d1e4c18cf0466a4c1875a9d87b08ce49d445d",
     "deployment-toolchain/scripts/c7-staging-admission.mjs": "fbde204183d9dc285308bb91e6f366d6eb9a0690c59641a15152bb24dc27ee26",
     "deployment-toolchain/scripts/c7-staging-identity.mjs": "cdbf22147e2a79383162448998234fca1797584e226bae5dd2280235d503eeef",
     "deployment-toolchain/scripts/c7-staging-metrics.mjs": "a7d4e24b61bb04bb4058935f500349e4042c322b1de198d85eb526ab877e06d8",
     "deployment-toolchain/scripts/c7-staging-operator.test.mjs": "5bece5101c1121169237537fc3df85bea5d1b19fa88766f32679a25adc8327fd",
-    "firebase-tests/tests/firestore.rules.test.mjs": "128cff127f477f9a5c40c75a27d8dfeaf4a46baa0bfcecb9c3afb6648f520b85",
+    "firebase-tests/tests/firestore.rules.test.mjs": "ba89bc46e304d4557b694e755d88e8b7c89d876bc0b83f76bae18eda60e80681",
     "firebase.json": "b63e3faddf689b759da8b0ed53b77f8cc1ff0734f4718a7001dcf1e4f90c518d",
-    "firestore.indexes.json": "b238a76628e2896609c8b461aab7244475fa58cec891e533cb9584b51ade420f",
-    "firestore.rules": "8fc73de31cd869faa3582501b4eae6711bd64befffc440a78ed9a35b4ed6af94",
+    "firestore.indexes.json": "2dcae4550e620800c47b89144006ff5ce3a2c542f723eee4e690db70621112a7",
+    "firestore.rules": "2c1b2c6b93c29c55fc55dd0bd112f110bc5e3f330e018d1dfbe5467a7768a4bd",
     "functions/admin-authorization.js": "eb3c80af0fa86445666119c41ff925c10047c2e469a502def7f8daa4df68b4c0",
     "functions/admin-authorization.test.js": "08fb8ff6af65d8cea0fae64337a1ff6b01a2218d038af2f893ca6c330137c612",
     "functions/admin-roles.js": "ddb3dbae7177ecde353f5344c5d3d0535aaaebaf2202995e2358bb70787b5b2c",
@@ -2199,14 +2308,14 @@
     "functions/admin/dashboard/order-metrics/metric-certification.js": "951c16eae0279e13cc79ffd1134917c2532706dcf58cf4de9d2730fb7460b1b0",
     "functions/admin/dashboard/order-metrics/metric-dashboard.js": "dea37e67acef905f611cde99c333581ed1f4199478bc417bd63a087dbbc6a407",
     "functions/admin/dashboard/order-metrics/metric-emulator-test.js": "0d7168097486fc632ed1cf4d52af648a9e2d70156e1afb9585fdddba94fd764f",
-    "functions/admin/dashboard/order-metrics/metric-initialization.js": "26777be3deca62d523b20152e1c81ce9ffccba98ca52d67bc5679170fcf0a9fe",
+    "functions/admin/dashboard/order-metrics/metric-initialization.js": "510cf5192678e33758d5d5736ca6d07722bef99582124a228c5ce3ebe5ed0873",
     "functions/admin/dashboard/order-metrics/metric-load-emulator-test.js": "4701f922bf17e82a396488eb9446f13e74d2b7afec713e74a46f201792f29b15",
-    "functions/admin/dashboard/order-metrics/metric-policy.js": "0eed690669ee8ab5f4ebb066d30e78b7594bfe2030addd7f3a08b3ee162ebacb",
-    "functions/admin/dashboard/order-metrics/metric-policy.test.js": "cda65bcefde90037390dddcc06b2bd3f83daa84c2a6d0967465136733da211ae",
-    "functions/admin/dashboard/order-metrics/metric-processor.js": "12da42ef09bb145f965194d87f9135ef8f009e6c4f4b62102a58873cbcebade5",
-    "functions/admin/dashboard/order-metrics/metric-reconciliation.js": "bcc0d27a0ba4e94f0bb113c92a88101d0e17b79e3a09572bbff4ebce5cedd2c6",
+    "functions/admin/dashboard/order-metrics/metric-policy.js": "80be3ff5f0adcb9be090bdf07dfc57641bf6b43c634af8f98921dd71733e8cf3",
+    "functions/admin/dashboard/order-metrics/metric-policy.test.js": "9833fa6313511cd94a1533a93555120b8cee6d6082a68662f40fedc90859cfc7",
+    "functions/admin/dashboard/order-metrics/metric-processor.js": "3d1dca0db28d6d31e151a9dec7bbcc77ee6daf2b28b656749ed3f25be33e497f",
+    "functions/admin/dashboard/order-metrics/metric-reconciliation.js": "9449392434164785595e768747956c51e2bdc08f1cdb336f7acd3767582bfcc4",
     "functions/admin/dashboard/order-metrics/metric-recovery-emulator-test.js": "bd767d816d94d4139cd975643873bc0c61ab19fa4fe11bf89d6563689b4c72b0",
-    "functions/admin/dashboard/order-metrics/metric-registration.js": "076b77a47316860856f2d4a62924f2fc240ac83c6f86c03ab25ac32c7e6bc948",
+    "functions/admin/dashboard/order-metrics/metric-registration.js": "b3a5b9e1c5c72ceee6db1bc3f5b2f10f45cca6ea7ca59ce022338d7f4b675725",
     "functions/admin/dashboard/order-metrics/metric-scheduled-emulator-test.js": "6719f380fe9d8c46aaffcbac123d57f107ab0526875e4e2b7980c13581186e88",
     "functions/admin/dashboard/order-metrics/staging-checkpoint-emulator-test.js": "7a425413f7b2b58b20d1cafcb09ed33a7c5fb26941fa41a964fd561f83a75706",
     "functions/admin/inventory/inventory-callables.js": "1e83531295acd1b33bdafd3077aa97a40c4537b6a137796f3259447e19df32c7",
@@ -2256,30 +2365,33 @@
     "functions/admin/media/media-validation.js": "47ebe5d23702a50b53c2cd56418809f44a407ca272e664e0a15039e323ae88b2",
     "functions/admin/media/media-validation.test.js": "e8008aaba9474492df19235ad33725340be7bdf4514f42b38a8cc6bcf246bd75",
     "functions/admin/media/migrate-legacy-media.js": "47ca38792aa41bb88c85c94b81b0867a96e1e6ec256348d4da61a2caef6c4cb1",
-    "functions/admin/orders/order-callable-integration-test.js": "d82147a8ea9805df31756a1fdba292b4a15a7a795feb53f01168ea41950bb208",
-    "functions/admin/orders/order-callables.js": "3814ad2605f80e58894234f3daa270f83ad25c829dde6c97247bb126a1d5c6d3",
+    "functions/admin/orders/order-callable-integration-test.js": "45672c38b3c5b81f05b76744ed5dc265a161b0dd19c371da13d8a2f712372f74",
+    "functions/admin/orders/order-callables.js": "feef8f60c11d59cf29e7fbd6c7563c2ed6b54c0bd837fad6b52a61003de3123e",
     "functions/admin/orders/order-callables.test.js": "bad3f6900cfec9586b306085fe563e4f926571d4d1458bec5b0af4e44e9e3fea",
-    "functions/admin/orders/order-cursor.js": "100139e653e1e0c863a4cb4c22b8400d331775fc073a557fa1acf7141e0f810e",
+    "functions/admin/orders/order-cursor.js": "f72fac31a628a0850386ba329f686fe288b14957117cec8c14253be8ac344599",
     "functions/admin/orders/order-cursor.test.js": "12df60395c6cd6fdb70a8f6713466a15d04a9a31169d042b2bdcaa925572dea0",
-    "functions/admin/orders/order-integration-test.js": "b71135469333caed82684618cc945c9ec6a8915390cce7671b23ad30bfd4ef0d",
-    "functions/admin/orders/order-lifecycle.js": "6f5485b86e5eae4aec1a03d06a352b7267bc2ac34ca7c62cb10ca3ac39851633",
-    "functions/admin/orders/order-mutation-integration-test.js": "ade740852545a532d47a21b27e663026205dc3c2f32d1c7df21877073948af8b",
-    "functions/admin/orders/order-recovery.js": "da8f9e8b9b0d2b2e93539fda8c4e90161d3cefe0053689b8d56e0b2897e01d6e",
+    "functions/admin/orders/order-integration-test.js": "0f47bc2d1be52100dba4dc5cee5941036a8d8e6520f063b5fc1e38cd1421b98c",
+    "functions/admin/orders/order-lifecycle.js": "ba49b375cf17f47e2238386dd3ec46045a8bd1ad97518961e763ba0db6c49b41",
+    "functions/admin/orders/order-mutation-integration-test.js": "e619d1b729db32bbdcb84d156ceb0868ef1cdf5c412b5286d205a73612b731b2",
+    "functions/admin/orders/order-recovery.js": "334e622aa058f3964cbf25920a3ee0631072edc19c759e209cf56ef58780583e",
     "functions/admin/orders/order-recovery.test.js": "f3614a05a036c1c5df91bab26543398412efe0dd3a89eb2f437600c9414b8528",
-    "functions/admin/orders/order-repository.js": "80209544895040d8204f3c1971c7c9bfe368b67f13ad6d3c8ba4a70227e8b2d6",
-    "functions/admin/orders/order-validation.js": "b9f76a852d8a872acb81359a3f049dd8742b0b19817ba2cc34bc6c764deb486a",
-    "functions/admin/orders/order-validation.test.js": "814f36737ca7206352dfb7ceeedfcb7c1c19b638fc54a509f8ac76f373bb6965",
-    "functions/admin/orders/run-order-callable-emulator.js": "c5a9639fc793d0e2b938a0598179186cfd779021d0bf83704cca51c6425abe2f",
-    "functions/admin/orders/web-order-service-emulator-test.js": "5ee5fcc72c6c88a2ae8a1de155eb066c4d31bf9313191d3ae6d3725af9a678d3",
+    "functions/admin/orders/order-repository.js": "6233389d9f14f9fd0149f2a2700be16fd7e4d51c1742e9266f0b43b82d3a1009",
+    "functions/admin/orders/order-resolution-integration-test.js": "b7dd57f6506fd360a3b8644b2bd622713a6cc8cb6e2ecff82865f500c167aaf6",
+    "functions/admin/orders/order-resolution.js": "b2e3171cf6dd91972828a7a4e5725b8cfb057679da682386d19a1b07ce61dd59",
+    "functions/admin/orders/order-resolution.test.js": "2381750ec2d4f6140fc39a5c8a4451cee71207473e773d5d62a2d49bc1ea8e8a",
+    "functions/admin/orders/order-validation.js": "f2e309df7cc00f96d05ddc4b70faa707a0f15875ca90311e75c788596356a6c7",
+    "functions/admin/orders/order-validation.test.js": "ec8139d31ca35fa64bdbe2a29bd8ed0fda977d991c6fcbb9f9b8e621b20a1de5",
+    "functions/admin/orders/run-order-callable-emulator.js": "f00d4bead14340a58785e739fe93ca39612feeb28761d299599094669a523a13",
+    "functions/admin/orders/web-order-service-emulator-test.js": "289620c86a05d1335c0e9558509bcea73df0ebf155519afaabff7ace68cff724",
     "functions/admin/sessions/get-admin-session.js": "648f39376f3a58890d79925aa04aefa47b59c0d9af06d805e5c619d4c6e2754b",
     "functions/admin/sessions/get-admin-session.test.js": "c6c4e26625d0e5adf055e349a34fe8b6ec40c47422d37ced0554b0e518e2a5ab",
     "functions/assistant-core.js": "a3bad89e382c4db75f77f78c6371b313b269519fc46cf04021e3c3efede1553b",
     "functions/assistant-core.test.js": "61046df7822398086d3dc2ec93c1254774f6d8deb32eaf4628dd8d8d8fd76ab5",
-    "functions/index.js": "d1e42d31a2e60ce4e0fb29cd059b2b045a39e745f502f9db68140d375ccb9a72",
+    "functions/index.js": "8b0aab1599825650cc91ca13b5693fe21cba9f391fcfb49b982f9c3fb05ebf57",
     "functions/integration-test.js": "8046f243de0c65e73f257a51af4a5b9c413f33470a8588153c79c3a2f311f915",
     "functions/manage-staging-admin.js": "171ba7dadba2e304c9b3c9307efdeea8dde4fc8245b1b9d2fdb6959694153a4a",
     "functions/package-lock.json": "8c75ac96104f07d742593aade91bc6071ebf80f1523c6624ec3e07a708639b71",
-    "functions/package.json": "994cfa39925cd3324d57d4552d1d1278bd1903f6fce742a7abe4f01b47772dfc",
+    "functions/package.json": "2031eea555cd8a5d6c0c74537fe325550e0bfe9b06fa20b90a34b5ffa65fa768",
     "storage.rules": "760780d29469b7815dcca481d29bb1b611941051b0065aae01e5c62e94e23755"
   }
 }

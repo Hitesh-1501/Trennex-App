@@ -21,8 +21,8 @@ const indexes = { status: 'success', result: {
 } };
 
 test('exact C7 live inventory and configuration pass', () => {
-  assert.equal(validateC7Functions(functions, details), 74);
-  assert.equal(validateC7Indexes(indexes), 40);
+  assert.equal(validateC7Functions(functions, details), 79);
+  assert.equal(validateC7Indexes(indexes), 41);
 });
 
 test('function, secret and schedule drift fail closed', () => {
