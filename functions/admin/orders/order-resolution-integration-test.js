@@ -10,7 +10,10 @@ const { initializeEmptyLedgers, finishScan, beginRebuild, activateRebuild } =
 const { processOne, advanceLane } = require('../dashboard/order-metrics/metric-processor');
 const { certify } = require('../dashboard/order-metrics/metric-certification');
 const reconciliation = require('../dashboard/order-metrics/metric-reconciliation');
-const { cancellationId, receiptId } = require('../dashboard/order-metrics/metric-policy');
+const { cancellationId, receiptId, cancellation } =
+  require('../dashboard/order-metrics/metric-policy');
+const { readRegistration, writeRegistration } =
+  require('../dashboard/order-metrics/metric-registration');
 const { mutate, reconcile } = require('./order-resolution');
 
 async function main() {
@@ -147,18 +150,59 @@ async function main() {
   assert.equal(checkpoint.cancellationContributionsByLane[placement.get('lane')], 1);
   assert.equal((await reconciliation.verify(db, checkpoint)).state, 'RECONCILED');
   assert.equal((await beginRebuild(db, 'g2')).state, 'INITIALIZING');
+  const historicalRef = db.doc(`orders/ord_${token}_historical_cancel`);
+  const historicalEvent = `evt_${'a'.repeat(32)}`;
+  const historicalCancelledAt = Timestamp.now();
+  await historicalRef.set({ ...base(historicalRef.id, 'CANCELLED'), revision: 1,
+    lastEventId: historicalEvent, lifecycleUpdatedAt: historicalCancelledAt,
+    cancelledAt: historicalCancelledAt });
+  await historicalRef.collection('items').doc('1').set(line);
+  await historicalRef.collection('events').doc(historicalEvent).set({ schemaVersion: 1,
+    orderId: historicalRef.id, sequence: 1, type: 'CANCELLED',
+    summaryCode: 'ORDER_CANCELLED', occurredAt: historicalCancelledAt });
+  const duringRef = db.doc(`orders/ord_${token}_during_scan`);
+  await db.runTransaction(async (tx) => {
+    const registration = await readRegistration(tx, db, duringRef.id);
+    tx.create(duringRef, base(duringRef.id));
+    tx.create(duringRef.collection('items').doc('1'), line);
+    writeRegistration(tx, registration, { orderId: duringRef.id, placedAt,
+      totalMinor: 1000, currency: 'INR', sourceSchemaVersion: 1 });
+  });
+  const duringResult = await mutate(db, customer, { ...input,
+    orderId: duringRef.id, operationId: `op_${token}_during` });
+  assert.equal(duringResult.status, 'CANCELLED');
   assert.equal((await finishScan(db, 'g2', true)).state, 'ACTIVE');
+  const historicalPlacement = await db.doc(`orderMetricContributions/${historicalRef.id}`).get();
+  assert.equal(historicalPlacement.get('cancelled'), true);
+  assert.equal((await db.doc(`orderMetricContributions/${cancellationId(historicalRef.id)}`)
+    .get()).exists, false);
+  const duringPlacement = await db.doc(`orderMetricContributions/${duringRef.id}`).get();
+  assert.equal(duringPlacement.get('cancelled'), false);
   await assert.rejects(activateRebuild(db, 'g2'), /CANDIDATE_NOT_CERTIFIED/);
   assert.equal(await processOne(db, 'g2', cancelRef.id), 'APPLIED');
   assert.equal(await processOne(db, 'g2', deltaId), 'APPLIED');
-  await advanceLane(db, 'g2', placement.get('lane'));
+  assert.equal(await processOne(db, 'g2', historicalRef.id), 'APPLIED');
+  assert.equal(await processOne(db, 'g2', duringRef.id), 'APPLIED');
+  assert.equal(await processOne(db, 'g2', cancellationId(duringRef.id)), 'APPLIED');
+  for (const lane of new Set([placement.get('lane'), historicalPlacement.get('lane'),
+    duringPlacement.get('lane')])) await advanceLane(db, 'g2', lane);
   const candidate = await certify(db, { generation: 'g2' });
   assert.equal(candidate.state, 'VERIFIED_COMPLETE');
+  const candidateCertificate = await db.doc(`orderMetricCertificates/${candidate.id}`).get();
+  assert.equal(candidateCertificate.get('totals.placedCount'), 3);
+  assert.equal(candidateCertificate.get('totals.cancelledCount'), 3);
   checkpoint = reconciliation.fresh('g2');
   while (checkpoint.phase !== 'DONE') checkpoint = await reconciliation.step(db, checkpoint);
   assert.deepEqual(checkpoint.issues, {});
   await reconciliation.verify(db, checkpoint);
   assert.equal((await activateRebuild(db, 'g2')).state, 'ACTIVE');
+  const unregisteredRef = db.doc(`orders/ord_${token}_unregistered`);
+  await unregisteredRef.set(base(unregisteredRef.id));
+  await unregisteredRef.collection('items').doc('1').set(line);
+  await assert.rejects(mutate(db, customer, { ...input, orderId: unregisteredRef.id,
+    operationId: `op_${token}_no_contribution` }), /MISSING_PLACEMENT_CONTRIBUTION/);
+  assert.equal((await unregisteredRef.get()).get('status'), 'CONFIRMED');
+  assert.equal((await unregisteredRef.collection('events').get()).size, 0);
   const failRef = db.doc(`orders/ord_${token}_missing`);
   await failRef.set(base(failRef.id));
   await failRef.collection('items').doc('1').set({ ...line, variantId: `var_missing_${token}` });
@@ -174,20 +218,24 @@ async function main() {
     dispatchedAt: Timestamp.fromMillis(Date.now() - 2 * 86_400_000), deliveredAt };
   const eventTypes = ['PACKED', 'SHIPPED', 'IN_TRANSIT',
     'OUT_FOR_DELIVERY', 'DELIVERED'];
-  await returnedRef.set({ ...base(returnedRef.id, 'DELIVERED'), revision: 5,
-    lastEventId: `evt_${'5'.repeat(32)}`, lifecycleUpdatedAt: deliveredAt,
-    deliveredAt, shipment });
-  await returnedRef.collection('items').doc('1').set(line);
-  for (let i = 0; i < eventTypes.length; i += 1) {
-    await returnedRef.collection('events').doc(`evt_${String(i + 1).repeat(32)}`).set({
-      schemaVersion: 1, orderId: returnedRef.id, sequence: i + 1,
-      type: eventTypes[i], summaryCode: `ORDER_${eventTypes[i]}`, occurredAt: deliveredAt });
+  async function seedDelivered(ref) {
+    await ref.set({ ...base(ref.id, 'DELIVERED'), revision: 5,
+      lastEventId: `evt_${'5'.repeat(32)}`, lifecycleUpdatedAt: deliveredAt,
+      deliveredAt, shipment });
+    await ref.collection('items').doc('1').set(line);
+    for (let i = 0; i < eventTypes.length; i += 1) {
+      await ref.collection('events').doc(`evt_${String(i + 1).repeat(32)}`).set({
+        schemaVersion: 1, orderId: ref.id, sequence: i + 1,
+        type: eventTypes[i], summaryCode: `ORDER_${eventTypes[i]}`, occurredAt: deliveredAt });
+    }
   }
+  await seedDelivered(returnedRef);
+  const beforeReturnStock = (await inventory.get()).get('onHand');
   const asked = await mutate(db, customer, { orderId: returnedRef.id,
     action: 'REQUEST_RETURN', expectedRevision: 5,
     operationId: `op_${token}_request`, reasonCode: 'DAMAGED' });
   assert.equal(asked.returnState, 'REQUESTED');
-  assert.equal((await inventory.get()).get('onHand'), 9);
+  assert.equal((await inventory.get()).get('onHand'), beforeReturnStock);
   const approvalInput = { orderId: returnedRef.id,
     action: 'APPROVE_RETURN', expectedRevision: 6,
     operationId: `op_${token}_approve` };
@@ -203,10 +251,59 @@ async function main() {
     action: 'CONFIRM_RETURN', disposition: 'NON_RESTOCKABLE', expectedRevision: 7,
     operationId: `op_${token}_receive` });
   assert.equal(received.returnState, 'RECEIVED');
-  assert.equal((await inventory.get()).get('onHand'), 9);
+  assert.equal((await inventory.get()).get('onHand'), beforeReturnStock);
   assert.equal((await returnedRef.get()).get('simulatedRefund.status'),
     'UNAVAILABLE_COLLECTION_UNVERIFIED');
   assert.equal((await returnedRef.get()).get('simulatedRefund.processedMinor'), 0);
+  const restockRef = db.doc(`orders/ord_${token}_restock`);
+  await seedDelivered(restockRef);
+  await mutate(db, customer, { orderId: restockRef.id, action: 'REQUEST_RETURN',
+    expectedRevision: 5, operationId: `op_${token}_restock_request`, reasonCode: 'WRONG_ITEM' });
+  await mutate(db, admin, { orderId: restockRef.id, action: 'APPROVE_RETURN',
+    expectedRevision: 6, operationId: `op_${token}_restock_approve` });
+  const stockBeforeReceipt = (await inventory.get()).get('onHand');
+  const receiptInput = { orderId: restockRef.id, action: 'CONFIRM_RETURN',
+    disposition: 'RESTOCKABLE', expectedRevision: 7,
+    operationId: `op_${token}_restock_receipt` };
+  const restocked = await mutate(db, admin, receiptInput);
+  assert.equal(restocked.returnState, 'RECEIVED');
+  assert.equal((await inventory.get()).get('onHand'), stockBeforeReceipt + 1);
+  assert.deepEqual(await mutate(db, admin, receiptInput), restocked);
+  assert.equal((await inventory.get()).get('onHand'), stockBeforeReceipt + 1);
+  assert.equal((await restockRef.get()).get('returnRestocked'), true);
+  const rejectedRef = db.doc(`orders/ord_${token}_rejected`);
+  await seedDelivered(rejectedRef);
+  await mutate(db, customer, { orderId: rejectedRef.id, action: 'REQUEST_RETURN',
+    expectedRevision: 5, operationId: `op_${token}_reject_request`, reasonCode: 'DAMAGED' });
+  const rejected = await mutate(db, admin, { orderId: rejectedRef.id,
+    action: 'REJECT_RETURN', expectedRevision: 6,
+    operationId: `op_${token}_reject_decision`, reasonCode: 'INELIGIBLE' });
+  assert.equal(rejected.returnState, 'REJECTED');
+  await assert.rejects(mutate(db, customer, { orderId: rejectedRef.id,
+    action: 'REQUEST_RETURN', expectedRevision: 7,
+    operationId: `op_${token}_reject_again`, reasonCode: 'OTHER' }),
+  { code: 'failed-precondition' });
+  assert.equal((await inventory.get()).get('onHand'), stockBeforeReceipt + 1);
+  const deltaRef = db.doc(`orderMetricContributions/${deltaId}`);
+  await deltaRef.delete();
+  let negative = reconciliation.fresh('g2');
+  while (negative.phase !== 'DONE') negative = await reconciliation.step(db, negative);
+  assert.ok(negative.issues.MISSING_OR_CONFLICTING_CANCELLATION > 0);
+  await assert.rejects(reconciliation.verify(db, negative), /RECONCILIATION_INCOMPLETE/);
+  await deltaRef.set(delta.data());
+  const historyLane = historicalPlacement.get('lane');
+  const historyIssuedRef = db.doc(`orderMetricIssued/${historyLane}`);
+  const historySequence = (await historyIssuedRef.get()).get('issued') + 1;
+  await db.doc(`orderMetricContributions/${cancellationId(historicalRef.id)}`).set(
+    cancellation({ orderId: historicalRef.id,
+      placementDigest: historicalPlacement.get('digest'), placedAt,
+      cancelledAt: historicalCancelledAt, totalMinor: 1000, currency: 'INR',
+      lane: historyLane, sequence: historySequence }));
+  await historyIssuedRef.update({ issued: historySequence });
+  negative = reconciliation.fresh('g2');
+  while (negative.phase !== 'DONE') negative = await reconciliation.step(db, negative);
+  assert.ok(negative.issues.DUPLICATE_CANCELLATION > 0);
+  await assert.rejects(reconciliation.verify(db, negative), /RECONCILIATION_INCOMPLETE/);
   console.log('C7.5 guarded resolution and cancellation metric emulator integration passed.');
 }
 main().catch((error) => { console.error(error); process.exitCode = 1; });

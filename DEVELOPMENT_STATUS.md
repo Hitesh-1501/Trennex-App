@@ -2,7 +2,7 @@
 
 ## C7.5 cancellation, returns and simulated refunds — local verification
 
-The trusted order resolution path adds customer ownership and scoped Admin operations with revision checks, durable exact-request recovery, bounded events and atomic cancellation/receipt effects. Cancellation registers an immutable versioned metric delta with the order transaction; it never rewrites original placement evidence. Android provides customer actions and a project/actor-bound local recovery journal. No actual money movement or coupon reversal is performed. See `C7_5_CANCELLATION_RETURNS_AND_SIMULATED_REFUNDS_IMPLEMENTATION.md` for exact test evidence and limitations. Browser/device acceptance, hosted Node 22 and staging deployment remain C7.8 gates; C7.6 has not started.
+The trusted order resolution path adds customer ownership and scoped Admin operations with revision checks, durable exact-request recovery, bounded events and atomic cancellation/receipt effects. Cancellation registers an immutable versioned metric delta with the order transaction; it never rewrites original placement evidence. Android provides customer actions and a project/actor-bound local recovery journal. No actual money movement or coupon reversal is performed. Functions check and 115 tests, 47 Rules tests, seven C7 guard tests, guarded resolution/Web SDK/metric/recovery/checkpoint emulator runs, Web 363 passing tests with two emulator-only skips, Web quality/build checks and Android 32 unit tests/build/lint passed locally. See `C7_5_CANCELLATION_RETURNS_AND_SIMULATED_REFUNDS_IMPLEMENTATION.md` for exact evidence and limitations. Browser/device acceptance, hosted Node 22 and staging deployment remain C7.8 gates; C7.6 has not started.
 
 ## C7.4 shipment and delivery — local implementation
 
