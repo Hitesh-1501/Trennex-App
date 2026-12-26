@@ -397,6 +397,16 @@ service cloud.firestore {
       }
     }
 
+    // Verified submissions and purchase evidence are callable-only until a
+    // separate, reviewed public projection is introduced for moderation.
+    match /trustedCustomerReviews/{reviewId} {
+      allow read, write: if false;
+    }
+
+    match /customerReviewOperations/{operationId} {
+      allow read, write: if false;
+    }
+
     match /appConfig/{configId} {
       allow read: if configId == 'public';
       allow write: if false;

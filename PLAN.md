@@ -1,5 +1,9 @@
 # TrenNex plan
 
+## C7.6 trusted customer reviews — local implementation
+
+The backend now binds one private pending review to a delivered purchased order item, with callable-only eligibility, submission, own-review and exact-operation reconciliation. Android adds order-detail review entry and recovery state; review images remain disabled because no customer review media pipeline exists. Legacy public reviews are untouched. The C7.6 report records local verification and remaining gaps. C7.7 moderation and C7.8 consolidated device/browser acceptance and staging release remain open.
+
 ## C7.5 local implementation — locally verified
 
 Cancellation before shipment, delivered-order return requests and decisions, physical receipt, conditional stock restoration and simulated refund summaries are implemented in the trusted backend, Android and Web Admin. A versioned cancellation contribution preserves the original placement contribution and passes through the materialized metric processor and certification path. The exact local results and remaining gates are recorded in `C7_5_CANCELLATION_RETURNS_AND_SIMULATED_REFUNDS_IMPLEMENTATION.md`. C7.6 and C7.7 remain open; C7.8 retains consolidated UI/device acceptance and release work. Earlier checkpoints below are historical.

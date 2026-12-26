@@ -28,6 +28,7 @@ const metricRegistration = require('./admin/dashboard/order-metrics/metric-regis
 const metricProcessor = require('./admin/dashboard/order-metrics/metric-processor');
 const metricCertification = require('./admin/dashboard/order-metrics/metric-certification');
 const checkoutAdmission = require('./admin/checkout-admission');
+const customerReviews = require('./customer/reviews/review-service');
 
 function canonical(value) {
   if (Array.isArray(value)) return value.map(canonical);
@@ -50,6 +51,16 @@ initializeApp();
 const db = getFirestore();
 const REGION = 'asia-south1';
 const ORDER_CURSOR_HMAC_KEY = defineSecret('ORDER_CURSOR_HMAC_KEY');
+for (const [name, method] of Object.entries({
+  getCustomerReviewEligibility: 'eligibility',
+  getCustomerPurchasedItemReview: 'own',
+  submitCustomerReview: 'submit',
+  reconcileCustomerReviewSubmission: 'reconcile',
+})) {
+  exports[name] = onCall({ region: REGION, maxInstances: 2, concurrency: 10,
+    timeoutSeconds: 30 }, (request) => customerReviews[method](request,
+    { auth: getAuth(), db }));
+}
 exports.processOrderMetricContributions = onSchedule({
   schedule: 'every 5 minutes', region: REGION, maxInstances: 1,
   timeoutSeconds: 60,

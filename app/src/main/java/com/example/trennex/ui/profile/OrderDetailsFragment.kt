@@ -7,6 +7,10 @@ import android.os.Bundle
 import android.view.View
 import android.widget.Toast
 import android.widget.TextView
+import android.widget.Button
+import android.widget.EditText
+import android.widget.LinearLayout
+import android.widget.RatingBar
 import androidx.appcompat.app.AlertDialog
 import androidx.core.widget.addTextChangedListener
 import androidx.fragment.app.Fragment
@@ -28,6 +32,8 @@ import com.example.trennex.utils.CurrencyFormator
 import com.example.trennex.viewmodel.cart.CartViewModel
 import com.example.trennex.viewmodel.order.OrderTrackingViewModel
 import com.example.trennex.viewmodel.order.TrackingState
+import com.example.trennex.viewmodel.order.CustomerReviewViewModel
+import com.example.trennex.viewmodel.order.CustomerReviewsState
 import com.example.trennex.ui.profile.model.OrderTrackingContract
 import com.google.firebase.auth.FirebaseAuth
 import java.text.DateFormat
@@ -41,7 +47,11 @@ class OrderDetailsFragment : Fragment(R.layout.fragment_order_details) {
     private val args: OrderDetailsFragmentArgs by navArgs()
     private val viewModel: CartViewModel by activityViewModels()
     private val trackingViewModel: OrderTrackingViewModel by viewModels()
-    private val authListener = FirebaseAuth.AuthStateListener { trackingViewModel.refresh(args.orderId) }
+    private val reviewViewModel: CustomerReviewViewModel by viewModels()
+    private val authListener = FirebaseAuth.AuthStateListener {
+        trackingViewModel.refresh(args.orderId)
+        reviewViewModel.refresh(args.orderId)
+    }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
@@ -53,6 +63,7 @@ class OrderDetailsFragment : Fragment(R.layout.fragment_order_details) {
         observeUserData()
         observeTracking()
         observeResolution()
+        observeReviews()
         setupListeners()
     }
 
@@ -175,6 +186,88 @@ class OrderDetailsFragment : Fragment(R.layout.fragment_order_details) {
         textSize = 14f
         setPadding(0, 8, 0, 8)
         contentDescription = value
+    }
+
+    private fun observeReviews() {
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                reviewViewModel.state.collect { state ->
+                    val area = binding.layoutCustomerReviews
+                    area.removeAllViews()
+                    area.addView(trackingText("Purchase reviews").apply { textSize = 18f })
+                    when (state) {
+                        CustomerReviewsState.Loading -> area.addView(trackingText("Loading review eligibility…"))
+                        CustomerReviewsState.Unavailable -> {
+                            area.addView(trackingText("Review status unavailable."))
+                            area.addView(Button(requireContext()).apply {
+                                text = "Retry review status"
+                                setOnClickListener { reviewViewModel.refresh(args.orderId) }
+                            })
+                        }
+                        is CustomerReviewsState.Ready -> {
+                            area.addView(Button(requireContext()).apply {
+                                text = "Refresh review status"
+                                setOnClickListener { reviewViewModel.refresh(args.orderId) }
+                            })
+                            state.items.forEach { item ->
+                            area.addView(trackingText(item.name))
+                            item.notice?.let { area.addView(trackingText(it)) }
+                            if (item.eligible && !item.pending && !item.busy) {
+                                area.addView(Button(requireContext()).apply {
+                                    text = "Write review"
+                                    setOnClickListener { showReviewDialog(item.itemId, item.name) }
+                                })
+                            }
+                            if (item.pending) area.addView(Button(requireContext()).apply {
+                                text = "Check review status"
+                                isEnabled = !item.busy
+                                setOnClickListener { reviewViewModel.reconcile(item.itemId) }
+                            })
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private fun showReviewDialog(itemId: String, name: String) {
+        val context = requireContext()
+        val form = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(32, 16, 32, 0)
+        }
+        val stars = RatingBar(context).apply {
+            numStars = 5; stepSize = 1f; rating = 0f
+            contentDescription = "Rating from one to five stars"
+        }
+        val title = EditText(context).apply {
+            hint = "Title (optional)"; maxLines = 1
+            filters = arrayOf(android.text.InputFilter.LengthFilter(120))
+        }
+        val text = EditText(context).apply {
+            hint = "Review text"; minLines = 3; maxLines = 6
+            filters = arrayOf(android.text.InputFilter.LengthFilter(2000))
+        }
+        form.addView(stars); form.addView(title); form.addView(text)
+        val dialog = AlertDialog.Builder(context).setTitle("Review $name")
+            .setMessage("Verified purchase reviews are reviewed before publication. Images are unavailable.")
+            .setView(form).setNegativeButton("Cancel", null)
+            .setPositiveButton("Submit", null).create()
+        dialog.setOnShowListener {
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                try {
+                    com.example.trennex.ui.profile.model.CustomerReviewContract.content(
+                        stars.rating.toInt(), title.text.toString(), text.text.toString())
+                    reviewViewModel.submit(itemId, stars.rating.toInt(),
+                        title.text.toString(), text.text.toString())
+                    dialog.dismiss()
+                } catch (_: Exception) {
+                    text.error = "Enter a rating and plain review text (up to 2,000 characters)."
+                }
+            }
+        }
+        dialog.show()
     }
 
     private fun bindOrderData() {

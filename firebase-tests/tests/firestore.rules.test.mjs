@@ -405,6 +405,18 @@ describe('B4 access boundaries', () => {
 });
 
 describe('review moderation', () => {
+  test('trusted review and operation records stay callable-only for buyers and scoped admins', async () => {
+    const pending = { schemaVersion: 1, actorUid: 'buyer-1', orderId: 'ord-1',
+      itemId: '1', moderationStatus: 'PENDING', rating: 5, verifiedPurchase: true };
+    await seed('trustedCustomerReviews/vr_private', pending);
+    await seed('customerReviewOperations/op_private', { actorUid: 'buyer-1' });
+    for (const client of [publicClient(), user('buyer-1'), user('buyer-2'), admin()]) {
+      await assertFails(getDoc(doc(client, 'trustedCustomerReviews/vr_private')));
+      await assertFails(getDoc(doc(client, 'customerReviewOperations/op_private')));
+      await assertFails(setDoc(doc(client, 'trustedCustomerReviews/vr_new'), pending));
+      await assertFails(setDoc(doc(client, 'customerReviewOperations/op_new'), pending));
+    }
+  });
   test('published reviews are public while pending reviews are private to their author', async () => {
     await seed('products/shirt-1/reviews/review-1', {
       userId: 'buyer-1',
