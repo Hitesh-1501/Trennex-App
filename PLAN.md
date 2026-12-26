@@ -1,6 +1,6 @@
 # TrenNex plan
 
-## C7.5 local implementation — verification in progress
+## C7.5 local implementation — locally verified
 
 Cancellation before shipment, delivered-order return requests and decisions, physical receipt, conditional stock restoration and simulated refund summaries are implemented in the trusted backend, Android and Web Admin. A versioned cancellation contribution preserves the original placement contribution and passes through the materialized metric processor and certification path. The exact local results and remaining gates are recorded in `C7_5_CANCELLATION_RETURNS_AND_SIMULATED_REFUNDS_IMPLEMENTATION.md`. C7.6 and C7.7 remain open; C7.8 retains consolidated UI/device acceptance and release work. Earlier checkpoints below are historical.
 

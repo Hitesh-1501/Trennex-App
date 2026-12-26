@@ -42,7 +42,10 @@ class OrderTrackingViewModel(application: Application) : AndroidViewModel(applic
         if (_resolution.value.busy || _resolution.value.pending) return
         val current = _state.value as? TrackingState.Ready ?: return
         if (action !in current.tracking.allowedResolutionActions) return
-        val uid = actor()
+        val uid = try { actor() } catch (_: Exception) {
+            _resolution.value = ResolutionState(notice = "Sign in before changing this order.")
+            return
+        }
         if (uid != actorUid) return
         val pending = PendingOrderResolution(orderId, action, reasonCode,
             current.tracking.revision, "op_${UUID.randomUUID().toString().replace("-", "")}")
