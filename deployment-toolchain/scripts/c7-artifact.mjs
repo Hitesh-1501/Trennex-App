@@ -70,7 +70,7 @@ export async function observed(repo = root) {
   const require = createRequire(join(repo, 'functions/index.js'));
   const exports = require(join(repo, 'functions/index.js'));
   const names = Object.keys(exports).sort();
-  if (names.length !== 79 || c6.exports.some((name) => !names.includes(name))) {
+  if (names.length !== 83 || c6.exports.some((name) => !names.includes(name))) {
     throw Error('C7 export inventory or C5/C6 export baseline changed.');
   }
   const functions = Object.fromEntries(names.map((name) => {
@@ -83,7 +83,7 @@ export async function observed(repo = root) {
     return [name, { kind, endpoint: normalized(endpoint) }];
   }));
   const kinds = Object.values(functions).map((item) => item.kind);
-  if (kinds.filter((kind) => kind === 'callable').length !== 77
+  if (kinds.filter((kind) => kind === 'callable').length !== 81
       || kinds.filter((kind) => kind === 'event').length !== 1
       || kinds.filter((kind) => kind === 'schedule').length !== 1
       || functions.processOrderMetricContributions?.kind !== 'schedule'
@@ -128,7 +128,7 @@ async function main() {
   }
   if (process.argv[2]) throw Error('C7 guard supports source validation only.');
   compare(actual, JSON.parse(await readFile(join(root, manifestPath), 'utf8')));
-  console.log('C7 reviewed source verified: 79 exports, 41 indexes, 5 overrides, 1 TTL. No deployment authorization.');
+  console.log(`C7 reviewed source verified: ${Object.keys(actual.functions).length} exports, ${actual.indexes.length} indexes, ${actual.fieldOverrides.length} overrides, 1 TTL. No deployment authorization.`);
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1])) {

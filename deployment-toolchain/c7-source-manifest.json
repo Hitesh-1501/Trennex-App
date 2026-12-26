@@ -536,6 +536,44 @@
         "vpc": null
       }
     },
+    "getCustomerPurchasedItemReview": {
+      "kind": "callable",
+      "endpoint": {
+        "availableMemoryMb": null,
+        "callableTrigger": {},
+        "concurrency": 10,
+        "ingressSettings": null,
+        "labels": {},
+        "maxInstances": 2,
+        "minInstances": null,
+        "platform": "gcfv2",
+        "region": [
+          "asia-south1"
+        ],
+        "serviceAccountEmail": null,
+        "timeoutSeconds": 30,
+        "vpc": null
+      }
+    },
+    "getCustomerReviewEligibility": {
+      "kind": "callable",
+      "endpoint": {
+        "availableMemoryMb": null,
+        "callableTrigger": {},
+        "concurrency": 10,
+        "ingressSettings": null,
+        "labels": {},
+        "maxInstances": 2,
+        "minInstances": null,
+        "platform": "gcfv2",
+        "region": [
+          "asia-south1"
+        ],
+        "serviceAccountEmail": null,
+        "timeoutSeconds": 30,
+        "vpc": null
+      }
+    },
     "getHomeMarketing": {
       "kind": "callable",
       "endpoint": {
@@ -1157,6 +1195,25 @@
         "vpc": null
       }
     },
+    "reconcileCustomerReviewSubmission": {
+      "kind": "callable",
+      "endpoint": {
+        "availableMemoryMb": null,
+        "callableTrigger": {},
+        "concurrency": 10,
+        "ingressSettings": null,
+        "labels": {},
+        "maxInstances": 2,
+        "minInstances": null,
+        "platform": "gcfv2",
+        "region": [
+          "asia-south1"
+        ],
+        "serviceAccountEmail": null,
+        "timeoutSeconds": 30,
+        "vpc": null
+      }
+    },
     "refreshInventoryAvailability": {
       "kind": "event",
       "endpoint": {
@@ -1453,6 +1510,25 @@
       }
     },
     "setAdminVariantActive": {
+      "kind": "callable",
+      "endpoint": {
+        "availableMemoryMb": null,
+        "callableTrigger": {},
+        "concurrency": 10,
+        "ingressSettings": null,
+        "labels": {},
+        "maxInstances": 2,
+        "minInstances": null,
+        "platform": "gcfv2",
+        "region": [
+          "asia-south1"
+        ],
+        "serviceAccountEmail": null,
+        "timeoutSeconds": 30,
+        "vpc": null
+      }
+    },
+    "submitCustomerReview": {
       "kind": "callable",
       "endpoint": {
         "availableMemoryMb": null,
@@ -2255,19 +2331,19 @@
     "deployment-toolchain/scripts/c5-artifact.test.mjs": "5dbb8a6ed3ca7a9d26f2d1203f016471c9d0453fb6fc27c2062e3d035cdcdb71",
     "deployment-toolchain/scripts/c6-artifact.mjs": "4fa4dcaaefaf9fb8828ca12668269491adfe255124d952b4362897dd667f9301",
     "deployment-toolchain/scripts/c6-artifact.test.mjs": "0599b17c7d305a212006fae145fb4dc551681539465c3bb6a42e08fd47470840",
-    "deployment-toolchain/scripts/c7-artifact.mjs": "ccaff82c62a685fdf58772d4e55a9442158c7aa81f481c4dd1ae202d685992c5",
-    "deployment-toolchain/scripts/c7-artifact.test.mjs": "66af3b160f7ba7853679dc50e3a80a55428b0575f72abb0de69a83ff52d8e07b",
+    "deployment-toolchain/scripts/c7-artifact.mjs": "05116553561fc249ad48d078984acbd0312c538a97b8fa7e10dc8b30acb5ebbd",
+    "deployment-toolchain/scripts/c7-artifact.test.mjs": "ff0f4ae47765f73b9a34b13ba0eafbe0ccf1eaf6ded85735974ed6a0ff406e12",
     "deployment-toolchain/scripts/c7-live-artifact.mjs": "e42914c009e6649dafd051b1679f74b40b34af9feab3603f3a4926d60f9320a9",
-    "deployment-toolchain/scripts/c7-live-artifact.test.mjs": "480a8bc2a10d4cf0c4cf2dd2d736a5a3601b445861d1fb11571ba09e5f515218",
+    "deployment-toolchain/scripts/c7-live-artifact.test.mjs": "f37aeb281c021d56c8971c7ffd2edf78889a2e8b4459c3f9db40280e0b0134a1",
     "deployment-toolchain/scripts/c7-remote-checkpoint.mjs": "f5c3fc6c2f2ba19509eafd25223d1e4c18cf0466a4c1875a9d87b08ce49d445d",
     "deployment-toolchain/scripts/c7-staging-admission.mjs": "fbde204183d9dc285308bb91e6f366d6eb9a0690c59641a15152bb24dc27ee26",
     "deployment-toolchain/scripts/c7-staging-identity.mjs": "cdbf22147e2a79383162448998234fca1797584e226bae5dd2280235d503eeef",
     "deployment-toolchain/scripts/c7-staging-metrics.mjs": "a7d4e24b61bb04bb4058935f500349e4042c322b1de198d85eb526ab877e06d8",
     "deployment-toolchain/scripts/c7-staging-operator.test.mjs": "5bece5101c1121169237537fc3df85bea5d1b19fa88766f32679a25adc8327fd",
-    "firebase-tests/tests/firestore.rules.test.mjs": "ba89bc46e304d4557b694e755d88e8b7c89d876bc0b83f76bae18eda60e80681",
+    "firebase-tests/tests/firestore.rules.test.mjs": "35754ff70359e7a35ae4015741aa34b5e1f30f77e9c38c88cff25eccc743b87a",
     "firebase.json": "b63e3faddf689b759da8b0ed53b77f8cc1ff0734f4718a7001dcf1e4f90c518d",
     "firestore.indexes.json": "2dcae4550e620800c47b89144006ff5ce3a2c542f723eee4e690db70621112a7",
-    "firestore.rules": "2c1b2c6b93c29c55fc55dd0bd112f110bc5e3f330e018d1dfbe5467a7768a4bd",
+    "firestore.rules": "05b8b25b0ab547c4237a7ad554ed068a4a22dfce501f63db6448b106ffefaa8b",
     "functions/admin-authorization.js": "eb3c80af0fa86445666119c41ff925c10047c2e469a502def7f8daa4df68b4c0",
     "functions/admin-authorization.test.js": "08fb8ff6af65d8cea0fae64337a1ff6b01a2218d038af2f893ca6c330137c612",
     "functions/admin-roles.js": "ddb3dbae7177ecde353f5344c5d3d0535aaaebaf2202995e2358bb70787b5b2c",
@@ -2381,17 +2457,20 @@
     "functions/admin/orders/order-resolution.test.js": "2381750ec2d4f6140fc39a5c8a4451cee71207473e773d5d62a2d49bc1ea8e8a",
     "functions/admin/orders/order-validation.js": "f2e309df7cc00f96d05ddc4b70faa707a0f15875ca90311e75c788596356a6c7",
     "functions/admin/orders/order-validation.test.js": "ec8139d31ca35fa64bdbe2a29bd8ed0fda977d991c6fcbb9f9b8e621b20a1de5",
-    "functions/admin/orders/run-order-callable-emulator.js": "f00d4bead14340a58785e739fe93ca39612feeb28761d299599094669a523a13",
+    "functions/admin/orders/run-order-callable-emulator.js": "1e05eff1e9b98a98c16092fd2cf0edea4b1686da536b32db0cf44aa3068c730b",
     "functions/admin/orders/web-order-service-emulator-test.js": "289620c86a05d1335c0e9558509bcea73df0ebf155519afaabff7ace68cff724",
     "functions/admin/sessions/get-admin-session.js": "648f39376f3a58890d79925aa04aefa47b59c0d9af06d805e5c619d4c6e2754b",
     "functions/admin/sessions/get-admin-session.test.js": "c6c4e26625d0e5adf055e349a34fe8b6ec40c47422d37ced0554b0e518e2a5ab",
     "functions/assistant-core.js": "a3bad89e382c4db75f77f78c6371b313b269519fc46cf04021e3c3efede1553b",
     "functions/assistant-core.test.js": "61046df7822398086d3dc2ec93c1254774f6d8deb32eaf4628dd8d8d8fd76ab5",
-    "functions/index.js": "8b0aab1599825650cc91ca13b5693fe21cba9f391fcfb49b982f9c3fb05ebf57",
+    "functions/customer/reviews/review-emulator-test.js": "c78c15f315660b2869a8a072f9128c2d5d6dbabdf067c5e0ea204432a185c307",
+    "functions/customer/reviews/review-service.js": "688581cc16b65fad26265cc3f8761ecb96fb4bcd579766dffece5c4b2d82d20c",
+    "functions/customer/reviews/review-service.test.js": "7f7bf8765c9767244cd19eecd44884cdb19313df2b6bec645d0e33eb2426c298",
+    "functions/index.js": "8f7a621d7a1192fbdb8f0eafb9135771f8bd08fed73e33ec17fc3e8f4236ce86",
     "functions/integration-test.js": "8046f243de0c65e73f257a51af4a5b9c413f33470a8588153c79c3a2f311f915",
     "functions/manage-staging-admin.js": "171ba7dadba2e304c9b3c9307efdeea8dde4fc8245b1b9d2fdb6959694153a4a",
     "functions/package-lock.json": "8c75ac96104f07d742593aade91bc6071ebf80f1523c6624ec3e07a708639b71",
-    "functions/package.json": "2031eea555cd8a5d6c0c74537fe325550e0bfe9b06fa20b90a34b5ffa65fa768",
+    "functions/package.json": "80374cd2dc65e4505a1587dfc3a1c29b2ec5edcc3cfc3852ca9f4b3233f1e7a8",
     "storage.rules": "760780d29469b7815dcca481d29bb1b611941051b0065aae01e5c62e94e23755"
   }
 }

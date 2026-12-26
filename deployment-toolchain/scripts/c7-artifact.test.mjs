@@ -12,8 +12,8 @@ const copy = (value) => structuredClone(value);
 test('reviewed C7 source has exact inventory, endpoint types, schedule and secret bindings', async () => {
   const current = await observed();
   compare(current, reviewed);
-  assert.equal(Object.keys(current.functions).length, 79);
-  assert.equal(Object.values(current.functions).filter((item) => item.kind === 'callable').length, 77);
+  assert.equal(Object.keys(current.functions).length, 83);
+  assert.equal(Object.values(current.functions).filter((item) => item.kind === 'callable').length, 81);
   assert.equal(current.indexes.length, 41);
   assert.equal(current.fieldOverrides.length, 5);
   assert.equal(current.fieldOverrides.filter((item) => item.ttl === true).length, 1);
