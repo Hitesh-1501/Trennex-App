@@ -1,5 +1,9 @@
 # TrenNex plan
 
+## C7.7 trusted Admin review moderation — local implementation
+
+Scoped Admin review list/detail/moderation/reconciliation, atomic public projections and separate verified rating accounting, return-triggered hiding, Web review management and Android bounded public review display are implemented locally. The C7.7 report records exact verification and remaining gates. C7.8 still owns consolidated device/browser acceptance, hosted Node 22 and the deferred staging release infrastructure; C7 remains open.
+
 ## C7.6 trusted customer reviews — local implementation
 
 The backend now binds one private pending review to a delivered purchased order item, with callable-only eligibility, submission, own-review and exact-operation reconciliation. Android adds order-detail review entry and recovery state; review images remain disabled because no customer review media pipeline exists. Legacy public reviews are untouched. The C7.6 report records local verification and remaining gaps. C7.7 moderation and C7.8 consolidated device/browser acceptance and staging release remain open.

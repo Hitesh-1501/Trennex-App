@@ -1,5 +1,7 @@
 # TrenNex app development roadmap
 
+> **C7.7 local source:** Trusted Admin moderation, verified-only public review/rating projection, atomic return suspension, guarded Web review UI and bounded Android product review read path are implemented locally. Exact verification and remaining gaps are in `C7_7_ADMIN_REVIEW_MODERATION_IMPLEMENTATION.md`. C7.8 consolidated acceptance and staging release remain open.
+
 > **C7.6 local implementation:** Private verified-purchase review submission, eligibility, own status and reconciliation are implemented with Android order-detail review controls. Media and public publication remain disabled pending a secure customer media pipeline and C7.7 moderation. C7.8 retains consolidated device/browser and staging acceptance. See `C7_6_TRUSTED_CUSTOMER_REVIEW_IMPLEMENTATION.md`.
 
 > **C7.5 local implementation:** Trusted cancellation, returns, simulated refunds, inventory restoration and versioned cancellation metrics are implemented across backend, Android and Web Admin. The C7.5 report records local verification and open gates. C7.6 customer reviews, C7.7 Admin moderation and C7.8 consolidated acceptance/release remain open. Historical notes below retain their original meaning.

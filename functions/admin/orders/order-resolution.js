@@ -8,6 +8,7 @@ const { readCancellationRegistration, writeCancellationRegistration } =
   require('../dashboard/order-metrics/metric-registration');
 const { OrderError, detailProjection, validateEventHistory } = require('./order-validation');
 const { canonical, eventId } = require('./order-recovery');
+const { readReturnSuspensions } = require('../reviews/review-return');
 
 const ID = /^[A-Za-z0-9_-]{1,128}$/;
 const OPERATION = /^[A-Za-z0-9_-]{10,128}$/;
@@ -205,6 +206,14 @@ async function mutate(db, actor, input) {
     if ((await tx.get(eventRef)).exists) throw new OrderError('failed-precondition');
     const metric = input.action === 'CANCEL_ORDER'
       ? await readCancellationRegistration(tx, db, input.orderId) : null;
+    let suspendReviews = null;
+    if (input.action === 'REQUEST_RETURN') {
+      try { suspendReviews = await readReturnSuspensions(tx, db, order, itemsSnap.docs, at); }
+      catch (error) {
+        if (error instanceof TypeError) throw new OrderError('failed-precondition');
+        throw error;
+      }
+    }
     const type = EVENT[input.action];
     const revision = input.expectedRevision + 1;
     const result = { orderId: input.orderId, revision,
@@ -242,6 +251,7 @@ async function mutate(db, actor, input) {
         eligibleMinor: detail.order.totalMinor, processedMinor: 0,
         currency: 'INR', createdAt: at } });
     tx.update(orderRef, changes);
+    if (suspendReviews) suspendReviews();
     tx.create(eventRef, { schemaVersion: 1, orderId: input.orderId,
       sequence: revision, type, summaryCode: `ORDER_${type}`, occurredAt: at });
     if (metric) writeCancellationRegistration(tx, metric, {

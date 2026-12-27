@@ -530,10 +530,15 @@ class ProductDetailFragment : Fragment(R.layout.fragment_product_detail), WishLi
             )
         }
         Log.d("REVIEW_CHECK", "Reviews size: ${product.reviews.size}")
-        val ratingCount = product.ratingCount.takeIf { it > 0 } ?: reviewsList.size
-        binding.tvRatings.text = "$ratingCount Ratings"
+        val verifiedOnly = product.verifiedRatingCount > 0
+        val ratingCount = product.verifiedRatingCount.takeIf { it > 0 }
+            ?: product.ratingCount.takeIf { it > 0 } ?: reviewsList.size
+        binding.tvRatings.text = if (verifiedOnly) "$ratingCount Verified Ratings"
+            else "$ratingCount Ratings"
         binding.tvReviews.text = "| ${reviewsList.size} Reviews"
-        val averageRatings = if (product.ratingAverage in 0.1..5.0) {
+        val averageRatings = if (product.verifiedRatingCount > 0) {
+            product.verifiedRatingAverage
+        } else if (product.ratingAverage in 0.1..5.0) {
             product.ratingAverage
         } else if(reviewsList.isNotEmpty()){
             reviewsList.map { it.rating }.average()
@@ -569,7 +574,8 @@ class ProductDetailFragment : Fragment(R.layout.fragment_product_detail), WishLi
         binding.llReview.backgroundTintList = ColorStateList.valueOf(backgroundColor)
         binding.totalRatings.backgroundTintList = ColorStateList.valueOf(backgroundColor)
         binding.averageRatings.text = String.format("%.1f", averageRatings)
-        binding.ratings.text = "| $ratingCount"
+        binding.ratings.text = if (verifiedOnly) "| $ratingCount verified"
+            else "| $ratingCount"
     }
 
     private fun setUpCart(){

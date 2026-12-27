@@ -29,6 +29,7 @@ const metricProcessor = require('./admin/dashboard/order-metrics/metric-processo
 const metricCertification = require('./admin/dashboard/order-metrics/metric-certification');
 const checkoutAdmission = require('./admin/checkout-admission');
 const customerReviews = require('./customer/reviews/review-service');
+const adminReviews = require('./admin/reviews/review-service');
 
 function canonical(value) {
   if (Array.isArray(value)) return value.map(canonical);
@@ -51,6 +52,19 @@ initializeApp();
 const db = getFirestore();
 const REGION = 'asia-south1';
 const ORDER_CURSOR_HMAC_KEY = defineSecret('ORDER_CURSOR_HMAC_KEY');
+for (const name of ['listAdminReviews']) {
+  exports[name] = onCall({ region: REGION, maxInstances: 2, concurrency: 10,
+    timeoutSeconds: 30, secrets: [ORDER_CURSOR_HMAC_KEY] },
+  (request) => adminReviews.list(request, { auth: getAuth(), db,
+    cursorSecret: () => ORDER_CURSOR_HMAC_KEY.value() }));
+}
+for (const [name, method] of Object.entries({
+  getAdminReview: 'get', moderateAdminReview: 'mutate',
+  reconcileAdminReviewOperation: 'reconcile',
+})) {
+  exports[name] = onCall({ region: REGION, maxInstances: 2, concurrency: 10,
+    timeoutSeconds: 30 }, (request) => adminReviews[method](request, { auth: getAuth(), db }));
+}
 for (const [name, method] of Object.entries({
   getCustomerReviewEligibility: 'eligibility',
   getCustomerPurchasedItemReview: 'own',

@@ -3,6 +3,7 @@ package com.example.trennex.repository.product
 import com.example.trennex.BuildConfig
 import com.example.trennex.data.model.CategoryApiResponse
 import com.example.trennex.data.model.ProductResponse
+import com.example.trennex.data.model.ReviewResponse
 import com.example.trennex.data.model.catalog.CatalogCategory
 import com.example.trennex.data.model.catalog.CatalogDocumentMapper
 import com.example.trennex.data.model.catalog.CatalogProduct
@@ -78,7 +79,13 @@ class ProductRepository(
                 val product = catalogDocument.toCatalogProduct()
                 if (product != null) {
                     val variants = loadVariants(catalogDocument)
-                    return product.toProductResponse(variants)
+                    val (verifiedAverage, verifiedCount) =
+                        PublicReviewMapper.verifiedRating(catalogDocument.get("verifiedReviewRating"))
+                    return product.toProductResponse(variants).copy(
+                        reviews = loadPublicReviews(catalogDocument.id),
+                        verifiedRatingCount = verifiedCount,
+                        verifiedRatingAverage = verifiedAverage,
+                    )
                 }
             }
 
@@ -91,6 +98,11 @@ class ProductRepository(
             RetrofitInstance.api.getProductDetail(id)
         }
     }
+
+    private suspend fun loadPublicReviews(productId: String): List<ReviewResponse> =
+        firestore.collection(PRODUCTS).document(productId).collection("reviews")
+            .whereEqualTo("status", "PUBLISHED").limit(25).get().await().documents
+            .mapNotNull { document -> PublicReviewMapper.review(document.id, document.data.orEmpty()) }
 
     suspend fun getCategory(): List<CategoryApiResponse> {
         return try {

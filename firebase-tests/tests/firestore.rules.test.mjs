@@ -410,12 +410,33 @@ describe('review moderation', () => {
       itemId: '1', moderationStatus: 'PENDING', rating: 5, verifiedPurchase: true };
     await seed('trustedCustomerReviews/vr_private', pending);
     await seed('customerReviewOperations/op_private', { actorUid: 'buyer-1' });
+    await seed('adminReviewOperations/op_admin_private', { actorUid: 'admin-user' });
+    await seed('verifiedReviewContributions/vr_private', { rating: 5, state: 'ACTIVE' });
+    await seed('reviewModerationEvents/vr_private_return', { action: 'HIDE_REVIEW' });
     for (const client of [publicClient(), user('buyer-1'), user('buyer-2'), admin()]) {
       await assertFails(getDoc(doc(client, 'trustedCustomerReviews/vr_private')));
       await assertFails(getDoc(doc(client, 'customerReviewOperations/op_private')));
       await assertFails(setDoc(doc(client, 'trustedCustomerReviews/vr_new'), pending));
       await assertFails(setDoc(doc(client, 'customerReviewOperations/op_new'), pending));
+      for (const path of ['adminReviewOperations/op_admin_private',
+        'verifiedReviewContributions/vr_private',
+        'reviewModerationEvents/vr_private_return']) {
+        await assertFails(getDoc(doc(client, path)));
+        await assertFails(setDoc(doc(client, path), pending));
+      }
     }
+  });
+  test('approved projection is public, while pending rejected and hidden projections stay denied', async () => {
+    for (const status of ['PUBLISHED', 'PENDING', 'REJECTED', 'HIDDEN'])
+      await seed(`products/shirt-1/reviews/vr_${status}`, { status, rating: 5,
+        reviewerName: 'Verified Customer', verifiedPurchase: true });
+    await assertSucceeds(getDoc(doc(publicClient(), 'products/shirt-1/reviews/vr_PUBLISHED')));
+    for (const status of ['PENDING', 'REJECTED', 'HIDDEN'])
+      await assertFails(getDoc(doc(publicClient(), `products/shirt-1/reviews/vr_${status}`)));
+    await assertFails(setDoc(doc(user('buyer-1'), 'products/shirt-1/reviews/vr_new'),
+      { status: 'PUBLISHED', rating: 5 }));
+    await assertFails(setDoc(doc(admin(), 'products/shirt-1'), { verifiedReviewRating: {
+      schemaVersion: 1, sum: 5, count: 1, average: 5 } }));
   });
   test('published reviews are public while pending reviews are private to their author', async () => {
     await seed('products/shirt-1/reviews/review-1', {
