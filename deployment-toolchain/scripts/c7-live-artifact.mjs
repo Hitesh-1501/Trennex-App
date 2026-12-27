@@ -33,7 +33,7 @@ export function validateC7Functions(report, details = null) {
   }
   if (!same(details.endpoints, manifest.functions)
       || !same(details.cursorSecretBindings,
-        ['listAdminOrders', 'listAdminOrderEvents'])
+        ['listAdminOrders', 'listAdminOrderEvents', 'listAdminReviews'])
       || details.scheduler?.schedule !== 'every 5 minutes'
       || details.scheduler?.maxInstances !== 1
       || details.scheduler?.timeoutSeconds !== 60)
@@ -50,7 +50,7 @@ export function validateC7Indexes(report) {
       : [...item.fields, { fieldPath: '__name__',
         order: item.fields.at(-1)?.order ?? 'ASCENDING' }] })).sort();
   const actual = report.result.indexes.map((item) => indexKey(item)).sort();
-  if (!same(actual, expected) || new Set(actual).size !== 41
+  if (!same(actual, expected) || new Set(actual).size !== 48
       || report.result.indexes.some((item) => item.state && item.state !== 'READY'))
     throw Error('C7_LIVE_INDEX_DRIFT_OR_NOT_READY');
   if (!same(report.result.fieldOverrides.map(overrideKey).sort(),

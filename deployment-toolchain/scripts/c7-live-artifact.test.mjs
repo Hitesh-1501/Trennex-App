@@ -10,7 +10,7 @@ const functions = { status: 'success', result: Object.keys(reviewed.functions).m
   runtime: 'nodejs22', state: 'ACTIVE', hash: 'reviewed-hash',
 })) };
 const details = { project: 'trennex-staging-ebbeb', endpoints: reviewed.functions,
-  cursorSecretBindings: ['listAdminOrders', 'listAdminOrderEvents'],
+  cursorSecretBindings: ['listAdminOrders', 'listAdminOrderEvents', 'listAdminReviews'],
   scheduler: { schedule: 'every 5 minutes', maxInstances: 1, timeoutSeconds: 60 } };
 const indexes = { status: 'success', result: {
   indexes: reviewed.indexes.map((item) => ({ ...item, state: 'READY',
@@ -21,8 +21,8 @@ const indexes = { status: 'success', result: {
 } };
 
 test('exact C7 live inventory and configuration pass', () => {
-  assert.equal(validateC7Functions(functions, details), 83);
-  assert.equal(validateC7Indexes(indexes), 41);
+  assert.equal(validateC7Functions(functions, details), 87);
+  assert.equal(validateC7Indexes(indexes), 48);
 });
 
 test('function, secret and schedule drift fail closed', () => {

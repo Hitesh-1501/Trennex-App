@@ -53,6 +53,10 @@ function productAfter(before, patch, id, legacyId, now) {
     createdAt: before?.createdAt ?? now, updatedAt: now,
     ratingAverage: before?.ratingAverage ?? 0,
     ratingCount: before?.ratingCount ?? 0, reviewCount: before?.reviewCount ?? 0,
+    ...(before?.verifiedReviewRating !== undefined
+      ? { verifiedReviewRating: before.verifiedReviewRating } : {}),
+    ...(before?.verifiedReviewRatingInitialized !== undefined
+      ? { verifiedReviewRatingInitialized: before.verifiedReviewRatingInitialized } : {}),
     minPriceMinor: before?.minPriceMinor ?? null,
     maxPriceMinor: before?.maxPriceMinor ?? null,
     minMrpMinor: before?.minMrpMinor ?? null,

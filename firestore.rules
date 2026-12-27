@@ -407,6 +407,18 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
+    match /adminReviewOperations/{operationId} {
+      allow read, write: if false;
+    }
+
+    match /verifiedReviewContributions/{reviewId} {
+      allow read, write: if false;
+    }
+
+    match /reviewModerationEvents/{eventId} {
+      allow read, write: if false;
+    }
+
     match /appConfig/{configId} {
       allow read: if configId == 'public';
       allow write: if false;

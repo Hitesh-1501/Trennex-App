@@ -12,14 +12,14 @@ const copy = (value) => structuredClone(value);
 test('reviewed C7 source has exact inventory, endpoint types, schedule and secret bindings', async () => {
   const current = await observed();
   compare(current, reviewed);
-  assert.equal(Object.keys(current.functions).length, 83);
-  assert.equal(Object.values(current.functions).filter((item) => item.kind === 'callable').length, 81);
-  assert.equal(current.indexes.length, 41);
+  assert.equal(Object.keys(current.functions).length, 87);
+  assert.equal(Object.values(current.functions).filter((item) => item.kind === 'callable').length, 85);
+  assert.equal(current.indexes.length, 48);
   assert.equal(current.fieldOverrides.length, 5);
   assert.equal(current.fieldOverrides.filter((item) => item.ttl === true).length, 1);
   assert.equal(current.functions.processOrderMetricContributions.endpoint.scheduleTrigger.schedule,
     'every 5 minutes');
-  for (const name of ['listAdminOrders', 'listAdminOrderEvents']) {
+  for (const name of ['listAdminOrders', 'listAdminOrderEvents', 'listAdminReviews']) {
     assert.deepEqual(current.functions[name].endpoint.secretEnvironmentVariables,
       [{ key: 'ORDER_CURSOR_HMAC_KEY' }]);
   }
@@ -32,6 +32,7 @@ test('unexpected or missing functions, endpoint drift and secret drift fail clos
     (item) => { delete item.functions.createOrder; },
     (item) => { item.functions.createOrder.endpoint.region = ['us-central1']; },
     (item) => { item.functions.listAdminOrders.endpoint.secretEnvironmentVariables = []; },
+    (item) => { item.functions.listAdminReviews.endpoint.secretEnvironmentVariables = []; },
     (item) => { item.functions.processOrderMetricContributions.endpoint.scheduleTrigger.schedule = 'every 1 minutes'; },
     (item) => { item.functions.processOrderMetricContributions.endpoint.maxInstances = 10; },
     (item) => { item.functions.refreshInventoryAvailability.endpoint.eventTrigger.retry = false; },

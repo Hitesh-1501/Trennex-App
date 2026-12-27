@@ -60,9 +60,9 @@ export async function observed(repo = root) {
   const indexes = JSON.parse(await readFile(join(repo, 'firestore.indexes.json'), 'utf8'));
   validateCompositeIndexes(indexes.indexes);
   const c7IndexKeys = new Set(indexes.indexes.map((item) => JSON.stringify(item)));
-  if (indexes.indexes?.length !== 41 || indexes.fieldOverrides?.length !== 5
+  if (indexes.indexes?.length !== 48 || indexes.fieldOverrides?.length !== 5
       || indexes.fieldOverrides.filter((item) => item.ttl === true).length !== 1
-      || c7IndexKeys.size !== 41
+      || c7IndexKeys.size !== 48
       || c6.indexes.some((item) => !c7IndexKeys.has(JSON.stringify(item)))
       || !same(indexes.fieldOverrides, c6.fieldOverrides)) {
     throw Error('C7 index inventory or C5/C6 index baseline changed.');
@@ -70,7 +70,7 @@ export async function observed(repo = root) {
   const require = createRequire(join(repo, 'functions/index.js'));
   const exports = require(join(repo, 'functions/index.js'));
   const names = Object.keys(exports).sort();
-  if (names.length !== 83 || c6.exports.some((name) => !names.includes(name))) {
+  if (names.length !== 87 || c6.exports.some((name) => !names.includes(name))) {
     throw Error('C7 export inventory or C5/C6 export baseline changed.');
   }
   const functions = Object.fromEntries(names.map((name) => {
@@ -83,7 +83,7 @@ export async function observed(repo = root) {
     return [name, { kind, endpoint: normalized(endpoint) }];
   }));
   const kinds = Object.values(functions).map((item) => item.kind);
-  if (kinds.filter((kind) => kind === 'callable').length !== 81
+  if (kinds.filter((kind) => kind === 'callable').length !== 85
       || kinds.filter((kind) => kind === 'event').length !== 1
       || kinds.filter((kind) => kind === 'schedule').length !== 1
       || functions.processOrderMetricContributions?.kind !== 'schedule'
@@ -98,7 +98,7 @@ export async function observed(repo = root) {
   }
   for (const [name, item] of Object.entries(functions)) {
     const secrets = item.endpoint.secretEnvironmentVariables ?? [];
-    const expected = ['listAdminOrders', 'listAdminOrderEvents'].includes(name)
+    const expected = ['listAdminOrders', 'listAdminOrderEvents', 'listAdminReviews'].includes(name)
       ? [{ key: 'ORDER_CURSOR_HMAC_KEY' }] : [];
     if (!same(secrets, expected)) throw Error(`C7 secret binding changed: ${name}.`);
   }
