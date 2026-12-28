@@ -2,6 +2,7 @@
 
 const { reviewId } = require('../../customer/reviews/review-service');
 const { aggregate } = require('./review-policy');
+const reviewFence = require('./review-fence');
 
 // Called inside the order return transaction before any writes. At most fifty
 // purchased items exist under the validated C7 order contract.
@@ -39,7 +40,9 @@ async function readReturnSuspensions(tx, db, order, items, at) {
     const snap = await tx.get(record.product);
     if (!snap.exists || snap.get('verifiedReviewRatingInitialized') !== true)
       throw new TypeError('Review product unavailable');
-    products.set(record.product.path, { ref: record.product, rating: snap.get('verifiedReviewRating') });
+    const fence = await reviewFence.read(tx, db, record.product.id);
+    products.set(record.product.path, { ref: record.product,
+      rating: snap.get('verifiedReviewRating'), fence });
   }
   for (const record of records) {
     const product = products.get(record.product.path);
@@ -56,8 +59,10 @@ async function readReturnSuspensions(tx, db, order, items, at) {
         schemaVersion: 1, reviewId: record.id, action: 'HIDE_REVIEW',
         reasonCode: 'RETURN_STARTED', occurredAt: at });
     }
-    for (const product of products.values()) tx.update(product.ref,
-      { verifiedReviewRating: product.rating });
+    for (const product of products.values()) {
+      tx.update(product.ref, { verifiedReviewRating: product.rating });
+      reviewFence.bump(tx, product.fence);
+    }
   };
 }
 

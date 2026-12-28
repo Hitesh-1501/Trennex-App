@@ -69,6 +69,13 @@ async function main() {
   }
   const target = { orderId, itemId: '1' };
   assert.equal((await call('getCustomerReviewEligibility', buyer, target)).result?.result?.eligible, true);
+  const batch = await call('getCustomerOrderReviewEligibility', buyer, { orderId });
+  assert.deepEqual(batch.result?.result?.items.map((item) => item.itemId), ['1']);
+  assert.equal(batch.result.result.items[0].eligible, true);
+  assert.deepEqual((await call('getCustomerOrderReviewEligibility', other,
+    { orderId })).result?.result, { items: [], reason: 'NOT_ELIGIBLE' });
+  assert.equal((await call('getCustomerOrderReviewEligibility', buyer,
+    { orderId, uid: other.uid })).error?.status, 'INVALID_ARGUMENT');
   assert.equal((await call('getCustomerReviewEligibility', other, target)).result?.result?.eligible, false);
   assert.equal((await call('getCustomerPurchasedItemReview', other, target)).error?.status, 'NOT_FOUND');
   const input = { ...target, operationId: `op_${suffix}_review`, rating: 5,
@@ -77,6 +84,8 @@ async function main() {
     { ...input, verifiedPurchase: true })).error?.status, 'INVALID_ARGUMENT');
   const submitted = await call('submitCustomerReview', buyer, input);
   const result = submitted.result?.result;
+  const reviewedBatch = await call('getCustomerOrderReviewEligibility', buyer, { orderId });
+  assert.equal(reviewedBatch.result?.result?.items[0]?.reason, 'ALREADY_REVIEWED');
   assert.equal(result?.moderationStatus, 'PENDING', JSON.stringify(submitted));
   assert.deepEqual((await call('submitCustomerReview', buyer, input)).result?.result, result);
   assert.equal((await call('submitCustomerReview', buyer,
@@ -95,6 +104,43 @@ async function main() {
     { operationId: `op_${suffix}_missing` })).result?.result?.outcome, 'UNCONFIRMED');
   const original = (await orderRef.get()).data();
   const purchased = (await orderRef.collection('items').doc('1').get()).data();
+  for (const size of [1, 10, 25, 50]) {
+    const ref = db.doc(`orders/ord_${suffix}_batch_${size}`);
+    const write = db.batch();
+    write.set(ref, { ...original, orderNumber: `TNX-${suffix.toUpperCase()}-${size}`,
+      itemCount: size, subtotalMinor: size * 500, discountMinor: size * 100,
+      totalMinor: size * 500 });
+    for (let index = 0; index < size; index += 1) {
+      write.set(ref.collection('items').doc(String(index + 1)), { ...purchased,
+        sku: `SKU-${index + 1}`, quantity: 1, discountMinor: 100, lineTotalMinor: 500 });
+    }
+    for (const [index, step] of STEPS.entries()) {
+      write.set(ref.collection('events').doc(eventIds[index]), { schemaVersion: 1,
+        orderId: ref.id, sequence: index + 1, type: step[2], summaryCode: step[3],
+        occurredAt: deliveredAt });
+    }
+    await write.commit();
+    const beforeStart = performance.now();
+    const singles = [];
+    for (let index = 0; index < size; index += 1) {
+      const response = await call('getCustomerReviewEligibility', buyer,
+        { orderId: ref.id, itemId: String(index + 1) });
+      assert.equal(response.result?.result?.eligible, true, JSON.stringify(response));
+      singles.push(response);
+    }
+    const beforeMs = Math.round(performance.now() - beforeStart);
+    const afterStart = performance.now();
+    const after = await call('getCustomerOrderReviewEligibility', buyer, { orderId: ref.id });
+    const afterMs = Math.round(performance.now() - afterStart);
+    assert.equal(after.result?.result?.items.length, size, JSON.stringify(after));
+    assert.equal(new Set(after.result.result.items.map((item) => item.itemId)).size, size);
+    console.log(`C7.8 review batch emulator ${JSON.stringify({ size,
+      beforeCalls: size, afterCalls: 1, beforeMs, afterMs,
+      beforeResponseBytes: Buffer.byteLength(JSON.stringify(singles)),
+      afterResponseBytes: Buffer.byteLength(JSON.stringify(after)),
+      estimatedBeforeDocumentReads: size * (size + 7),
+      estimatedAfterDocumentReads: 2 * size + 6 })}`);
+  }
   async function caseOrder(label, change, extraEvents = []) {
     const ref = db.doc(`orders/ord_${suffix}_${label}`);
     const next = { ...original, ...change };
@@ -231,6 +277,27 @@ async function main() {
   assert.equal((await db.doc(`products/${productId}/reviews/${laterId}`).get()).exists, false);
   assert.deepEqual((await db.doc(`products/${productId}`).get()).get('verifiedReviewRating'),
     { schemaVersion: 1, sum: 0, count: 0, average: 0 });
+  const approvalReturnOrder = await caseOrder('approval_return_race', {}, []);
+  const approvalReturnSubmission = await call('submitCustomerReview', buyer, {
+    ...input, orderId: approvalReturnOrder.id,
+    operationId: `op_${suffix}_approval_return_submit` });
+  const approvalReturnId = approvalReturnSubmission.result?.result?.reviewId;
+  assert.ok(approvalReturnId, JSON.stringify(approvalReturnSubmission));
+  const approvalAndReturn = await Promise.all([
+    call('moderateAdminReview', admin, { ...approval, reviewId: approvalReturnId,
+      operationId: `op_${suffix}_approval_return_approve` }),
+    call('resolveCustomerOrder', buyer, { orderId: approvalReturnOrder.id,
+      action: 'REQUEST_RETURN', reasonCode: 'OTHER', expectedRevision: 5,
+      operationId: `op_${suffix}_approval_return_request` }),
+  ]);
+  assert.equal(approvalAndReturn[1].result?.result?.returnState,
+    'REQUESTED', JSON.stringify(approvalAndReturn[1]));
+  assert.ok(['PENDING', 'HIDDEN'].includes((await db.doc(`trustedCustomerReviews/${approvalReturnId}`)
+    .get()).get('moderationStatus')));
+  assert.equal((await db.doc(`products/${productId}/reviews/${approvalReturnId}`).get()).exists,
+    false);
+  assert.deepEqual((await db.doc(`products/${productId}`).get()).get('verifiedReviewRating'),
+    { schemaVersion: 1, sum: 0, count: 0, average: 0 });
   const moderationRaceOrder = await caseOrder('moderation_race', {}, []);
   const moderationRaceReview = await call('submitCustomerReview', buyer, {
     ...input, orderId: moderationRaceOrder.id, operationId: `op_${suffix}_moderation_race_submit` });
@@ -301,6 +368,10 @@ async function main() {
   assert.equal((await db.doc(`adminReviewOperations/${poisonedAction.operationId}`).get()).exists, false);
   await db.doc(`products/${productId}`).update({ verifiedReviewRating: {
     schemaVersion: 1, sum: 0, count: 0, average: 0 } });
+  await auth.updateUser(admin.uid, { disabled: true });
+  assert.equal((await call('listAdminReviews', admin, { limit: 25 })).error?.status,
+    'UNAUTHENTICATED');
+  await auth.updateUser(admin.uid, { disabled: false });
   await db.doc(`adminRoleGrants/${admin.uid}`).update({ active: false });
   assert.equal((await call('listAdminReviews', admin, { limit: 25 })).error?.status,
     'PERMISSION_DENIED');

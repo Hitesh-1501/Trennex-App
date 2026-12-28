@@ -1,5 +1,10 @@
 # TrenNex app development roadmap
 
+> **C7.8 continuation:** Normal Web demo emulator mode and a separate Android demo build are locally available. Verified review reconciliation and 50-item return rollback passed controlled emulator fixtures. Complete global evidence coverage, C6 writer barrier, trusted attestations/collector, Functions rollout, hosted Node 22, device/owner acceptance and staging migration remain open. Do not mark C7 complete or enable the disabled staging jobs.
+
+> **C7.8 local checkpoint:** Bounded review eligibility, Android public paging and untrusted live-report rejection are implemented locally. Full C7.8 release infrastructure, rating reconciliation, browser/device acceptance, hosted CI and staging migration remain open. Do not mark C7 or major Milestone C complete; the disabled C7 staging jobs cannot deploy. See `C7_8_FINAL_INTEGRATION_AND_VERIFICATION.md`.
+
+
 > **C7.7 local source:** Trusted Admin moderation, verified-only public review/rating projection, atomic return suspension, guarded Web review UI and bounded Android product review read path are implemented locally. Exact verification and remaining gaps are in `C7_7_ADMIN_REVIEW_MODERATION_IMPLEMENTATION.md`. C7.8 consolidated acceptance and staging release remain open.
 
 > **C7.6 local implementation:** Private verified-purchase review submission, eligibility, own status and reconciliation are implemented with Android order-detail review controls. Media and public publication remain disabled pending a secure customer media pipeline and C7.7 moderation. C7.8 retains consolidated device/browser and staging acceptance. See `C7_6_TRUSTED_CUSTOMER_REVIEW_IMPLEMENTATION.md`.

@@ -5,6 +5,10 @@ import com.google.firebase.Timestamp
 
 /** Bounded product-review snapshots are data, never purchase evidence. */
 internal object PublicReviewMapper {
+    fun appendDistinct(current: List<ReviewResponse>, next: List<ReviewResponse>): List<ReviewResponse> {
+        val seen = current.map { it.id }.toMutableSet()
+        return current + next.filter { it.id.isNotBlank() && seen.add(it.id) }
+    }
     fun review(id: String, data: Map<String, Any>): ReviewResponse? {
         if (data["status"] != "PUBLISHED") return null
         val rating = (data["rating"] as? Number)?.toInt() ?: return null
@@ -16,7 +20,7 @@ internal object PublicReviewMapper {
             else (data["reviewerName"] as? String)?.take(80)?.ifBlank { "Customer" } ?: "Customer"
         val date = (data["createdAt"] as? Timestamp)?.toDate()?.toString()
             ?: (data["date"] as? String).orEmpty()
-        return ReviewResponse(rating, comment, date, name, verified)
+        return ReviewResponse(rating, comment, date, name, verified, id)
     }
 
     fun verifiedRating(data: Any?): Pair<Double, Int> {

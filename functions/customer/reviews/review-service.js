@@ -47,6 +47,9 @@ function target(value) {
   const input = exact(value, ['orderId', 'itemId']);
   return { orderId: id(input.orderId), itemId: id(input.itemId) };
 }
+function orderTarget(value) {
+  return { orderId: id(exact(value, ['orderId']).orderId) };
+}
 function submission(value) {
   const input = exact(value, ['orderId', 'itemId', 'operationId', 'rating', 'title', 'text']);
   const result = { orderId: id(input.orderId), itemId: id(input.itemId) };
@@ -89,13 +92,10 @@ async function call(request, services, parse, work) {
     return { schemaVersion: 1, result };
   } catch (error) { throw safe(error); }
 }
-async function evidence(tx, db, uid, input) {
-  const orderRef = db.doc(`orders/${input.orderId}`);
+async function orderEvidence(tx, db, uid, orderId) {
+  const orderRef = db.doc(`orders/${orderId}`);
   const order = await tx.get(orderRef);
   if (!order.exists || order.get('userId') !== uid) throw new ReviewError('not-found');
-  const itemRef = orderRef.collection('items').doc(input.itemId);
-  const item = await tx.get(itemRef);
-  if (!item.exists) throw new ReviewError('not-found');
   const items = await tx.get(orderRef.collection('items').orderBy(FieldPath.documentId()).limit(51));
   const events = await tx.get(orderRef.collection('events').orderBy(FieldPath.documentId()).limit(9));
   if (items.size > 50) throw new ReviewError('failed-precondition');
@@ -104,22 +104,34 @@ async function evidence(tx, db, uid, input) {
     projection = detailProjection(order, items.docs);
     validateEventHistory({ status: order.get('status'), returnState: order.get('returnState'),
       revision: projection.order.revision, lastEventId: order.get('lastEventId') },
-    events.docs, input.orderId);
+    events.docs, orderId);
   } catch { throw new ReviewError('failed-precondition'); }
   if (!projection.validForMutation || order.get('status') !== 'DELIVERED'
     || !(order.get('deliveredAt') instanceof Timestamp)
     || !['REJECTED', null, undefined].includes(order.get('returnState'))
     || order.get('cancelledAt') != null) throw new ReviewError('failed-precondition');
+  if (projection.items.length < 1 || projection.items.length > 50)
+    throw new ReviewError('failed-precondition');
+  return { projection, deliveredAt: order.get('deliveredAt') };
+}
+async function evidence(tx, db, uid, input) {
+  const { projection, deliveredAt } = await orderEvidence(tx, db, uid, input.orderId);
   const selected = projection.items.find((value) => value.id === input.itemId);
-  if (!selected || selected.productId !== item.get('productId')
-    || selected.variantId !== item.get('variantId')) throw new ReviewError('failed-precondition');
+  if (!selected) throw new ReviewError('not-found');
   return { productId: selected.productId, variantId: selected.variantId,
-    deliveredAt: order.get('deliveredAt'), orderRevision: projection.order.revision };
+    deliveredAt, orderRevision: projection.order.revision };
 }
 function publicResult(snapshot) {
   const data = snapshot.data();
   if (!data || data.schemaVersion !== 1 || !['PENDING', 'APPROVED', 'REJECTED', 'HIDDEN'].includes(data.moderationStatus)
-    || !Number.isInteger(data.rating) || data.rating < 1 || data.rating > 5)
+    || !Number.isInteger(data.rating) || data.rating < 1 || data.rating > 5
+    || !Number.isSafeInteger(data.revision) || data.revision < 1
+    || typeof data.orderId !== 'string' || !ID.test(data.orderId)
+    || typeof data.itemId !== 'string' || !ID.test(data.itemId)
+    || typeof data.title !== 'string' || data.title.length > 120
+    || typeof data.text !== 'string' || !data.text || data.text.length > 2000
+    || /[<>\u0000-\u001f\u007f]/u.test(data.title + data.text)
+    || !(data.createdAt instanceof Timestamp))
     throw new ReviewError('failed-precondition');
   return { reviewId: snapshot.id, orderId: data.orderId, itemId: data.itemId,
     rating: data.rating, title: data.title, text: data.text,
@@ -153,6 +165,34 @@ function eligibility(request, services) { return call(request, services, target,
     throw error;
   }
 }); }
+function batchEligibility(request, services) {
+  return call(request, services, orderTarget, async (db, uid, input) => {
+    try {
+      return await db.runTransaction(async (tx) => {
+        const { projection } = await orderEvidence(tx, db, uid, input.orderId);
+        const entries = [];
+        for (const item of projection.items) {
+          const ref = reviewRef(db, uid, { orderId: input.orderId, itemId: item.id });
+          const existing = await tx.get(ref);
+          if (existing.exists && (existing.get('actorUid') !== uid
+            || existing.get('orderId') !== input.orderId
+            || existing.get('itemId') !== item.id
+            || existing.get('productId') !== item.productId))
+            throw new ReviewError('failed-precondition');
+          entries.push({ itemId: item.id, name: item.name,
+            eligible: !existing.exists,
+            reason: existing.exists ? 'ALREADY_REVIEWED' : null,
+            review: existing.exists ? publicResult(existing) : null });
+        }
+        return { items: entries };
+      }, { maxAttempts: 3 });
+    } catch (error) {
+      if (error instanceof ReviewError && ['not-found', 'failed-precondition'].includes(error.code))
+        return { items: [], reason: 'NOT_ELIGIBLE' };
+      throw error;
+    }
+  });
+}
 function own(request, services) { return call(request, services, target, async (db, uid, input) => {
   const order = await db.doc(`orders/${input.orderId}`).get();
   if (!order.exists || order.get('userId') !== uid) throw new ReviewError('not-found');
@@ -176,6 +216,7 @@ function submit(request, services) { return call(request, services, submission, 
     const existing = await tx.get(ref);
     if (existing.exists) throw new ReviewError('already-exists');
     const proof = await evidence(tx, db, uid, input);
+    const fence = await require('../../admin/reviews/review-fence').read(tx, db, proof.productId);
     const now = FieldValue.serverTimestamp();
     const result = { reviewId: ref.id, orderId: input.orderId, itemId: input.itemId,
       moderationStatus: 'PENDING', revision: 1 };
@@ -188,6 +229,7 @@ function submit(request, services) { return call(request, services, submission, 
     tx.create(op, { schemaVersion: 1, operationId: input.operationId, actorUid: uid,
       orderId: input.orderId, itemId: input.itemId, requestHash: hash,
       result, createdAt: now });
+    require('../../admin/reviews/review-fence').bump(tx, fence);
     return result;
   }, { maxAttempts: 5 });
 }); }
@@ -203,5 +245,5 @@ function reconcile(request, services) { return call(request, services, recovery,
   return { outcome: 'COMMITTED', result };
 }); }
 
-module.exports = { ReviewError, target, submission, recovery, reviewId, evidence,
-  eligibility, own, submit, reconcile };
+module.exports = { ReviewError, target, orderTarget, submission, recovery, reviewId, publicResult, evidence,
+  eligibility, batchEligibility, own, submit, reconcile };

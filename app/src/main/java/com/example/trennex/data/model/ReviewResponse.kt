@@ -5,5 +5,6 @@ data class ReviewResponse(
     val comment: String,
     val date: String,
     val reviewerName: String,
-    val verifiedPurchase: Boolean = false
+    val verifiedPurchase: Boolean = false,
+    val id: String = "",
 )

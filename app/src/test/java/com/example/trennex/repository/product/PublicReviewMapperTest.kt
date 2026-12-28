@@ -9,6 +9,15 @@ import org.junit.Test
 class PublicReviewMapperTest {
     private val id = "vr_" + "a".repeat(40)
 
+    @Test fun pageAppendPreservesOrderAndRejectsDuplicateRows() {
+        val first = PublicReviewMapper.review("legacy_1", mapOf("status" to "PUBLISHED",
+            "rating" to 4L, "comment" to "First"))!!
+        val second = PublicReviewMapper.review(id, mapOf("status" to "PUBLISHED",
+            "rating" to 5L, "comment" to "Second", "verifiedPurchase" to true))!!
+        assertEquals(listOf("legacy_1", id),
+            PublicReviewMapper.appendDistinct(listOf(first), listOf(first, second, second)).map { it.id })
+    }
+
     @Test fun approvedProjectionDisplaysVerifiedLabelWithoutPrivateIdentity() {
         val review = PublicReviewMapper.review(id, mapOf("status" to "PUBLISHED",
             "rating" to 5L, "comment" to "Good", "verifiedPurchase" to true))!!

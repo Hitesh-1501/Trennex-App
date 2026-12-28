@@ -6,6 +6,7 @@ const { FieldPath, FieldValue, Timestamp } = require('firebase-admin/firestore')
 const { requireAdminSession, validGrant, AdminAuthorizationError } = require('../../admin-authorization');
 const customerReviews = require('../../customer/reviews/review-service');
 const policy = require('./review-policy');
+const reviewFence = require('./review-fence');
 
 const MESSAGES = Object.freeze({
   'unauthenticated': 'Sign in again to continue.',
@@ -225,6 +226,9 @@ function mutate(request, services) { return call(request, services, parseAction,
     const [publicSnap, contribution, product] = await Promise.all([
       tx.get(publicRef), tx.get(contributionRef), tx.get(productRef)]);
     if (!product.exists) throw new ModerationError();
+    let fence;
+    try { fence = await reviewFence.read(tx, db, value.productId); }
+    catch { throw new ModerationError(); }
     const initialized = product.get('verifiedReviewRatingInitialized');
     if (initialized !== undefined && initialized !== true) throw new ModerationError();
     if (initialized === true && product.get('verifiedReviewRating') === undefined)
@@ -262,6 +266,7 @@ function mutate(request, services) { return call(request, services, parseAction,
     }
     if (nextRating) tx.update(productRef, { verifiedReviewRating: nextRating,
       verifiedReviewRatingInitialized: true });
+    reviewFence.bump(tx, fence);
     tx.create(resultRef, { schemaVersion: 1, operationId: input.operationId,
       actorUid: actor.uid, grantVersion: actor.grantVersion, reviewId: input.reviewId,
       requestHash, result, createdAt: at });
