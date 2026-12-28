@@ -34,6 +34,13 @@ export function validateOperation({ mode, generation, pages, operationId,
     throw Error('INITIAL_GENERATION_CANNOT_ACTIVATE');
 }
 
+// Once an operation is STARTED, an exception cannot prove its Firestore writes
+// did not commit. Keep the original identity blocked for assisted recovery.
+export function uncertainOperationRecord(error) {
+  return { state: 'UNCONFIRMED', code: /^[A-Z_]+$/.test(error?.message || '')
+    ? error.message : 'METRIC_OPERATION_UNCONFIRMED' };
+}
+
 async function inspectLedgers(db, generation) {
   const refs = Array.from({ length: 16 }, (_, lane) => [
     db.doc(`orderMetricIssued/${lane}`), db.doc(`orderMetricApplied/${generation}_${lane}`),
@@ -145,8 +152,7 @@ async function main() {
     await auditRef.update({ state: 'SUCCEEDED', result });
     process.stdout.write(`${JSON.stringify(result)}\n`);
   } catch (error) {
-    await auditRef.update({ state: 'FAILED', code: /^[A-Z_]+$/.test(error.message)
-      ? error.message : 'METRIC_OPERATION_FAILED' });
+    await auditRef.update(uncertainOperationRecord(error));
     throw error;
   }
 }

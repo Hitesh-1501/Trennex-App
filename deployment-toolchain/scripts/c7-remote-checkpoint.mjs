@@ -23,8 +23,11 @@ export async function loadCheckpoint(db, runId, generation) {
     throw Error('INVALID_CHECKPOINT_POINTER');
   const snapshots = await db.getAll(...Array.from({ length: count }, (_, i) =>
     root.collection('checkpoints').doc(digest).collection('chunks').doc(String(i))));
-  if (snapshots.some((snap, i) => !snap.exists || snap.get('index') !== i
-      || typeof snap.get('text') !== 'string')) throw Error('CHECKPOINT_CHUNK_MISSING');
+  if (snapshots.some((snap, i) => !snap.exists || snap.get('schemaVersion') !== 1
+      || snap.get('index') !== i || typeof snap.get('text') !== 'string'
+      || snap.get('text').length < 1 || snap.get('text').length > CHUNK
+      || (i < count - 1 && snap.get('text').length !== CHUNK)))
+    throw Error('CHECKPOINT_CHUNK_MISSING');
   const content = snapshots.map((snap) => snap.get('text')).join('');
   if (hash(content) !== digest) throw Error('CHECKPOINT_DIGEST_MISMATCH');
   const state = JSON.parse(content);

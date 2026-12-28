@@ -41,6 +41,14 @@ class CustomerReviewRepository {
         require(actor() == uid)
         return CustomerReviewContract.eligibility(envelope(raw))
     }
+    suspend fun orderEligibility(orderId: String, itemIds: List<String>): Map<String, CustomerReviewEligibility> {
+        require(orderId.matches(Regex("[A-Za-z0-9_-]{1,128}")))
+        val uid = actor()
+        val raw = functions.getHttpsCallable("getCustomerOrderReviewEligibility")
+            .call(mapOf("orderId" to orderId)).await().data
+        require(actor() == uid)
+        return CustomerReviewContract.orderEligibility(envelope(raw), orderId, itemIds)
+    }
     suspend fun submit(payload: Map<String, Any>): Any? {
         val uid = actor()
         val raw = functions.getHttpsCallable("submitCustomerReview").call(payload).await().data

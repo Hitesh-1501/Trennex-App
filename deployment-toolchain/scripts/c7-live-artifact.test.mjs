@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import { validateC7Functions, validateC7Indexes } from './c7-live-artifact.mjs';
 
 const reviewed = JSON.parse(readFileSync(new URL('../c7-source-manifest.json', import.meta.url)));
@@ -21,7 +23,7 @@ const indexes = { status: 'success', result: {
 } };
 
 test('exact C7 live inventory and configuration pass', () => {
-  assert.equal(validateC7Functions(functions, details), 87);
+  assert.equal(validateC7Functions(functions, details), 88);
   assert.equal(validateC7Indexes(indexes), 48);
 });
 
@@ -45,4 +47,16 @@ test('index, readiness and override drift fail closed', () => {
   assert.throws(() => validateC7Indexes(building));
   const ttl = copy(indexes); ttl.result.fieldOverrides[0].ttl = false;
   assert.throws(() => validateC7Indexes(ttl));
+});
+
+test('operator supplied detail files cannot authorize post-release validation', () => {
+  const run = spawnSync(process.execPath,
+    [fileURLToPath(new URL('./c7-live-artifact.mjs', import.meta.url)), 'after'], {
+      encoding: 'utf8', env: { ...process.env,
+        C7_REVIEWED_LIVE_DETAILS_PATH: 'operator-provided.json',
+        GITHUB_ACTIONS: 'true', GITHUB_REF: 'refs/heads/master',
+        GCLOUD_PROJECT: 'trennex-staging-ebbeb' },
+    });
+  assert.equal(run.status, 1);
+  assert.match(run.stderr, /C7_TRUSTED_LIVE_EVIDENCE_COLLECTOR_REQUIRED/);
 });

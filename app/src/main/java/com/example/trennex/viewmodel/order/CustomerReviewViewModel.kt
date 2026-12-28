@@ -47,12 +47,13 @@ class CustomerReviewViewModel(application: Application) : AndroidViewModel(appli
         loading = viewModelScope.launch {
             try {
                 val items = repository.items(order)
+                val eligibilityByItem = repository.orderEligibility(order, items.map { it.id })
                 val loaded = items.map { item ->
                     val pending = journal.read(uid, order, item.id)
                     if (pending != null) ReviewItemState(item.id, item.name,
                         pending = true, notice = "Outcome unconfirmed. Check trusted status.")
                     else {
-                        val eligibility = repository.eligibility(order, item.id)
+                        val eligibility = eligibilityByItem.getValue(item.id)
                         ReviewItemState(item.id, item.name, eligible = eligibility.eligible,
                             status = eligibility.review?.moderationStatus,
                             notice = when (eligibility.reason) {

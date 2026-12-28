@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { assertStagingIdentity, parseArgs } from './c7-staging-identity.mjs';
-import { validateOperation } from './c7-staging-metrics.mjs';
+import { validateOperation, uncertainOperationRecord } from './c7-staging-metrics.mjs';
 import { validateMode } from './c7-staging-admission.mjs';
 
 const sha = 'a'.repeat(40);
@@ -46,4 +46,11 @@ test('incomplete C7 staging workflow jobs remain disabled', () => {
   }
   const deploy = readFileSync(new URL('../../.github/workflows/deploy-c7-staging.yml', import.meta.url), 'utf8');
   assert.doesNotMatch(deploy, /firebase\.js deploy|--only functions/);
+});
+
+test('started metric operations stay unconfirmed after ambiguous failures', () => {
+  assert.deepEqual(uncertainOperationRecord(Error('CHECKPOINT_VERSION_CONFLICT')),
+    { state: 'UNCONFIRMED', code: 'CHECKPOINT_VERSION_CONFLICT' });
+  assert.deepEqual(uncertainOperationRecord(Error('network response lost')),
+    { state: 'UNCONFIRMED', code: 'METRIC_OPERATION_UNCONFIRMED' });
 });

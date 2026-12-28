@@ -7,6 +7,18 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class CustomerReviewContractTest {
+    @org.junit.Test fun batchEligibilityRejectsMissingAndDuplicateItems() {
+        val entry = mapOf("itemId" to "1", "name" to "Saree", "eligible" to true,
+            "reason" to null, "review" to null)
+        assertTrue(CustomerReviewContract.orderEligibility(mapOf("items" to listOf(entry)),
+            "ord_1", listOf("1")).getValue("1").eligible)
+        assertFails { CustomerReviewContract.orderEligibility(mapOf("items" to listOf(entry, entry)),
+            "ord_1", listOf("1", "2")) }
+        assertFails { CustomerReviewContract.orderEligibility(mapOf("items" to emptyList<Any>()),
+            "ord_1", listOf("1")) }
+        assertTrue(!CustomerReviewContract.orderEligibility(mapOf("items" to emptyList<Any>(),
+            "reason" to "NOT_ELIGIBLE"), "ord_1", listOf("1")).getValue("1").eligible)
+    }
     @Test fun contentNormalizesAndRejectsInvalidInput() {
         assertEquals("Nice" to "Good item", CustomerReviewContract.content(5,
             " Nice ", " Good\n item "))
