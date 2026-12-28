@@ -24,6 +24,10 @@ val mapsApiKey = localProperties.getProperty("MAPS_API_KEY")
 val firebaseEmulatorHost = localProperties.getProperty("FIREBASE_EMULATOR_HOST")
     ?: System.getenv("FIREBASE_EMULATOR_HOST_ANDROID")
     ?: "10.0.2.2"
+val demoEmulatorHost = providers.gradleProperty("demoEmulatorHost").orNull ?: "10.0.2.2"
+require(demoEmulatorHost == "10.0.2.2" || demoEmulatorHost == "127.0.0.1") {
+    "Demo emulator host must be the Android emulator bridge or device loopback."
+}
 
 val useFirebaseAuthEmulator = localProperties.getProperty("USE_FIREBASE_AUTH_EMULATOR")
     ?.toBooleanStrictOrNull()
@@ -97,6 +101,17 @@ android {
                 (enableC6MarketingDemo || enableC6MarketingStaging).toString())
             matchingFallbacks += listOf("debug")
             versionNameSuffix = "-staging"
+        }
+        create("demo") {
+            initWith(getByName("debug"))
+            buildConfigField("boolean", "USE_FIREBASE_EMULATORS", "true")
+            buildConfigField("boolean", "USE_FIREBASE_AUTH_EMULATOR", "true")
+            buildConfigField("String", "FIREBASE_EMULATOR_HOST", "\"$demoEmulatorHost\"")
+            buildConfigField("boolean", "APP_CHECK_STAGING_DEBUG_PROVIDER", "false")
+            buildConfigField("boolean", "ENABLE_C6_MARKETING", "true")
+            matchingFallbacks += listOf("debug")
+            applicationIdSuffix = ".demo"
+            versionNameSuffix = "-demo"
         }
         release {
             buildConfigField("boolean", "USE_OWN_CATALOG_ONLY", "false")

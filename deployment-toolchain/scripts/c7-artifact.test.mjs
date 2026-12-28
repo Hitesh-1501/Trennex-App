@@ -12,8 +12,8 @@ const copy = (value) => structuredClone(value);
 test('reviewed C7 source has exact inventory, endpoint types, schedule and secret bindings', async () => {
   const current = await observed();
   compare(current, reviewed);
-  assert.equal(Object.keys(current.functions).length, 87);
-  assert.equal(Object.values(current.functions).filter((item) => item.kind === 'callable').length, 85);
+  assert.equal(Object.keys(current.functions).length, 88);
+  assert.equal(Object.values(current.functions).filter((item) => item.kind === 'callable').length, 86);
   assert.equal(current.indexes.length, 48);
   assert.equal(current.fieldOverrides.length, 5);
   assert.equal(current.fieldOverrides.filter((item) => item.ttl === true).length, 1);
@@ -30,6 +30,8 @@ test('unexpected or missing functions, endpoint drift and secret drift fail clos
   for (const mutate of [
     (item) => { item.functions.unreviewed = copy(item.functions.createOrder); },
     (item) => { delete item.functions.createOrder; },
+    (item) => { delete item.functions.getCustomerOrderReviewEligibility; },
+    (item) => { item.functions.getCustomerOrderReviewEligibility.endpoint.timeoutSeconds = 60; },
     (item) => { item.functions.createOrder.endpoint.region = ['us-central1']; },
     (item) => { item.functions.listAdminOrders.endpoint.secretEnvironmentVariables = []; },
     (item) => { item.functions.listAdminReviews.endpoint.secretEnvironmentVariables = []; },

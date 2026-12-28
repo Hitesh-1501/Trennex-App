@@ -73,21 +73,17 @@ async function main() {
   if (!['before', 'after'].includes(mode) || process.argv.length !== 3)
     throw Error('Use before or after; no deployment mode exists.');
   compare(await observed(), manifest);
+  // A local JSON file is not authoritative evidence of deployed endpoint, IAM,
+  // Scheduler, Rules or release identity. Keep post-release validation closed
+  // until a trusted read-only collector and reviewed evidence protocol exist.
+  if (mode === 'after') throw Error('C7_TRUSTED_LIVE_EVIDENCE_COLLECTOR_REQUIRED');
   if (process.env.GITHUB_ACTIONS !== 'true' || process.env.GITHUB_REF !== 'refs/heads/master'
       || process.env.GCLOUD_PROJECT !== PROJECT || process.env.FIRESTORE_EMULATOR_HOST)
     throw Error('UNTRUSTED_LIVE_VALIDATION');
   const functions = cli('functions:list');
   const indexes = cli('firestore:indexes');
-  if (mode === 'before') {
-    validateC6Functions(functions, c5, c6, 'before');
-    validateC6Indexes(indexes, c5, c6, 'before');
-  } else {
-    const detailPath = process.env.C7_REVIEWED_LIVE_DETAILS_PATH;
-    if (!detailPath) throw Error('C7_LIVE_DETAILS_REQUIRED');
-    const details = JSON.parse(readFileSync(detailPath, 'utf8'));
-    validateC7Functions(functions, details);
-    validateC7Indexes(indexes);
-  }
+  validateC6Functions(functions, c5, c6, 'before');
+  validateC6Indexes(indexes, c5, c6, 'before');
   console.log(`C7 ${mode} live inventory validated without deployment.`);
 }
 
