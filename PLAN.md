@@ -1,5 +1,14 @@
 # TrenNex plan
 
+## C7.8 continuation — local integration available, release blocked
+
+Use the explicit `demo-trennex` normal Web/Android modes for owner-assisted local testing. Bounded verified review reconciliation and return rollback have local emulator evidence. Global review inventory and certification, the old C6 writer barrier, trusted post-deployment evidence and attestations, controlled Functions rollout, hosted CI, Android device testing and staging acceptance remain C7.8 work. Both staging jobs remain disabled; C7 and Milestone C are open. See the C7.8 report and runbook.
+
+## C7.8 local integration checkpoint — release blocked
+
+The local review flow now uses one bounded order-level eligibility callable for up to 50 purchased items, Android product detail pages through published reviews, and the C7 source guard records 88 exact exports. The post-release artifact guard rejects operator-supplied JSON as untrusted evidence. C7.8 is not complete: the old C6 writer barrier, trusted attestations, independent live collector, verified rating reconciliation and reviewed Functions rollout remain open. The staging workflows stay disabled. See `C7_8_FINAL_INTEGRATION_AND_VERIFICATION.md` and the runbook.
+
+
 ## C7.7 trusted Admin review moderation — local implementation
 
 Scoped Admin review list/detail/moderation/reconciliation, atomic public projections and separate verified rating accounting, return-triggered hiding, Web review management and Android bounded public review display are implemented locally. The C7.7 report records exact verification and remaining gates. C7.8 still owns consolidated device/browser acceptance, hosted Node 22 and the deferred staging release infrastructure; C7 remains open.

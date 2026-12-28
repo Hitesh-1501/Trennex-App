@@ -11,6 +11,7 @@ const { certify } = require('./metric-certification');
 const { loadMaterializedOrders } = require('./metric-dashboard');
 const { utcWindow } = require('../dashboard-metrics');
 const { checkContribution } = require('./metric-policy');
+const { openDemoAdmission } = require('../../checkout-admission-test-helper');
 
 async function main() {
   assert.equal(process.env.GCLOUD_PROJECT, 'demo-trennex');
@@ -19,6 +20,7 @@ async function main() {
   initializeApp({ projectId: 'demo-trennex' });
   const db = getFirestore();
   const auth = getAuth();
+  await openDemoAdmission(db);
   await initializeEmptyLedgers(db);
   const email = `metric-load-${Date.now()}@example.test`;
   const user = await auth.createUser({ email, password: 'test-password-123' });
@@ -62,6 +64,8 @@ async function main() {
       code: result.error?.status || null, ms: Math.round(performance.now() - begin) };
   }));
   const successes = outcomes.filter((item) => item.id);
+  assert.equal(successes.length, fixtureCount,
+    `Concurrent demo checkout failed: ${JSON.stringify(outcomes)}`);
   const lanes = {};
   for (const item of successes) {
     const contribution = checkContribution((await db.doc(
@@ -77,6 +81,7 @@ async function main() {
     applied += result.applied;
     runs += 1;
   }
+  assert.equal(applied, fixtureCount, 'Metric processor left valid load contributions pending');
   const processingMs = Math.round(performance.now() - processingStarted);
   const certificate = await certify(db);
   const dashboardStarted = performance.now();

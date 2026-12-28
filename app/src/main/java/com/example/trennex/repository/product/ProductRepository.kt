@@ -81,8 +81,11 @@ class ProductRepository(
                     val variants = loadVariants(catalogDocument)
                     val (verifiedAverage, verifiedCount) =
                         PublicReviewMapper.verifiedRating(catalogDocument.get("verifiedReviewRating"))
+                    val reviewPage = loadPublicReviewPage(catalogDocument.id, null)
                     return product.toProductResponse(variants).copy(
-                        reviews = loadPublicReviews(catalogDocument.id),
+                        reviews = reviewPage.reviews,
+                        reviewPageCursor = reviewPage.cursor,
+                        reviewHasMore = reviewPage.hasMore,
                         verifiedRatingCount = verifiedCount,
                         verifiedRatingAverage = verifiedAverage,
                     )
@@ -99,10 +102,22 @@ class ProductRepository(
         }
     }
 
-    private suspend fun loadPublicReviews(productId: String): List<ReviewResponse> =
-        firestore.collection(PRODUCTS).document(productId).collection("reviews")
-            .whereEqualTo("status", "PUBLISHED").limit(25).get().await().documents
-            .mapNotNull { document -> PublicReviewMapper.review(document.id, document.data.orEmpty()) }
+    data class PublicReviewPage(val reviews: List<ReviewResponse>, val cursor: String?,
+        val hasMore: Boolean)
+
+    suspend fun loadPublicReviewPage(productId: String, cursor: String?): PublicReviewPage {
+        require(productId.matches(Regex("[A-Za-z0-9_-]{1,128}")))
+        require(cursor == null || cursor.matches(Regex("[A-Za-z0-9_-]{1,128}")))
+        val base = firestore.collection(PRODUCTS).document(productId).collection("reviews")
+            .whereEqualTo("status", "PUBLISHED")
+            .orderBy(com.google.firebase.firestore.FieldPath.documentId())
+        val query = if (cursor == null) base else base.startAfter(cursor)
+        val documents = query.limit(26).get().await().documents
+        val page = documents.take(25)
+        return PublicReviewPage(page.mapNotNull { document ->
+            PublicReviewMapper.review(document.id, document.data.orEmpty())
+        }, page.lastOrNull()?.id, documents.size > 25)
+    }
 
     suspend fun getCategory(): List<CategoryApiResponse> {
         return try {

@@ -67,6 +67,7 @@ for (const [name, method] of Object.entries({
 }
 for (const [name, method] of Object.entries({
   getCustomerReviewEligibility: 'eligibility',
+  getCustomerOrderReviewEligibility: 'batchEligibility',
   getCustomerPurchasedItemReview: 'own',
   submitCustomerReview: 'submit',
   reconcileCustomerReviewSubmission: 'reconcile',

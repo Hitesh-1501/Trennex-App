@@ -38,6 +38,9 @@ import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.fragment.navArgs
 import androidx.viewpager2.widget.ViewPager2
 import com.example.trennex.data.model.ProductResponse
+import com.example.trennex.data.model.ReviewResponse
+import com.example.trennex.repository.product.PublicReviewMapper
+import com.google.firebase.auth.FirebaseAuth
 import com.example.trennex.utils.cart.CartStore
 import com.example.trennex.ui.cart.model.CartItemModel
 import com.example.trennex.ui.product.model.SpecDetailAdapter
@@ -76,6 +79,7 @@ import android.widget.PopupWindow
 import androidx.activity.result.contract.ActivityResultContracts
 import java.util.Locale
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.combine
 import kotlin.math.abs
 
@@ -137,6 +141,13 @@ class ProductDetailFragment : Fragment(R.layout.fragment_product_detail), WishLi
     private var baseTitle = ""
     private var baseDescription = ""
     private lateinit var reviewAdapter: ReviewAdapter
+    private var publicReviews: List<ReviewResponse> = emptyList()
+    private var reviewCursor: String? = null
+    private var reviewHasMore = false
+    private var reviewLoading = false
+    private var reviewLoadFailed = false
+    private var reviewExpanded = false
+    private var reviewProductId: String? = null
     private lateinit var topFeaturesAdapter: SpecDetailAdapter
 
     private var currentVariants : List<VariantModel> = emptyList()
@@ -231,49 +242,48 @@ class ProductDetailFragment : Fragment(R.layout.fragment_product_detail), WishLi
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.STARTED){
                 viewModel.products.collect { response ->
-                    response?.let {product ->
-                        currentProduct = product
-                        if (lastTrackedProductId != product.id) {
-                            lastTrackedProductId = product.id
-                            AppAnalytics.get().track(AnalyticsEvents.commerce(AnalyticsNames.VIEW_ITEM,
-                                listOf(AnalyticsEvents.item(product,
-                                    product.catalogVariants.getOrNull(selectedVariantPosition)?.id))))
-                        }
-                        val price = product.price
-                        val discount = product.discountPercentage
-                        val mrp = price / (1.0 - discount / 100.0)
-                        cartProductId = product.id
-                        cartPrice = price
-                        cartMrp = mrp
-                        cartReturnPolicy = product.returnPolicy
-                        cartDeliveryDetails = product.shippingInformation
-                        baseTitle = product.title
-                        baseDescription = product.description
-                        binding.tvTitle.text = product.title
-                        binding.tvPrice.text = CurrencyFormator.formatInr(price)
-                        binding.tvMrp.text = CurrencyFormator.formatInr(mrp)
-                        binding.tvDescription.text = product.description
-                        binding.tvMrp.paintFlags =
-                            binding.tvMrp.paintFlags or android.graphics.Paint.STRIKE_THRU_TEXT_FLAG
-                        val imageList = product.images
-                        currentImages = imageList
-                        imageAdapter.updateImages(imageList)
-                        binding.productBanners.setCurrentItem(0,false)
-                        binding.tvDelivery.text = DateUtils.getDeliveryDateString(product.shippingInformation)
-                        binding.tvPriceDetails.text = CurrencyFormator.formatInr(product.price)
-                        binding.tvManufacture.text = product.warrantyInformation
-                        binding.tvReturnPolicy.text = product.returnPolicy
-                        attachBannerDots()
-                        updateMainTitle()
-                        bindTopFeatures(product)
-                        setUpReviews(product)
-                        configureVariantAndColorData(product,mrp)
-                        setupColorVariants()
-                        setUpVariants()
-                        updateSelectedCatalogVariant()
-                        binding.addToCart.isEnabled = !isAddingToCart
-                        binding.addToCart.alpha = if (isAddingToCart) 0.5f else 1f
+                    val product = response ?: return@collect
+                    currentProduct = product
+                    if (lastTrackedProductId != product.id) {
+                        lastTrackedProductId = product.id
+                        AppAnalytics.get().track(AnalyticsEvents.commerce(AnalyticsNames.VIEW_ITEM,
+                            listOf(AnalyticsEvents.item(product,
+                                product.catalogVariants.getOrNull(selectedVariantPosition)?.id))))
                     }
+                    val price = product.price
+                    val discount = product.discountPercentage
+                    val mrp = price / (1.0 - discount / 100.0)
+                    cartProductId = product.id
+                    cartPrice = price
+                    cartMrp = mrp
+                    cartReturnPolicy = product.returnPolicy
+                    cartDeliveryDetails = product.shippingInformation
+                    baseTitle = product.title
+                    baseDescription = product.description
+                    binding.tvTitle.text = product.title
+                    binding.tvPrice.text = CurrencyFormator.formatInr(price)
+                    binding.tvMrp.text = CurrencyFormator.formatInr(mrp)
+                    binding.tvDescription.text = product.description
+                    binding.tvMrp.paintFlags =
+                        binding.tvMrp.paintFlags or android.graphics.Paint.STRIKE_THRU_TEXT_FLAG
+                    val imageList = product.images
+                    currentImages = imageList
+                    imageAdapter.updateImages(imageList)
+                    binding.productBanners.setCurrentItem(0,false)
+                    binding.tvDelivery.text = DateUtils.getDeliveryDateString(product.shippingInformation)
+                    binding.tvPriceDetails.text = CurrencyFormator.formatInr(product.price)
+                    binding.tvManufacture.text = product.warrantyInformation
+                    binding.tvReturnPolicy.text = product.returnPolicy
+                    attachBannerDots()
+                    updateMainTitle()
+                    bindTopFeatures(product)
+                    setUpReviews(product)
+                    configureVariantAndColorData(product,mrp)
+                    setupColorVariants()
+                    setUpVariants()
+                    updateSelectedCatalogVariant()
+                    binding.addToCart.isEnabled = !isAddingToCart
+                    binding.addToCart.alpha = if (isAddingToCart) 0.5f else 1f
                 }
             }
         }
@@ -520,8 +530,14 @@ class ProductDetailFragment : Fragment(R.layout.fragment_product_detail), WishLi
                 extras)
     }
     private fun setUpReviews(product : ProductResponse){
-        val reviews = product.reviews
-        val reviewsList = reviews.map {
+        publicReviews = product.reviews.distinctBy { it.id.ifBlank { "legacy:${it.hashCode()}" } }
+        reviewCursor = product.reviewPageCursor
+        reviewHasMore = product.reviewHasMore
+        reviewLoading = false
+        reviewLoadFailed = false
+        reviewExpanded = false
+        reviewProductId = product.catalogProductId
+        val reviewsList = publicReviews.map {
             ReviewModel(
                 it.rating.toFloat(),
                 it.date,
@@ -535,7 +551,7 @@ class ProductDetailFragment : Fragment(R.layout.fragment_product_detail), WishLi
             ?: product.ratingCount.takeIf { it > 0 } ?: reviewsList.size
         binding.tvRatings.text = if (verifiedOnly) "$ratingCount Verified Ratings"
             else "$ratingCount Ratings"
-        binding.tvReviews.text = "| ${reviewsList.size} Reviews"
+        binding.tvReviews.text = "| ${reviewsList.size}${if (reviewHasMore) "+" else ""} Reviews"
         val averageRatings = if (product.verifiedRatingCount > 0) {
             product.verifiedRatingAverage
         } else if (product.ratingAverage in 0.1..5.0) {
@@ -546,25 +562,20 @@ class ProductDetailFragment : Fragment(R.layout.fragment_product_detail), WishLi
         binding.totalRatings.text = String.format("%.1f", averageRatings)
         cartRating = averageRatings
         cartRatingCount = ratingCount
-        val limitedReviews = reviewsList.take(4)
-        reviewAdapter.updateList(limitedReviews)
-
-        if (reviewsList.size <= 4) {
-            binding.tvViewAll.visibility = View.GONE
-        } else {
-            binding.tvViewAll.visibility = View.VISIBLE
-            binding.tvViewAll.text = getString(R.string.show_more_reviews_format, reviewsList.size - 4)
-        }
-        var isExpandable = false
+        renderReviewPage()
         binding.tvViewAll.setOnClickListener {
-            if(!isExpandable){
-                reviewAdapter.updateList(reviewsList)
-                binding.tvViewAll.text = getString(R.string.show_less)
-            }else{
-                reviewAdapter.updateList(reviewsList.take(4))
-                binding.tvViewAll.text = getString(R.string.show_more_reviews_format, reviewsList.size - 4)
+            if (reviewLoading) return@setOnClickListener
+            when {
+                !reviewExpanded -> {
+                    reviewExpanded = true
+                    renderReviewPage()
+                }
+                reviewHasMore -> loadNextReviewPage()
+                else -> {
+                    reviewExpanded = false
+                    renderReviewPage()
+                }
             }
-            isExpandable = !isExpandable
         }
         val backgroundColor = when{
             averageRatings >= 4.0 -> ContextCompat.getColor(requireContext(), R.color.rating_high)
@@ -576,6 +587,48 @@ class ProductDetailFragment : Fragment(R.layout.fragment_product_detail), WishLi
         binding.averageRatings.text = String.format("%.1f", averageRatings)
         binding.ratings.text = if (verifiedOnly) "| $ratingCount verified"
             else "| $ratingCount"
+    }
+    private fun renderReviewPage() {
+        val rows = (if (reviewExpanded) publicReviews else publicReviews.take(4)).map {
+            ReviewModel(it.rating.toFloat(), it.date, it.comment, it.reviewerName)
+        }
+        reviewAdapter.updateList(rows)
+        binding.tvReviews.text = "| ${publicReviews.size}${if (reviewHasMore) "+" else ""} Reviews"
+        binding.tvViewAll.visibility = if (publicReviews.size > 4 || reviewHasMore) View.VISIBLE else View.GONE
+        binding.tvViewAll.text = when {
+            reviewLoading -> "Loading reviews…"
+            reviewLoadFailed && reviewExpanded -> "Retry loading reviews"
+            reviewExpanded && reviewHasMore -> "Load more reviews"
+            reviewExpanded -> getString(R.string.show_less)
+            else -> getString(R.string.show_more_reviews_format, (publicReviews.size - 4).coerceAtLeast(0))
+        }
+    }
+    private fun loadNextReviewPage() {
+        val productId = reviewProductId ?: return
+        val cursor = reviewCursor ?: return
+        val actor = FirebaseAuth.getInstance().currentUser?.uid
+        reviewLoading = true
+        reviewLoadFailed = false
+        renderReviewPage()
+        viewLifecycleOwner.lifecycleScope.launch {
+            try {
+                val page = viewModel.loadPublicReviewPage(productId, cursor)
+                if (_binding == null || reviewProductId != productId || reviewCursor != cursor
+                    || FirebaseAuth.getInstance().currentUser?.uid != actor) return@launch
+                publicReviews = PublicReviewMapper.appendDistinct(publicReviews, page.reviews)
+                reviewCursor = page.cursor
+                reviewHasMore = page.hasMore
+            } catch (error: Exception) {
+                if (error is CancellationException) throw error
+                if (_binding != null && reviewProductId == productId && reviewCursor == cursor
+                    && FirebaseAuth.getInstance().currentUser?.uid == actor) reviewLoadFailed = true
+            } finally {
+                if (_binding != null && reviewProductId == productId) {
+                    reviewLoading = false
+                    renderReviewPage()
+                }
+            }
+        }
     }
 
     private fun setUpCart(){
