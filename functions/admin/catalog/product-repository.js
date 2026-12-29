@@ -9,6 +9,7 @@ const { MIGRATION, validRevision, openMutation, recordMutation } = require('./ca
 const { mediaFromProduct, productAfter, derivedFromVariants, publishable } = require('./catalog-lifecycle');
 const { resolveApproved } = require('../media/media-repository');
 const { hasActiveDestination } = require('../marketing/banner-references');
+const reviewFence = require('../reviews/review-fence');
 
 const MAX_VARIANTS = 50;
 const COUNTER = 'catalogCounters/legacyId';
@@ -298,11 +299,13 @@ async function mutateProduct(db, session, action, input, bucket) {
       }
     }
     const response = { product: detail(id, after) };
+    const globalReviewFence = await reviewFence.readGlobal(tx, db, id);
     for (const reservation of planned) tx.create(reservation.ref, reservation.data);
     if (counter) tx.update(db.doc(COUNTER), { next: after.legacyId + 1, updatedAt: now });
     if (defaultInventory) tx.create(defaultInventoryRef, defaultInventory);
     if (defaultVariant) tx.set(defaultVariantRef, defaultVariant);
     tx.set(ref, after);
+    reviewFence.bumpGlobal(tx, globalReviewFence);
     recordMutation(tx, db, session, 'product', action, input, opened.requestHash,
       id, before, after, response);
     return response;
