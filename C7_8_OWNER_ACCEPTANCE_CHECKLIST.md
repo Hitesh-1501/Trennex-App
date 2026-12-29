@@ -1,5 +1,18 @@
 # C7.8 owner acceptance checklist — pending
 
+## Latest local checkpoint, 2026-12-29
+
+| Gate | Current evidence | Release decision |
+| --- | --- | --- |
+| Global verified-review inventory | Bounded global checkpoint, 16-shard writer fence, 2-product/81-record pagination and interruption fixture passed in `demo-trennex`; malformed, orphan and legacy evidence rejected | Local technical pass only; no staging certification |
+| Live evidence collector | Authenticated, allowlisted GET collector and C6 writer preflight adapter have mocked tests; no staging call performed | Missing reviewed-SHA artifact provenance and effective inherited IAM proof |
+| Old C6 writer barrier | Route-inspection unit tests passed; controller rejects metadata and timeout as drain evidence | **Blocked:** no authoritative old-invocation/transaction drain proof |
+| Barrier/release attestations | Version-2 validators reject wrong project/SHA/run/revision/digest, stale and incomplete records; barrier producer is fail-closed pending independent proof | Neither live attestation produced; release producer and activation remain blocked |
+| C7 workflow | Exact master SHA and staging project checks added; both live jobs remain `if: false` | No Functions rollout or staging migration authorized |
+| Automated regressions | Functions 131/131, Rules 49/49, C5/C6/C7 guard tests 32/32, Web 370 passed/4 skipped, Android 40 unit tests plus builds/lint; guarded review, gate-closure race, metric overlap/81-item backlog, metric recovery and 6-checkout load passed | Hosted Node 22, device/browser acceptance, staging and large-scale load untested |
+
+Do not convert any release-gate row below to **Pass** from these local results. The next possible owner decision is a separate, narrow **read-only** staging preflight described in the runbook. It grants no mutation, deployment or secret access. The old-writer drain guarantee may still require a new migration design after that preflight.
+
 Use **Pass / Fail / Not tested** for each line and attach a screenshot, timestamp, fixture ID and observed result. Automated local evidence is recorded in `C7_8_FINAL_INTEGRATION_AND_VERIFICATION.md`; no browser/device or staging line below is implicitly passed by that evidence.
 
 ## Local setup

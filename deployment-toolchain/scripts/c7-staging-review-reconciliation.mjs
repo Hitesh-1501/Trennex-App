@@ -1,27 +1,26 @@
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { assertStagingIdentity, parseArgs } from './c7-staging-identity.mjs';
+import { verifyTrustedAttestation } from './c7-release-attestation.mjs';
 
 const require = createRequire(new URL('../../functions/package.json', import.meta.url));
 const { initializeApp } = require('firebase-admin/app');
 const { getFirestore } = require('firebase-admin/firestore');
 const admission = require('./admin/checkout-admission.js');
 const reconciliation = require('./admin/reviews/review-reconciliation.js');
+const globalReconciliation = require('./admin/reviews/review-global-reconciliation.js');
 
 export function validateRequest(args, productId) {
-  if (!['start', 'step'].includes(args.mode)
-      || !/^[A-Za-z0-9_-]{1,128}$/.test(productId || ''))
+  if ((['start', 'step'].includes(args.mode)
+      && !/^[A-Za-z0-9_-]{1,128}$/.test(productId || ''))
+      || (['global-start', 'global-step'].includes(args.mode) && productId)
+      || !['start', 'step', 'global-start', 'global-step'].includes(args.mode))
     throw Error('INVALID_REVIEW_RECONCILIATION_REQUEST');
 }
 
-export function validateBarrier(gate, attestation, args) {
+export function validateBarrier(gate, args) {
   if (!gate || gate.state !== 'CLOSED' || gate.releaseSha !== args.releaseSha
-      || !Number.isSafeInteger(gate.revision) || gate.revision < 1
-      || !attestation.exists || attestation.get('schemaVersion') !== 1
-      || attestation.get('project') !== args.project
-      || attestation.get('releaseSha') !== args.releaseSha
-      || attestation.get('gateRevision') !== gate.revision
-      || attestation.get('verified') !== true)
+      || !Number.isSafeInteger(gate.revision) || gate.revision < 1)
     throw Error('VERIFIED_BARRIER_ATTESTATION_REQUIRED');
 }
 
@@ -33,11 +32,13 @@ async function main() {
   initializeApp({ projectId: args.project });
   const db = getFirestore();
   const gate = await admission.inspect(db);
-  const attestation = await db.doc(`c7BarrierAttestations/${args.releaseSha}`).get();
-  validateBarrier(gate, attestation, args);
+  validateBarrier(gate, args);
+  await verifyTrustedAttestation(db, args, gate, 'barrier');
   const result = args.mode === 'start'
     ? await reconciliation.start(db, productId, args.runId)
-    : await reconciliation.step(db, productId, args.runId);
+    : args.mode === 'step' ? await reconciliation.step(db, productId, args.runId)
+      : args.mode === 'global-start' ? await globalReconciliation.start(db, args.runId)
+        : await globalReconciliation.step(db, args.runId);
   process.stdout.write(`${JSON.stringify(result)}\n`);
 }
 

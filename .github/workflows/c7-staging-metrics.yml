@@ -61,6 +61,12 @@ jobs:
         with:
           node-version: '22'
           package-manager-cache: false
+      - name: Verify exact master release request
+        run: |
+          test "${{ inputs.confirm_project }}" = trennex-staging-ebbeb
+          test "${{ github.ref }}" = refs/heads/master
+          test "${{ github.sha }}" = "${{ inputs.reviewed_sha }}"
+          test "$(git rev-parse HEAD)" = "${{ inputs.reviewed_sha }}"
       - run: npm ci --prefix functions --ignore-scripts --no-audit --no-fund
       - run: npm ci --prefix deployment-toolchain --ignore-scripts --no-audit --no-fund
       - run: node deployment-toolchain/scripts/c7-artifact.mjs
