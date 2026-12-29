@@ -1,6 +1,7 @@
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { assertStagingIdentity, parseArgs } from './c7-staging-identity.mjs';
+import { verifyTrustedAttestation } from './c7-release-attestation.mjs';
 
 const require = createRequire(new URL('../../functions/package.json', import.meta.url));
 const { initializeApp } = require('firebase-admin/app');
@@ -31,15 +32,9 @@ async function main() {
   if (!Number.isSafeInteger(expectedRevision)) throw Error('ADMISSION_STATE_UNAVAILABLE');
   const state = args.mode === 'open' ? 'OPEN' : 'CLOSED';
   if (state === 'OPEN') {
-    const attestation = await db.doc(`c7ReleaseAttestations/${args.releaseSha}`).get();
-    if (!attestation.exists || attestation.get('schemaVersion') !== 1
-        || attestation.get('project') !== args.project
-        || attestation.get('releaseSha') !== args.releaseSha
-        || attestation.get('barrierVerified') !== true
-        || attestation.get('functionsReady') !== true
-        || attestation.get('indexesReady') !== true
-        || attestation.get('gateRevision') !== expectedRevision)
-      throw Error('RELEASE_ATTESTATION_REQUIRED');
+    if (current?.revision !== expectedRevision)
+      throw Error('ADMISSION_REVISION_CONFLICT');
+    await verifyTrustedAttestation(db, args, current, 'release');
   }
   if (args.mode === 'initialize-closed' && expectedRevision !== 0)
     throw Error('ADMISSION_REVISION_CONFLICT');

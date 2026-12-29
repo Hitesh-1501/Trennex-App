@@ -49,7 +49,9 @@ test('reviewed C5 manifest rejects export, index and source drift', () => {
 });
 
 test('C5 cloud composite indexes exclude single-field-plus-document-name definitions', () => {
-  const indexes = JSON.parse(readFileSync(new URL('../../firestore.indexes.json',
+  // This is the historical reviewed C5/C6 fixture. Current C7 source has
+  // additional indexes and is checked by the separate C7 source guard.
+  const indexes = JSON.parse(readFileSync(new URL('../c5-reviewed-manifest.json',
     import.meta.url), 'utf8'));
   assert.equal(indexes.indexes.length, 36);
   validateCompositeIndexes(indexes.indexes);

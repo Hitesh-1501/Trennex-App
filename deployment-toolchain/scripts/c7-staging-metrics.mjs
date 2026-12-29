@@ -2,6 +2,7 @@ import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { assertStagingIdentity, parseArgs, ID } from './c7-staging-identity.mjs';
 import { loadCheckpoint, saveCheckpoint } from './c7-remote-checkpoint.mjs';
+import { verifyTrustedAttestation } from './c7-release-attestation.mjs';
 
 const require = createRequire(new URL('../../functions/package.json', import.meta.url));
 const { initializeApp } = require('firebase-admin/app');
@@ -67,13 +68,7 @@ async function execute(db, args, options) {
   if (BARRIER_MODES.has(mode) && gate.state !== 'CLOSED')
     throw Error('CHECKOUT_BARRIER_NOT_CLOSED');
   if (BARRIER_MODES.has(mode)) {
-    const attestation = await db.doc(`c7BarrierAttestations/${args.releaseSha}`).get();
-    if (!attestation.exists || attestation.get('schemaVersion') !== 1
-        || attestation.get('project') !== args.project
-        || attestation.get('releaseSha') !== args.releaseSha
-        || attestation.get('verified') !== true
-        || attestation.get('gateRevision') !== gate.revision)
-      throw Error('VERIFIED_BARRIER_ATTESTATION_REQUIRED');
+    await verifyTrustedAttestation(db, args, gate, 'barrier');
   }
   if (mode === 'initialize') {
     if (generation === 'g1') await initializeEmptyLedgers(db, generation);
