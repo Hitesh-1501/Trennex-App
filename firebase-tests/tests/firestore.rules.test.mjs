@@ -73,6 +73,7 @@ describe('catalog rules', () => {
       'c7MetricOperatorOperations/operation_01',
       'c7BarrierAttestations/release_01', 'c7ReleaseAttestations/release_01',
       'reviewEvidenceFences/product_01', 'reviewReconciliationCheckpoints/product_01',
+      'reviewGlobalEvidenceFences/0', 'reviewGlobalReconciliation/current',
     ];
     for (const pathName of paths) await seed(pathName, { schemaVersion: 1 });
     for (const client of [publicClient(), user('buyer-1'), admin()]) {

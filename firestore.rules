@@ -482,7 +482,9 @@ service cloud.firestore {
     match /c7BarrierAttestations/{id} { allow read, write: if false; }
     match /c7ReleaseAttestations/{id} { allow read, write: if false; }
     match /reviewEvidenceFences/{id} { allow read, write: if false; }
+    match /reviewGlobalEvidenceFences/{id} { allow read, write: if false; }
     match /reviewReconciliationCheckpoints/{id} { allow read, write: if false; }
+    match /reviewGlobalReconciliation/{id} { allow read, write: if false; }
     match /orderMetricApplied/{id} { allow read, write: if false; }
     match /orderMetricReceipts/{id} { allow read, write: if false; }
     match /orderMetricDayMarkers/{id} { allow read, write: if false; }

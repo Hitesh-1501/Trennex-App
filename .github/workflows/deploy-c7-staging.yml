@@ -47,13 +47,19 @@ jobs:
         with:
           node-version: '22'
           package-manager-cache: false
+      - name: Verify exact master release request
+        run: |
+          test "${{ inputs.confirm_project }}" = trennex-staging-ebbeb
+          test "${{ github.ref }}" = refs/heads/master
+          test "${{ github.sha }}" = "${{ inputs.reviewed_sha }}"
+          test "$(git rev-parse HEAD)" = "${{ inputs.reviewed_sha }}"
       - run: npm ci --prefix functions --ignore-scripts --no-audit --no-fund
       - run: npm ci --prefix deployment-toolchain --ignore-scripts --no-audit --no-fund
       - name: Verify pinned source and fail-closed guards
         run: |
           test "$(git rev-parse HEAD)" = "${{ inputs.reviewed_sha }}"
           node deployment-toolchain/scripts/c7-artifact.mjs
-          node --test deployment-toolchain/scripts/c7-artifact.test.mjs deployment-toolchain/scripts/c7-live-artifact.test.mjs deployment-toolchain/scripts/c7-staging-operator.test.mjs
+          node --test deployment-toolchain/scripts/c7-artifact.test.mjs deployment-toolchain/scripts/c7-live-artifact.test.mjs deployment-toolchain/scripts/c7-live-collector.test.mjs deployment-toolchain/scripts/c7-old-writer-barrier.test.mjs deployment-toolchain/scripts/c7-release-attestation.test.mjs deployment-toolchain/scripts/c7-staging-operator.test.mjs
       - uses: google-github-actions/auth@v3
         with:
           project_id: trennex-staging-ebbeb
