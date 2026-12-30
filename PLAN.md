@@ -1,5 +1,11 @@
 # TrenNex plan
 
+## C7.8A fresh staging direction
+
+The owner selected a separate provisional `trennex-c7-staging` project for C7 acceptance. Local bootstrap, environment mapping and disabled workflow preparation are in progress. The older C6-to-C7 in-place path remains deferred and fail closed. Complete independent artifact/IAM evidence, synthetic lifecycle tests and owner-approved provisioning before any deployment or checkout opening. See `C7_8A_FRESH_STAGING_IMPLEMENTATION.md`.
+
+> **C7.8 final architecture review:** Old C6 checkout coverage is still unproved. A creation trigger alone cannot certify a paged historical scan because a delayed random-ID C6 order may land behind its cursor before trigger delivery. C7 attestation also has a post-rollout C6 inventory dependency. Both staging workflows remain disabled; no deployment is authorized. See the C7.8 runbook.
+
 ## C7.8 continuation — local integration available, release blocked
 
 Use the explicit `demo-trennex` normal Web/Android modes for owner-assisted local testing. Bounded verified review reconciliation and return rollback have local emulator evidence. Global review inventory and certification, the old C6 writer barrier, trusted post-deployment evidence and attestations, controlled Functions rollout, hosted CI, Android device testing and staging acceptance remain C7.8 work. Both staging jobs remain disabled; C7 and Milestone C are open. See the C7.8 report and runbook.

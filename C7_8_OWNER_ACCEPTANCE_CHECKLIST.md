@@ -1,5 +1,13 @@
 # C7.8 owner acceptance checklist — pending
 
+## Current staging metadata continuation
+
+Read-only gcloud verification now confirms the exact historical C6 68-Function/36-READY-index/five-override/one-TTL baseline, public `createorder` service, 100% traffic on `createorder-00012-ven`, zero Scheduler jobs and no cursor secret. Both APIs are enabled. Rules release metadata returned HTTP 403. This is **not** acceptance of old-writer drain, C7 deployment provenance, metrics migration, review reconciliation or checkout reopening. The C7 source manifest was corrected for three committed emulator fixtures, and local guard/tests pass; this does not authorize deployment. See the preflight report and blocked runbook. All staging mutation and owner UI acceptance rows remain **Not tested**.
+
+## Historical first preflight attempt
+
+The owner authorized metadata-only staging investigation, but an approved short-lived identity was not established locally. No staging API request was made; all deployed-state and old-writer drain gates remain **Not tested**. See `C7_8_READ_ONLY_STAGING_PREFLIGHT.md`. The December 29 table below is a historical local checkpoint, not staging acceptance. The attestation/migration dependency identified in the new preflight also blocks release until a trusted pre-rollout barrier can remain verifiable after C7 rollout.
+
 ## Latest local checkpoint, 2026-12-29
 
 | Gate | Current evidence | Release decision |
@@ -11,7 +19,7 @@
 | C7 workflow | Exact master SHA and staging project checks added; both live jobs remain `if: false` | No Functions rollout or staging migration authorized |
 | Automated regressions | Functions 131/131, Rules 49/49, C5/C6/C7 guard tests 32/32, Web 370 passed/4 skipped, Android 40 unit tests plus builds/lint; guarded review, gate-closure race, metric overlap/81-item backlog, metric recovery and 6-checkout load passed | Hosted Node 22, device/browser acceptance, staging and large-scale load untested |
 
-Do not convert any release-gate row below to **Pass** from these local results. The next possible owner decision is a separate, narrow **read-only** staging preflight described in the runbook. It grants no mutation, deployment or secret access. The old-writer drain guarantee may still require a new migration design after that preflight.
+Do not convert any release-gate row below to **Pass** from the historical local results. The subsequent read-only staging checks verified C6 metadata but not old-writer drain, Rules release identity, artifact provenance or effective ancestor IAM. They grant no mutation, deployment or secret-value access. The old-writer drain guarantee may require a new migration design.
 
 Use **Pass / Fail / Not tested** for each line and attach a screenshot, timestamp, fixture ID and observed result. Automated local evidence is recorded in `C7_8_FINAL_INTEGRATION_AND_VERIFICATION.md`; no browser/device or staging line below is implicitly passed by that evidence.
 
@@ -62,7 +70,7 @@ Use **Pass / Fail / Not tested** for each line and attach a screenshot, timestam
 | Verified old C6 writer barrier and drain | Not tested | Platform endpoint/IAM/revision and in-flight evidence |
 | Trusted attestations and independent after-deployment collector | Not tested | Signed/release-bound verified evidence |
 | Hosted Node 22 CI on exact master SHA | Not tested | GitHub Actions run IDs and checked SHA |
-| Owner approval for Git changes, read-only preflight and staging mutations | Not tested | Separate explicit approvals |
+| Owner approval for Git changes, read-only preflight and staging mutations | Not tested | Read-only metadata preflight approved but blocked on identity; Git changes and staging mutations require separate explicit approvals |
 | Staging rollout, metric migration and certification | Not tested | Durable operation/checkpoint and coverage records |
 | Staging Android/Web acceptance and Scheduler delivery | Not tested | Owner screenshots, call traces and monitoring results |
 | Final C7 acceptance | Not tested | Owner sign-off after every required gate passes |
@@ -75,4 +83,4 @@ Automated local verification now includes the normal Web SDK service call path, 
 
 The guarded review callable suite also passed the approval-versus-return race, and remote metric checkpoint recovery passed restart, pointer-version, chunk-corruption and size-limit checks locally. A `STARTED` metric operator action that throws now remains `UNCONFIRMED`; it requires evidence-based assisted recovery and must not be retried with a new identity simply because the UI or workflow saw an error. These automated results do not complete the manual recovery row above.
 
-The old C6 writer barrier, global review evidence coverage, independently sourced post-deployment artifact collector, trusted attestations, enabled Functions workflow, Node 22 hosted CI and staging migration are **open release blockers**. No release-gate row should be marked Pass on the basis of the local emulator evidence. The next proposed approval is narrowly scoped read-only staging preflight, after owner review of the local report; it is not approval for deployment or IAM changes.
+The old C6 writer barrier, staging global review coverage, deployed-artifact provenance, effective ancestor IAM evidence, trusted attestations, enabled Functions workflow, Node 22 hosted CI and staging migration are **open release blockers**. No release-gate row should be marked Pass on the basis of the local emulator or metadata evidence. Rules release metadata also requires an authorized read path after HTTP 403. Read-only checks are not approval for deployment or IAM changes.

@@ -1,5 +1,11 @@
 # TrenNex app development roadmap
 
+## C7.8A fresh staging path
+
+Use a new isolated C7 staging project after separate owner approval. The previous C6 staging migration is deferred. Local bootstrap and environment isolation are partial; C7.8B provisioning, deployed evidence, synthetic acceptance and checkout opening remain pending. C7 and production readiness are not complete.
+
+> **C7.8 staging release:** Completion remains blocked on provable original C6 writer cutoff or a durable contiguous commit-capture protocol, plus independent three-stage attestation and reviewed deployment workflow. No staging mutation or release has occurred in the final architecture review.
+
 > **C7.8 continuation:** Normal Web demo emulator mode and a separate Android demo build are locally available. Verified review reconciliation and 50-item return rollback passed controlled emulator fixtures. Complete global evidence coverage, C6 writer barrier, trusted attestations/collector, Functions rollout, hosted Node 22, device/owner acceptance and staging migration remain open. Do not mark C7 complete or enable the disabled staging jobs.
 
 > **C7.8 local checkpoint:** Bounded review eligibility, Android public paging and untrusted live-report rejection are implemented locally. Full C7.8 release infrastructure, rating reconciliation, browser/device acceptance, hosted CI and staging migration remain open. Do not mark C7 or major Milestone C complete; the disabled C7 staging jobs cannot deploy. See `C7_8_FINAL_INTEGRATION_AND_VERIFICATION.md`.
