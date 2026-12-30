@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "kind": "FRESH_C7_STAGING",
+  "projectId": "trennex-c7-staging",
+  "region": "asia-south1",
+  "androidApplicationId": "com.example.trennex.c7staging",
+  "webMode": "c7-staging",
+  "status": "PROVISIONAL_REQUIRES_OWNER_APPROVAL"
+}

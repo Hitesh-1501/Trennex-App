@@ -1,0 +1,95 @@
+name: Prepare isolated C7 staging release
+
+on:
+  workflow_dispatch:
+    inputs:
+      reviewed_sha:
+        description: Exact reviewed master commit SHA
+        required: true
+        type: string
+      confirm_project:
+        description: Type the exact fresh C7 project ID
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: firebase-staging-deploy
+  cancel-in-progress: false
+
+jobs:
+  validation:
+    uses: ./.github/workflows/pr-validation.yml
+
+  fresh-staging:
+    needs: validation
+    # Owner release gate: remove only after project provisioning, independent
+    # artifact provenance and effective IAM verification are reviewed.
+    if: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    environment: c7-staging
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      GCLOUD_PROJECT: trennex-c7-staging
+      FIREBASE_PROJECT_ID: trennex-c7-staging
+      C7_RELEASE_SHA: ${{ inputs.reviewed_sha }}
+      C7_RUN_ID: fresh_${{ github.run_id }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.reviewed_sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - name: Verify exact master, project and reviewed source before credentials
+        shell: bash
+        run: |
+          test "${{ github.ref }}" = refs/heads/master
+          test "${{ github.sha }}" = "${{ inputs.reviewed_sha }}"
+          test "$(git rev-parse HEAD)" = "${{ inputs.reviewed_sha }}"
+          test "${{ inputs.confirm_project }}" = trennex-c7-staging
+          npm ci --prefix functions --ignore-scripts --no-audit --no-fund
+          npm ci --prefix deployment-toolchain --ignore-scripts --no-audit --no-fund
+          node deployment-toolchain/scripts/c7-artifact.mjs
+          node --test deployment-toolchain/scripts/c7-fresh-identity.test.mjs deployment-toolchain/scripts/c7-fresh-collector.test.mjs deployment-toolchain/scripts/c7-fresh-release-state.test.mjs
+      - uses: google-github-actions/auth@v3
+        with:
+          project_id: trennex-c7-staging
+          workload_identity_provider: ${{ vars.C7_STAGING_WIF_PROVIDER }}
+          service_account: ${{ vars.C7_STAGING_DEPLOY_SERVICE_ACCOUNT }}
+      - name: Independently verify new project, empty database and no writers
+        env:
+          C7_OPERATION_ID: fresh_${{ github.run_id }}_preflight
+        run: node deployment-toolchain/scripts/c7-fresh-bootstrap.mjs --mode preflight --project trennex-c7-staging --release-sha "$C7_RELEASE_SHA" --run-id "$C7_RUN_ID"
+      - name: Record exact fresh bootstrap
+        env:
+          C7_OPERATION_ID: fresh_${{ github.run_id }}_bootstrap
+        run: node deployment-toolchain/scripts/c7-fresh-bootstrap.mjs --mode bootstrap --project trennex-c7-staging --release-sha "$C7_RELEASE_SHA" --run-id "$C7_RUN_ID"
+      - name: Close C7 checkout admission before deploying callable writers
+        env:
+          C7_OPERATION_ID: fresh_${{ github.run_id }}_close
+        run: node deployment-toolchain/scripts/c7-fresh-bootstrap.mjs --mode close --project trennex-c7-staging --release-sha "$C7_RELEASE_SHA" --run-id "$C7_RUN_ID"
+      - name: Deploy exact reviewed Rules, indexes, Storage Rules and Functions
+        run: node deployment-toolchain/node_modules/firebase-tools/lib/bin/firebase.js deploy --only firestore:rules,firestore:indexes,storage,functions --project trennex-c7-staging --non-interactive
+      - name: Record deploy command completion without claiming artifact verification
+        env:
+          C7_OPERATION_ID: fresh_${{ github.run_id }}_deploy
+        run: node deployment-toolchain/scripts/c7-fresh-deploy-receipt.mjs --mode record-deploy --project trennex-c7-staging --release-sha "$C7_RELEASE_SHA" --run-id "$C7_RUN_ID"
+      - name: Independently verify deployed artifacts before data initialization
+        run: node deployment-toolchain/scripts/c7-fresh-deployed.mjs --project trennex-c7-staging --release-sha "$C7_RELEASE_SHA" --run-id "$C7_RUN_ID"
+      - name: Initialize and reconcile empty C7 metrics and reviews
+        env:
+          C7_OPERATION_ID: fresh_${{ github.run_id }}_data
+        run: node deployment-toolchain/scripts/c7-fresh-bootstrap.mjs --mode initialize-data --project trennex-c7-staging --release-sha "$C7_RELEASE_SHA" --run-id "$C7_RUN_ID"
+      - name: Verify final readiness; checkout remains closed
+        run: node deployment-toolchain/scripts/c7-fresh-ready.mjs --project trennex-c7-staging --release-sha "$C7_RELEASE_SHA" --run-id "$C7_RUN_ID"
+
+  # Checkout opening is a separate owner-approved operation and is never a
+  # side effect of this deployment workflow.

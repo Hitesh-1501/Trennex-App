@@ -1,0 +1,17 @@
+# Fresh C7 staging release (future approved operation)
+
+This path is separate from the C6 in-place migration. Do not run it until the blockers in `C7_8A_FRESH_STAGING_IMPLEMENTATION.md` are resolved, the project is provisioned, the source guard is reviewed and the owner approves deployment. The new workflow is intentionally disabled. No C6 data is imported.
+
+1. Review the exact master commit, source manifest, 88 Functions (86 callable, one Firestore trigger, one schedule), 48 indexes, five field overrides and one TTL. Hosted Node 22 validation must pass. Confirm no unreviewed source or workflow change.
+2. Independently verify exact project identity, creation and database metadata, absence of business data, Functions and alternate Run writers, and narrow effective IAM. Any uncertainty stops release. Store the resulting digest and immutable operation identity in the release ledger.
+3. Close checkout admission using the trusted admission operator before deploying a writer. Confirm the gate is `CLOSED` with the exact release SHA. An interrupted or uncertain close must be reconciled using the same operation ID.
+4. Deploy exact reviewed Firestore Rules, composite indexes/TTL, Storage Rules and Functions using WIF. Never run the C6 deployment workflow for C7 artifacts. Record deployment operation and deployed revision identities.
+5. Independently collect deployed Function configuration, source/build provenance, Run services and IAM, cursor secret bindings and scoped accessor, Rules release identities, index readiness/TTL and Scheduler target/invoker. Record `ARTIFACTS_VERIFIED` only on complete evidence. A source SHA label alone is insufficient.
+6. Run the fresh empty metric initializer and review global reconciler while admission is closed. Verify 16 issuer lanes, empty order and contribution history, initial verified metric certificate, empty private/public review state and review writer fences. Fail on unexpected records or incomplete coverage.
+7. Certify final readiness against exact project, SHA, deployment and data evidence. If the status is uncertain, reconcile by exact operation ID. Do not infer readiness from a workflow green check.
+8. In a separately approved action, recheck the complete certificate and gate, then open checkout using an exact operation ID and revision. Confirm a synthetic C7 checkout can create one order and one placement contribution. Test replay, cancellation versioned contribution, metric processing, review flow and Android/Web acceptance.
+9. On failure before opening, keep admission closed. After opening, use a separately reviewed rollback that closes admission first, then diagnoses pending operations. Never delete unresolved outbox records or imported business data.
+
+The current workflow implements steps 1–4 in disabled form and records deploy-command completion as `ARTIFACTS_DEPLOYED`. It cannot safely pass steps 5–8 because source-content provenance, effective IAM, Rules/TTL/Scheduler/secret verification, the verified artifact transition and final opening operator remain unresolved. Enabling the workflow now would not produce a release.
+
+Future operator commands use the exact reviewed SHA and project. `firebase deploy --only firestore:rules,firestore:indexes,storage,functions --project trennex-c7-staging --non-interactive` must only be invoked inside the approved, protected workflow after checkout closure. Never execute it from this local C7.8A workspace.
