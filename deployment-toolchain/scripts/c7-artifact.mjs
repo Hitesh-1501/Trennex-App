@@ -35,14 +35,32 @@ const fixedFiles = [
   'deployment-toolchain/scripts/c7-fresh-release-state.test.mjs',
   'deployment-toolchain/scripts/c7-fresh-bootstrap.mjs',
   'deployment-toolchain/scripts/c7-fresh-bootstrap-emulator-test.mjs',
+  'deployment-toolchain/scripts/c7-fresh-synthetic-fixture.mjs',
+  'deployment-toolchain/scripts/c7-fresh-synthetic-fixture.test.mjs',
   'deployment-toolchain/scripts/c7-fresh-deploy-receipt.mjs',
   'deployment-toolchain/scripts/c7-fresh-deployed.mjs',
   'deployment-toolchain/scripts/c7-fresh-deployed.test.mjs',
+  'deployment-toolchain/scripts/c7-fresh-source-archive.mjs',
+  'deployment-toolchain/scripts/c7-fresh-source-archive.test.mjs',
+  'deployment-toolchain/scripts/c7-fresh-package-safety.mjs',
+  'deployment-toolchain/scripts/c7-fresh-package-safety.test.mjs',
+  'deployment-toolchain/scripts/c7-fresh-source-provenance.mjs',
+  'deployment-toolchain/scripts/c7-fresh-source-provenance.test.mjs',
+  'deployment-toolchain/scripts/c7-fresh-artifact-evidence.mjs',
+  'deployment-toolchain/scripts/c7-fresh-artifact-evidence.test.mjs',
+  'deployment-toolchain/scripts/c7-fresh-open.mjs',
+  'deployment-toolchain/scripts/c7-fresh-open.test.mjs',
+  'deployment-toolchain/scripts/c7-fresh-project-provenance.mjs',
+  'deployment-toolchain/scripts/c7-fresh-project-provenance.test.mjs',
+  '.github/workflows/open-c7-fresh-staging.yml',
   'deployment-toolchain/scripts/c7-fresh-ready.mjs',
+  'deployment-toolchain/scripts/security.test.mjs',
+  'deployment-toolchain/fixtures/deploy-c4-controlled-staging.reviewed.yml',
   'firebase-tests/tests/firestore.rules.test.mjs',
   '.github/workflows/pr-validation.yml',
   '.github/workflows/deploy-staging.yml',
   '.github/workflows/deploy-c6-staging.yml',
+  '.github/workflows/deploy-c7-fresh-staging.yml',
 ];
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const canonical = (value) => Array.isArray(value) ? value.map(canonical)
@@ -81,7 +99,16 @@ export async function observed(repo = root) {
     throw Error('C7 index inventory or C5/C6 index baseline changed.');
   }
   const require = createRequire(join(repo, 'functions/index.js'));
-  const exports = require(join(repo, 'functions/index.js'));
+  // This manifest records the project-neutral C7 source baseline. The fresh
+  // deployment's explicit runtime identities are validated separately.
+  const priorProject = process.env.GCLOUD_PROJECT;
+  delete process.env.GCLOUD_PROJECT;
+  let exports;
+  try { exports = require(join(repo, 'functions/index.js')); }
+  finally {
+    if (priorProject === undefined) delete process.env.GCLOUD_PROJECT;
+    else process.env.GCLOUD_PROJECT = priorProject;
+  }
   const names = Object.keys(exports).sort();
   if (names.length !== 88 || c6.exports.some((name) => !names.includes(name))) {
     throw Error('C7 export inventory or C5/C6 export baseline changed.');

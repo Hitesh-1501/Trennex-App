@@ -2,8 +2,18 @@ import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { resolve } from 'node:path';
-import { assertFreshExecution, FRESH_PROJECT, REGION } from './c7-fresh-identity.mjs';
+import { assertFreshExecution, FRESH_PROJECT, REGION, RELEASE_SHA } from './c7-fresh-identity.mjs';
 import { authenticatedFreshGet } from './c7-fresh-collector.mjs';
+import { authenticatedFreshSourceMedia, verifyFreshSourceProvenance }
+  from './c7-fresh-source-provenance.mjs';
+import { authenticatedFreshArtifactGet, collectFreshMetadata,
+  collectFreshEffectiveIam } from './c7-fresh-artifact-evidence.mjs';
+import { createRequire } from 'node:module';
+import { inspect, transition, exactReplay } from './c7-fresh-release-state.mjs';
+
+const require = createRequire(new URL('../../functions/package.json', import.meta.url));
+const { initializeApp } = require('firebase-admin/app');
+const { getFirestore } = require('firebase-admin/firestore');
 
 const manifest = JSON.parse(readFileSync(new URL('../c7-source-manifest.json', import.meta.url)));
 const base = `projects/${FRESH_PROJECT}/locations/${REGION}`;
@@ -21,9 +31,28 @@ export function validateFreshInventory(functions, indexes) {
   for (const fn of functions) {
     const id = fn.name?.split('/').at(-1);
     const reviewed = manifest.functions[id];
+    const runtimeRole = id === 'processOrderMetricContributions' ? 'metric'
+      : ['listAdminOrders', 'listAdminOrderEvents', 'listAdminReviews'].includes(id)
+        ? 'cursor' : 'runtime';
+    const expectedAccount = `c7-${runtimeRole}@${FRESH_PROJECT}.iam.gserviceaccount.com`;
+    const event = reviewed.kind === 'event' ? reviewed.endpoint.eventTrigger : null;
+    const expectedFilters = event ? [
+      ...Object.entries(event.eventFilters || {}).map(([attribute, value]) => ({ attribute, value })),
+      ...Object.entries(event.eventFilterPathPatterns || {}).map(([attribute, value]) =>
+        ({ attribute, value, operator: 'match-path-pattern' })),
+    ] : [];
+    const observedFilters = fn.eventTrigger?.eventFilters || [];
     if (fn.name !== `${base}/functions/${id}` || fn.state !== 'ACTIVE'
         || fn.environment !== 'GEN_2' || fn.buildConfig?.runtime !== 'nodejs22'
         || fn.buildConfig?.entryPoint !== id
+        || fn.serviceConfig?.serviceAccountEmail !== expectedAccount
+        || (reviewed.kind === 'schedule' && fn.serviceConfig?.ingressSettings !== 'ALLOW_INTERNAL_ONLY')
+        || (reviewed.kind === 'event' && !fn.eventTrigger)
+        || (reviewed.kind !== 'event' && fn.eventTrigger)
+        || (event && (fn.eventTrigger.eventType !== event.eventType
+          || fn.eventTrigger.retryPolicy !== 'RETRY_POLICY_RETRY'
+          || !exact(observedFilters.map((item) => JSON.stringify(item)).sort(),
+            expectedFilters.map((item) => JSON.stringify(item)).sort())))
         || !fn.serviceConfig?.service?.startsWith(`${base}/services/`)
         || !fn.serviceConfig?.uri?.startsWith('https://')
         || (reviewed.endpoint.timeoutSeconds !== null
@@ -48,9 +77,8 @@ export function validateFreshInventory(functions, indexes) {
   return true;
 }
 
-/** No Git SHA is inferred from a label or operator JSON. The currently
- * supported Firebase deploy path does not expose a verified source archive
- * digest in this collector, so release readiness remains closed. */
+/** Only independently collected facts may set these flags in the live CLI.
+ * This pure assertion is also used by negative tests. */
 export function requireFreshProvenance(evidence) {
   if (evidence?.sourceContentVerified !== true)
     throw Error('C7_FRESH_SOURCE_PROVENANCE_UNVERIFIED');
@@ -69,17 +97,54 @@ async function main() {
   const args = { project: process.argv[3], releaseSha: process.argv[5],
     runId: process.argv[7] };
   assertFreshExecution(args);
+  const operationId = process.env.C7_OPERATION_ID;
+  if (!/^[A-Za-z0-9_-]{8,80}$/.test(operationId || ''))
+    throw Error('C7_FRESH_ARTIFACT_OPERATION_INVALID');
+  initializeApp({ projectId: args.project });
+  const db = getFirestore();
+  const current = await inspect(db, args.releaseSha, args.runId);
+  if (current.state !== 'ARTIFACTS_DEPLOYED') {
+    process.stdout.write(`${JSON.stringify(await exactReplay(db,
+      { ...args, operationId, nextState: 'ARTIFACTS_VERIFIED' }))}\n`);
+    return;
+  }
+  if (current.revision !== 3) throw Error('C7_FRESH_ARTIFACT_STAGE_INVALID');
+  const evidence = await collectVerifiedFreshArtifacts(db, args);
+  const evidenceDigest = createHash('sha256').update(JSON.stringify({
+    ...evidence, priorDigest: current.evidenceDigest,
+  })).digest('hex');
+  const result = await transition(db, { ...args, operationId, expectedRevision: 3,
+    nextState: 'ARTIFACTS_VERIFIED', evidenceDigest });
+  process.stdout.write(`${JSON.stringify(result)}\n`);
+}
+
+export async function collectVerifiedFreshArtifacts(db, args) {
+  if (args.project !== FRESH_PROJECT || !RELEASE_SHA.test(args.releaseSha || ''))
+    throw Error('C7_FRESH_ARTIFACT_IDENTITY_INVALID');
+  const gate = await db.doc('checkoutAdmission/staging').get();
+  if (gate.get('state') !== 'CLOSED' || gate.get('releaseSha') !== args.releaseSha
+      || gate.get('revision') !== 1)
+    throw Error('C7_FRESH_ADMISSION_NOT_CLOSED');
   const get = authenticatedFreshGet();
+  const artifactGet = authenticatedFreshArtifactGet();
+  const project = await get(`https://cloudresourcemanager.googleapis.com/v3/projects/${FRESH_PROJECT}`);
+  const projectNumber = project.name?.split('/').at(-1);
   const functionPage = await get(`https://cloudfunctions.googleapis.com/v2/${base}/functions?pageSize=100`);
-  const indexPage = await get(`https://firestore.googleapis.com/v1/projects/${FRESH_PROJECT}/databases/(default)/collectionGroups/-/indexes?pageSize=100`);
-  if (functionPage.nextPageToken || indexPage.nextPageToken)
+  if (functionPage.nextPageToken)
     throw Error('C7_FRESH_ARTIFACT_PAGINATION_UNVERIFIED');
-  validateFreshInventory(functionPage.functions || [], indexPage.indexes || []);
-  // Complete independent source-archive and effective-IAM evidence is still
-  // required. Do not synthesize VERIFIED from function inventory alone.
-  requireFreshProvenance({ sourceContentVerified: false,
-    effectiveIamVerified: false, rulesVerified: false,
-    schedulerVerified: false, secretVerified: false });
+  const metadata = await collectFreshMetadata(artifactGet, functionPage.functions || []);
+  validateFreshInventory(functionPage.functions || [], metadata.indexes);
+  const source = await verifyFreshSourceProvenance(functionPage.functions,
+    projectNumber, authenticatedFreshSourceMedia());
+  const iam = await collectFreshEffectiveIam(artifactGet, project, projectNumber);
+  requireFreshProvenance({ sourceContentVerified: !!source.archiveDigest,
+    effectiveIamVerified: !!iam.digest, rulesVerified: !!metadata.rulesets,
+    schedulerVerified: !!metadata.scheduler, secretVerified: !!metadata.secret });
+  return {
+    releaseSha: args.releaseSha, runId: args.runId,
+    source, iamDigest: iam.digest, metadataDigest: metadata.digest,
+    admissionRevision: gate.get('revision'),
+  };
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1]))

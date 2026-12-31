@@ -7,6 +7,8 @@ const project = 'trennex-c7-staging';
 const sha = 'a'.repeat(40);
 const now = Date.parse('2027-01-10T00:00:00Z');
 const value = { projectId: project, projectNumber: '1234567890', state: 'ACTIVE',
+  creationProof: 'b'.repeat(64),
+  effectiveIamDigest: 'c'.repeat(64),
   createTime: '2027-01-01T00:00:00Z', database: {
     name: `projects/${project}/databases/(default)`, locationId: 'asia-south1',
     createTime: '2027-01-01T00:01:00Z' }, functions: [], services: [] };
@@ -33,10 +35,35 @@ test('collector refuses arbitrary URLs before obtaining a token', async () => {
 });
 
 test('preflight rejects paginated writer inventory, not just first empty page', async () => {
-  const get = async (url) => url.includes('cloudresourcemanager')
+  const created = new Date().toISOString();
+  const get = async (url) => url.includes('/operations/')
+    ? { name: 'operations/create-project-123456789', done: true,
+      metadata: { createTime: created, ready: true, gettable: true },
+      response: { projectId: project, name: 'projects/1234567890',
+        parent: 'organizations/55555', state: 'ACTIVE' } }
+    : url.includes('cloudresourcemanager')
     ? { projectId: project, name: 'projects/1234567890', state: 'ACTIVE',
-      createTime: new Date().toISOString() }
+      parent: 'organizations/55555', createTime: created }
     : url.includes('firestore.googleapis') ? value.database
       : url.includes('cloudfunctions') ? { nextPageToken: 'hidden-page' } : {};
-  await assert.rejects(collectFreshPlatform(get, sha), /UNBOUNDED/);
+  await assert.rejects(collectFreshPlatform(get, sha, {
+    operationName: 'operations/create-project-123456789',
+    provisioningPrincipal: 'provisioner@example.test',
+    workflowRef: 'Hitesh-1501/Trennex-App/.github/workflows/deploy-c7-fresh-staging.yml@refs/heads/master',
+    audit: async () => [{ insertId: 'creation', timestamp: created, protoPayload: {
+      resourceName: 'projects/1234567890', methodName: 'CreateProject',
+      serviceName: 'cloudresourcemanager.googleapis.com',
+      authenticationInfo: { principalEmail: 'provisioner@example.test' },
+    } }],
+    writerPrincipals: ['serviceAccount:reviewed@example.test'],
+    artifactGet: async (url) => {
+      const params = new URL(url).searchParams;
+      return { fullyExplored: true, mainAnalysis: {
+        fullyExplored: true, analysisQuery: { scope: 'organizations/55555',
+          resourceSelector: { fullResourceName: params.get('analysisQuery.resourceSelector.fullResourceName') },
+          accessSelector: { permissions: [params.get('analysisQuery.accessSelector.permissions')] } },
+        analysisResults: [] },
+      };
+    },
+  }), /UNBOUNDED/);
 });
