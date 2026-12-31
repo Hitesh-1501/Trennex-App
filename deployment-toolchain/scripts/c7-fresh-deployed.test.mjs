@@ -77,8 +77,9 @@ test('a source SHA label, inventory alone or direct IAM cannot authorize release
   assert.throws(() => validateFreshInventory([], []), /INVENTORY_DRIFT/);
 });
 
-test('fresh workflow remains disabled, ordered and project-bound', () => {
-  assert.match(workflow, /if: false/);
+test('fresh deployment is default-disabled by its separate repository gate, ordered and project-bound', () => {
+  assert.match(workflow, /^    if: \$\{\{ vars\.C7_DEPLOY_ENABLED == 'true' \}\}$/m);
+  assert.doesNotMatch(workflow, /^    if: false$/m);
   assert.match(workflow, /environment: c7-staging/);
   assert.match(workflow, /project_id: trennex-c7-staging/);
   const close = workflow.indexOf('name: Close C7 checkout admission');

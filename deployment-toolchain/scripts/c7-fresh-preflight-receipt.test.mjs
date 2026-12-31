@@ -97,3 +97,20 @@ test('separate capture workflow is variable-gated and cannot deploy or open chec
   assert.match(workflow, /--mode capture-preflight/);
   assert.doesNotMatch(workflow, /firebase\.js deploy|--mode close|--mode open/);
 });
+
+test('all three release jobs have independent default-disabled repository gates', () => {
+  const entries = [
+    ['preflight-c7-fresh-staging.yml', 'C7_PREFLIGHT_ENABLED', 'c7-staging', 'C7_STAGING_PREFLIGHT_SERVICE_ACCOUNT'],
+    ['deploy-c7-fresh-staging.yml', 'C7_DEPLOY_ENABLED', 'c7-staging', 'C7_STAGING_DEPLOY_SERVICE_ACCOUNT'],
+    ['open-c7-fresh-staging.yml', 'C7_OPEN_ENABLED', 'c7-staging-open', 'C7_STAGING_OPEN_SERVICE_ACCOUNT'],
+  ];
+  for (const [file, gate, environment, account] of entries) {
+    const source = readFileSync(new URL(`../../.github/workflows/${file}`, import.meta.url), 'utf8');
+    assert.match(source, new RegExp(`^    if: \\$\\{\\{ vars\\.${gate} == 'true' \\}\\}$`, 'm'));
+    assert.match(source, /workflow_dispatch:/);
+    assert.match(source, /test "\$\{\{ github\.sha \}\}" = "\$\{\{ inputs\.reviewed_sha \}\}"/);
+    assert.match(source, new RegExp(`environment: ${environment}`));
+    assert.match(source, new RegExp(`service_account: \\$\\{\\{ vars\\.${account} \\}\\}`));
+    assert.match(source, /group: firebase-staging-deploy/);
+  }
+});

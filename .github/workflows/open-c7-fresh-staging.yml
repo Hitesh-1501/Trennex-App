@@ -25,8 +25,9 @@ concurrency:
 
 jobs:
   opening:
-    # Explicit owner gate. Provisioning, live evidence and acceptance precede enabling.
-    if: false
+    # Repository variable defaults absent/false. Opening needs its own approval
+    # after deployment evidence and acceptance; it never follows deployment.
+    if: ${{ vars.C7_OPEN_ENABLED == 'true' }}
     runs-on: ubuntu-latest
     environment: c7-staging-open
     permissions:

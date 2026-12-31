@@ -7,8 +7,9 @@ import { fileURLToPath } from 'node:url';
 const workflow = readFileSync(new URL('../../.github/workflows/open-c7-fresh-staging.yml',
   import.meta.url), 'utf8');
 
-test('opening is separate, disabled, protected and has no deployment step', () => {
-  assert.match(workflow, /if: false/);
+test('opening has a separate default-disabled repository gate, protection and no deployment step', () => {
+  assert.match(workflow, /^    if: \$\{\{ vars\.C7_OPEN_ENABLED == 'true' \}\}$/m);
+  assert.doesNotMatch(workflow, /^    if: false$/m);
   assert.match(workflow, /environment: c7-staging-open/);
   assert.match(workflow, /group: firebase-staging-deploy/);
   assert.match(workflow, /c7-fresh-open\.mjs/);

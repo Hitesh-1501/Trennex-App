@@ -6,7 +6,7 @@ This is an **ordered PowerShell 5.1 command script** for a future, separately ap
 
 ## 0. Before project creation: reviewed source and GitHub protection
 
-The protected preflight workflow and exact `approvedWriterPrincipals` must be reviewed and merged to `master`. Deployment and checkout-opening workflows stay `if: false`. Preflight uses a **repository-level** `C7_PREFLIGHT_ENABLED` variable and is off while that variable is absent or `false`; environment variables are unavailable when GitHub evaluates the job's `if`. The owner may later set that one repository variable to `true` under separate approval, without changing source or the pinned SHA. Keep it `false` until all preconditions below pass. Do not use development commit `cb94058` as a substitute. [GitHub vars context](https://docs.github.com/en/actions/reference/workflows-and-actions/contexts).
+The protected preflight workflow and exact `approvedWriterPrincipals` must be reviewed and merged to `master`. The three independent **repository-level** gates are `C7_PREFLIGHT_ENABLED`, `C7_DEPLOY_ENABLED` and `C7_OPEN_ENABLED`. Each job runs only when its own variable equals literal `true`; absent and `false` fail closed. Environment variables are unavailable when GitHub evaluates a job's `if`. Keep all three disabled until their separate owner approval boundaries. Variable changes do not change the reviewed source SHA. Do not use development commit `db57b53` as a substitute for the eventual reviewed master SHA. [GitHub vars context](https://docs.github.com/en/actions/reference/workflows-and-actions/contexts).
 
 ```powershell
 $ErrorActionPreference = 'Stop'
@@ -39,8 +39,19 @@ try {
 } finally { Pop-Location }
 $manifest = Get-Content (Join-Path $CleanPath 'deployment-toolchain/c7-fresh-environment.json') -Raw | ConvertFrom-Json
 if ($manifest.approvedWriterPrincipals.Count -ne 6 -or $manifest.status -ne 'REVIEWED_TEMPLATE_PENDING_LIVE_IAM') { throw 'Writer responsibility template differs' }
-foreach ($name in @('deploy-c7-fresh-staging.yml','open-c7-fresh-staging.yml')) {
-  if ((Select-String -LiteralPath (Join-Path $CleanPath ".github/workflows/$name") -Pattern '^    if: false$').Count -ne 1) { throw "Release workflow enabled: $name" }
+$gates = [ordered]@{
+  'preflight-c7-fresh-staging.yml' = 'C7_PREFLIGHT_ENABLED'
+  'deploy-c7-fresh-staging.yml' = 'C7_DEPLOY_ENABLED'
+  'open-c7-fresh-staging.yml' = 'C7_OPEN_ENABLED'
+}
+foreach ($name in $gates.Keys) {
+  $expected = '^    if: \$\{\{ vars\.' + $gates[$name] + " == 'true' \}\}$"
+  if ((Select-String -LiteralPath (Join-Path $CleanPath ".github/workflows/$name") -Pattern $expected).Count -ne 1) { throw "Release gate differs: $name" }
+}
+$variables = Invoke-Checked gh @('api',"repos/$Repo/actions/variables?per_page=100") | ConvertFrom-Json
+if ($variables.total_count -gt 100) { throw 'Repository variables cannot be completely inspected' }
+foreach ($gate in $gates.Values) {
+  if (@($variables.variables | Where-Object { $_.name -eq $gate -and $_.value -eq 'true' }).Count -ne 0) { throw "Release gate already enabled: $gate" }
 }
 ```
 
@@ -63,7 +74,7 @@ foreach ($name in @('c7-staging','c7-staging-open')) {
 
 **Stop for GitHub UI check:** the documented environment API has no administrator-bypass setter. In the Settings page for each new environment, turn off “Allow administrators to bypass configured protection rules” and verify it remains off. Do not infer that the current `staging` setting transfers. [Environment API](https://docs.github.com/en/rest/deployments/environments), [branch policy API](https://docs.github.com/en/rest/deployments/branch-policies).
 
-**Separate approval boundary:** after the exact SHA, clean checkout and environment protections are reviewed, the owner may enable only the preflight repository variable. Keep deployment/opening jobs disabled. Re-read remote master immediately before creation; a changed SHA is a stop, not an invitation to repin during the window.
+**Separate approval boundary:** after the exact SHA, clean checkout and environment protections are reviewed, the owner may enable only the preflight repository variable. Keep deployment and opening variables absent or false. Re-read remote master immediately before creation; a changed SHA is a stop, not an invitation to repin during the window.
 
 ```powershell
 Invoke-Checked gh @('variable','set','C7_PREFLIGHT_ENABLED','--repo',$Repo,'--body','true')
@@ -216,7 +227,7 @@ The budget in section 2 is alerts-only. It is not a hard spending cap; billing u
 
 ## 4. Protected evidence capture and later release
 
-Once exact writer principals are in the reviewed source manifest and current IAM matches, dispatch the already enabled, protected **preflight-only** workflow with the exact pinned master SHA during the creation-operation lifetime. It independently re-reads the creation LRO, audit trail, project, effective IAM, database and empty inventories, then `create()`s immutable `c7FreshPreflight/current`. Inspect the protected job result and receipt digest. If any evidence is missing/expired, stop; no owner-authored JSON substitute. After capture, set the repository `C7_PREFLIGHT_ENABLED` variable back to `false` and verify it. Deployment and checkout-opening workflows remain disabled. The later deployment preflight verifies the durable receipt plus fresh current-state checks without re-reading the expired LRO.
+Once exact writer principals are in the reviewed source manifest and current IAM matches, dispatch the already enabled, protected **preflight-only** workflow with the exact pinned master SHA during the creation-operation lifetime. It independently re-reads the creation LRO, audit trail, project, effective IAM, database and empty inventories, then `create()`s immutable `c7FreshPreflight/current`. Inspect the protected job result and receipt digest. If any evidence is missing/expired, stop; no owner-authored JSON substitute. After capture, set the repository `C7_PREFLIGHT_ENABLED` variable back to `false` and verify it. `C7_DEPLOY_ENABLED` and `C7_OPEN_ENABLED` remain absent or false. The later deployment preflight verifies the durable receipt plus fresh current-state checks without re-reading the expired LRO.
 
 ```powershell
 Invoke-Checked gh @('workflow','run','preflight-c7-fresh-staging.yml','--repo',$Repo,'--ref','master','-f',"reviewed_sha=$ReviewedSha",'-f',"confirm_project=$Project")

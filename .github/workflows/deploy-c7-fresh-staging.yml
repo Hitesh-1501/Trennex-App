@@ -25,9 +25,9 @@ jobs:
 
   fresh-staging:
     needs: validation
-    # Owner release gate: remove only after project provisioning, independent
-    # artifact provenance and effective IAM verification are reviewed.
-    if: false
+    # Repository variable defaults absent/false; owner enables only for the
+    # separately approved deployment window after release evidence is reviewed.
+    if: ${{ vars.C7_DEPLOY_ENABLED == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 120
     environment: c7-staging
