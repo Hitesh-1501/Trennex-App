@@ -39,6 +39,8 @@ jobs:
       FIREBASE_PROJECT_ID: trennex-c7-staging
       C7_RELEASE_SHA: ${{ inputs.reviewed_sha }}
       C7_RUN_ID: fresh_${{ github.run_id }}
+      C7_CREATION_OPERATION: ${{ vars.C7_CREATION_OPERATION }}
+      C7_PROVISIONING_PRINCIPAL: ${{ vars.C7_PROVISIONING_PRINCIPAL }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -58,6 +60,7 @@ jobs:
           npm ci --prefix functions --ignore-scripts --no-audit --no-fund
           npm ci --prefix deployment-toolchain --ignore-scripts --no-audit --no-fund
           node deployment-toolchain/scripts/c7-artifact.mjs
+          node deployment-toolchain/scripts/c7-fresh-package-safety.mjs
           node --test deployment-toolchain/scripts/c7-fresh-identity.test.mjs deployment-toolchain/scripts/c7-fresh-collector.test.mjs deployment-toolchain/scripts/c7-fresh-release-state.test.mjs
       - uses: google-github-actions/auth@v3
         with:
@@ -77,18 +80,24 @@ jobs:
           C7_OPERATION_ID: fresh_${{ github.run_id }}_close
         run: node deployment-toolchain/scripts/c7-fresh-bootstrap.mjs --mode close --project trennex-c7-staging --release-sha "$C7_RELEASE_SHA" --run-id "$C7_RUN_ID"
       - name: Deploy exact reviewed Rules, indexes, Storage Rules and Functions
-        run: node deployment-toolchain/node_modules/firebase-tools/lib/bin/firebase.js deploy --only firestore:rules,firestore:indexes,storage,functions --project trennex-c7-staging --non-interactive
+        run: |
+          node deployment-toolchain/scripts/c7-fresh-package-safety.mjs
+          node deployment-toolchain/node_modules/firebase-tools/lib/bin/firebase.js deploy --only firestore:rules,firestore:indexes,storage,functions --project trennex-c7-staging --non-interactive
       - name: Record deploy command completion without claiming artifact verification
         env:
           C7_OPERATION_ID: fresh_${{ github.run_id }}_deploy
         run: node deployment-toolchain/scripts/c7-fresh-deploy-receipt.mjs --mode record-deploy --project trennex-c7-staging --release-sha "$C7_RELEASE_SHA" --run-id "$C7_RUN_ID"
       - name: Independently verify deployed artifacts before data initialization
+        env:
+          C7_OPERATION_ID: fresh_${{ github.run_id }}_artifacts
         run: node deployment-toolchain/scripts/c7-fresh-deployed.mjs --project trennex-c7-staging --release-sha "$C7_RELEASE_SHA" --run-id "$C7_RUN_ID"
       - name: Initialize and reconcile empty C7 metrics and reviews
         env:
           C7_OPERATION_ID: fresh_${{ github.run_id }}_data
         run: node deployment-toolchain/scripts/c7-fresh-bootstrap.mjs --mode initialize-data --project trennex-c7-staging --release-sha "$C7_RELEASE_SHA" --run-id "$C7_RUN_ID"
       - name: Verify final readiness; checkout remains closed
+        env:
+          C7_OPERATION_ID: fresh_${{ github.run_id }}_ready
         run: node deployment-toolchain/scripts/c7-fresh-ready.mjs --project trennex-c7-staging --release-sha "$C7_RELEASE_SHA" --run-id "$C7_RUN_ID"
 
   # Checkout opening is a separate owner-approved operation and is never a

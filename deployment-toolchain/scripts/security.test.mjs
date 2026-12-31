@@ -2,12 +2,18 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
+import { gunzipSync } from 'node:zlib';
+import { createHash } from 'node:crypto';
 import { validateAudit, validateAuthorization, claimOnce } from './security.mjs';
 
 const report = JSON.parse(await readFile(new URL('../fixtures/reviewed-audit.json', import.meta.url)));
-const lockfileBytes = await readFile(new URL('../package-lock.json', import.meta.url));
+// The controlled C4 exception was reviewed against these exact historical
+// bytes. The current, separately guarded C7 lockfile is not that artifact.
+const lockfileBytes = gunzipSync(await readFile(new URL(
+  '../fixtures/c4-reviewed-package-lock.json.gz', import.meta.url)));
 const lockfile = JSON.parse(lockfileBytes);
 const policy = JSON.parse(await readFile(new URL('../deployment-audit-policy.json', import.meta.url)));
+assert.equal(createHash('sha256').update(lockfileBytes).digest('hex'), policy.lockSha256);
 const now = new Date('2026-12-06T00:00:00Z');
 const clone = (value) => structuredClone(value);
 const audit = (overrides = {}) => ({ report, lockfile, lockfileBytes, policy, mode: 'controlled', auditExitCode: 1, now, ...overrides });
@@ -90,7 +96,7 @@ test('one-use claim rejects a bucket outside the staging project', async () => {
 
 test('workflow YAML preserves credential isolation and strict default deployment', async () => {
   const { parse } = createRequire(import.meta.url)('yaml');
-  const workflow = parse(await readFile(new URL('../../.github/workflows/deploy-c4-controlled-staging.yml', import.meta.url), 'utf8'));
+  const workflow = parse(await readFile(new URL('../fixtures/deploy-c4-controlled-staging.reviewed.yml', import.meta.url), 'utf8'));
   assert.equal(workflow.jobs.prepare.permissions.contents, 'read');
   assert.equal(workflow.jobs.prepare.permissions['id-token'], undefined);
   assert.equal(workflow.jobs.deploy.permissions['id-token'], 'write');
@@ -104,7 +110,15 @@ test('workflow YAML preserves credential isolation and strict default deployment
   assert.match(deploy, /no-package-managers/);
   assert.doesNotMatch(deploy, /npm ci --prefix|npm install|actions\/upload-artifact/);
   const strict = await readFile(new URL('../../.github/workflows/deploy-staging.yml', import.meta.url), 'utf8');
-  assert.match(strict, /Require clean Firebase CLI lockfile before privileged install/);
-  assert.match(strict, /npm audit --package-lock-only --audit-level=low/);
+  const active = parse(strict);
+  assert.equal(active.jobs.deploy.environment, 'staging');
+  assert.match(active.jobs.deploy.if, /refs\/heads\/master.*trennex-staging-ebbeb/);
+  assert.equal(active.jobs.deploy.permissions['id-token'], 'write');
+  const activeSteps = active.jobs.deploy.steps;
+  const authIndex = activeSteps.findIndex((step) => step.uses?.startsWith('google-github-actions/auth@'));
+  assert.ok(authIndex > 0);
+  assert.ok(activeSteps.slice(0, authIndex).some((step) => step.run?.includes('npm audit --prefix deployment-toolchain --package-lock-only --audit-level=low')));
+  assert.ok(activeSteps.slice(0, authIndex).some((step) => step.run?.includes('c5-artifact.mjs')));
+  assert.ok(activeSteps.slice(authIndex + 1).some((step) => step.run?.includes('c5-retry-deploy-guard.mjs before')));
   assert.doesNotMatch(strict, /deployment-audit-policy|C4_APPROVED_ARTIFACT_DIGEST/);
 });

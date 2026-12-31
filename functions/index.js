@@ -1,6 +1,6 @@
-const { onCall, HttpsError } = require('firebase-functions/v2/https');
-const { onDocumentWritten } = require('firebase-functions/v2/firestore');
-const { onSchedule } = require('firebase-functions/v2/scheduler');
+const { onCall: firebaseOnCall, HttpsError } = require('firebase-functions/v2/https');
+const { onDocumentWritten: firebaseOnDocumentWritten } = require('firebase-functions/v2/firestore');
+const { onSchedule: firebaseOnSchedule } = require('firebase-functions/v2/scheduler');
 const { getFirestore, FieldValue, Timestamp } = require('firebase-admin/firestore');
 const { initializeApp } = require('firebase-admin/app');
 const { getAuth } = require('firebase-admin/auth');
@@ -30,6 +30,21 @@ const metricCertification = require('./admin/dashboard/order-metrics/metric-cert
 const checkoutAdmission = require('./admin/checkout-admission');
 const customerReviews = require('./customer/reviews/review-service');
 const adminReviews = require('./admin/reviews/review-service');
+
+// Fresh C7 has project-scoped runtime identities. C6, production and the
+// demo emulator retain their existing endpoint configuration.
+const freshProject = process.env.GCLOUD_PROJECT === 'trennex-c7-staging';
+if (freshProject && (process.env.FIRESTORE_EMULATOR_HOST
+    || process.env.FUNCTIONS_EMULATOR)) throw Error('FRESH_C7_LIVE_IDENTITY_IN_EMULATOR');
+const freshAccount = (role) => `c7-${role}@trennex-c7-staging.iam.gserviceaccount.com`;
+const onCall = (options, handler) => firebaseOnCall(freshProject ? {
+  ...options, serviceAccount: freshAccount(options.secrets?.length ? 'cursor' : 'runtime'),
+} : options, handler);
+const onDocumentWritten = (options, handler) => firebaseOnDocumentWritten(
+  freshProject ? { ...options, serviceAccount: freshAccount('runtime') } : options, handler);
+const onSchedule = (options, handler) => firebaseOnSchedule(
+  freshProject ? { ...options, serviceAccount: freshAccount('metric'),
+    ingressSettings: 'ALLOW_INTERNAL_ONLY' } : options, handler);
 
 function canonical(value) {
   if (Array.isArray(value)) return value.map(canonical);
