@@ -13,7 +13,7 @@ test('mutation and reconciliation accept only strict approved inputs', () => {
   assert.deepEqual(validation.mutation(input), input);
   assert.deepEqual(validation.reconciliation({ operationId: input.operationId }),
     { operationId: input.operationId });
-  for (const change of [{ action: 'MARK_SHIPPED' }, { expectedRevision: -1 },
+  for (const change of [{ action: 'MARK_CANCELLED' }, { expectedRevision: -1 },
     { expectedRevision: 1.5 }, { expectedRevision: Number.MAX_SAFE_INTEGER + 1 },
     { operationId: 'short' }, { orderId: 'bad/path' }, { actorUid: 'admin' }]) {
     assert.throws(() => validation.mutation({ ...input, ...change }), { code: 'invalid-argument' });
@@ -63,4 +63,8 @@ test('audit and recovery pair must agree on actor, hash, result and prior revisi
     { uid: 'admin', grantVersion: 1 }, input.operationId), { code: 'failed-precondition' });
   assert.throws(() => recovery.verifyPair(snap(audit), snap(result),
     { uid: 'admin', grantVersion: 0 }, input.operationId), { code: 'failed-precondition' });
+  const wrongStatus = { ...safe, status: 'SHIPPED' };
+  assert.throws(() => recovery.verifyPair(snap({ ...audit, result: wrongStatus }),
+    snap({ ...result, result: wrongStatus }),
+    { uid: 'admin', grantVersion: 1 }, input.operationId), { code: 'failed-precondition' });
 });

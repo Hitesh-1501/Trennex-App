@@ -30,6 +30,10 @@ data class ProductResponse(
     val newArrival: Boolean = false,
     val ratingAverage: Double = 0.0,
     val ratingCount: Int = 0,
+    val verifiedRatingAverage: Double = 0.0,
+    val verifiedRatingCount: Int = 0,
+    val reviewPageCursor: String? = null,
+    val reviewHasMore: Boolean = false,
 )
 
 data class CatalogVariantOption(

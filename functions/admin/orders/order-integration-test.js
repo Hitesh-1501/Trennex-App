@@ -62,7 +62,7 @@ async function main() {
     sku: 'SKU-A', name: 'Saree', quantity: 1, unitPriceMinor: 189900,
     unitMrpMinor: 349900, discountMinor: 160000, lineTotalMinor: 189900 });
   const detail = await api.getAdminOrder(request({ orderId: target.id }), services);
-  assert.deepEqual(detail.result.allowedActions, ['MARK_PACKED']);
+  assert.deepEqual(detail.result.allowedActions, ['MARK_PACKED', 'CANCEL_ORDER']);
   assert.equal(detail.result.order.shippingAddress.address, 'Private address');
   assert.equal(JSON.stringify(detail.result).includes('latitude'), false);
   const empty = await api.listAdminOrderEvents(request({ orderId: target.id }), services);

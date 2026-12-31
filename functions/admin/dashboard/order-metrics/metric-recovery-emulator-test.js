@@ -121,6 +121,7 @@ async function checkoutDuringInitialization() {
 
 async function initialization() {
   await initializeEmptyLedgers(db);
+  await require('../../checkout-admission-test-helper').openDemoAdmission(db);
   const old = Timestamp.fromDate(new Date('2025-01-01T23:59:59.000Z'));
   const newDay = Timestamp.fromDate(new Date('2025-01-02T00:00:01.000Z'));
   for (let i = 0; i < 26; i += 1)

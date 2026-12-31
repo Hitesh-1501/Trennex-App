@@ -31,10 +31,16 @@ const recoveryCertificateMode = process.argv.length === 3
   && process.argv[2] === '--recovery-certificate';
 const marketingMode = process.argv.length === 3 && process.argv[2] === '--marketing';
 const integrationMode = process.argv.length === 3 && process.argv[2] === '--integration';
+const webOrdersMode = process.argv.length === 3 && process.argv[2] === '--web-orders';
+const mutationMode = process.argv.length === 3 && process.argv[2] === '--mutations';
+const checkpointMode = process.argv.length === 3 && process.argv[2] === '--checkpoint';
+const resolutionMode = process.argv.length === 3 && process.argv[2] === '--resolution';
+const reviewMode = process.argv.length === 3 && process.argv[2] === '--reviews';
 if (process.argv.length !== 2 && !inventoryMode && !metricMode && !scheduledMode
     && !loadMode && !recoveryInitializationMode && !recoveryProcessorMode
     && !recoveryCertificateMode && !marketingMode && !integrationMode
-    && !preflightMissingMode)
+    && !preflightMissingMode && !webOrdersMode && !checkpointMode && !mutationMode
+    && !resolutionMode && !reviewMode)
   fail('Unsupported runner arguments.');
 if (!existsSync(secretPath)) fail('Local order cursor secret override is missing. Emulator not started.');
 const ignored = spawnSync('git', ['check-ignore', '-q', '--', 'functions/.secret.local'],
@@ -65,6 +71,11 @@ const command = inventoryMode
               ? 'node functions/admin/dashboard/order-metrics/metric-recovery-emulator-test.js certificate'
         : marketingMode ? 'node functions/admin/marketing/marketing-integration-test.js'
           : integrationMode ? 'node functions/integration-test.js'
+    : webOrdersMode ? 'node functions/admin/orders/web-order-service-emulator-test.js'
+    : checkpointMode ? 'node functions/admin/dashboard/order-metrics/staging-checkpoint-emulator-test.js'
+    : resolutionMode ? 'node functions/admin/orders/order-resolution-integration-test.js'
+    : reviewMode ? 'node functions/customer/reviews/review-emulator-test.js'
+    : mutationMode ? 'node functions/admin/orders/order-mutation-integration-test.js'
     : 'node functions/admin/orders/order-callable-integration-test.js';
 const isolatedConfig = path.join(os.tmpdir(), 'trennex-demo-emulator-cloudsdk');
 mkdirSync(isolatedConfig, { recursive: true });

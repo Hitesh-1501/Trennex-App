@@ -26,7 +26,8 @@ test('v1 and v2 original prices, quantity and missing revision project without f
   assert.equal(first.order.revision, 0);
   assert.equal(first.order.discountMinor, 160000);
   assert.equal(first.order.totalMinor, 189900);
-  assert.deepEqual(first.allowedActions, ['MARK_PACKED']);
+  assert.deepEqual(first.allowedActions, ['MARK_PACKED', 'CANCEL_ORDER']);
+  assert.equal(first.validForMutation, true);
   assert.deepEqual(first.order.shippingAddress,
     { address: 'Example street', flatNo: null, placeName: null, addressType: null });
   assert.equal(JSON.stringify(first).includes('latitude'), false);
@@ -40,7 +41,7 @@ test('v1 and v2 original prices, quantity and missing revision project without f
   assert.equal(second.order.totalMinor, 170910);
   assert.equal(second.order.promotionDiscountMinor, 18990);
   assert.equal(second.order.couponDiscountMinor, 0);
-  assert.deepEqual(second.allowedActions, ['MARK_PACKED']);
+  assert.deepEqual(second.allowedActions, ['MARK_PACKED', 'CANCEL_ORDER']);
 });
 
 test('incomplete historical order is read-only and unsafe records reject', () => {
@@ -48,6 +49,7 @@ test('incomplete historical order is read-only and unsafe records reject', () =>
   assert.equal(incomplete.order.totalMinor, null);
   assert.deepEqual(incomplete.allowedActions, []);
   assert.equal(incomplete.readOnlyReason, 'ORDER_NOT_ELIGIBLE');
+  assert.equal(incomplete.validForMutation, false);
   const packed = current({ ...orderData, status: 'PACKED', revision: 1 });
   assert.deepEqual(packed.allowedActions, []);
   for (const change of [{ revision: -1 }, { schemaVersion: 3 },
@@ -61,21 +63,35 @@ test('incomplete historical order is read-only and unsafe records reject', () =>
   assert.deepEqual(current({ ...orderData, shippedAt: now }).allowedActions, []);
 });
 
-test('only MARK_PACKED from matching confirmed revision is advisory', () => {
+test('each fulfillment action requires its exact prior status and revision', () => {
   const order = { status: 'CONFIRMED', revision: 0 };
   assert.deepEqual(policy.transition(order, true, 'MARK_PACKED', 0),
-    { allowed: true, nextStatus: 'PACKED', nextRevision: 1 });
+    { allowed: true, beforeStatus: 'CONFIRMED', nextStatus: 'PACKED',
+      summaryCode: 'ORDER_PACKED', nextRevision: 1 });
   assert.equal(policy.transition(order, true, 'MARK_SHIPPED', 0).allowed, false);
   assert.equal(policy.transition(order, true, 'MARK_PACKED', 1).reason, 'STALE_REVISION');
+  for (let i = 1; i < policy.STEPS.length; i += 1) {
+    const [before, action, after, code] = policy.STEPS[i];
+    const progressed = { status: before, revision: i, lastEventId: 'evt_prev' };
+    assert.deepEqual(policy.allowedActions(progressed, true),
+      before === 'PACKED' ? [action, 'CANCEL_ORDER'] : [action]);
+    assert.deepEqual(policy.transition(progressed, true, action, i),
+      { allowed: true, beforeStatus: before, nextStatus: after,
+        summaryCode: code, nextRevision: i + 1 });
+    assert.equal(policy.transition(progressed, true, action, i - 1).reason, 'STALE_REVISION');
+    assert.equal(policy.transition(progressed, true, 'MARK_PACKED', i).allowed, false);
+  }
+  assert.deepEqual(policy.allowedActions({ status: 'DELIVERED', revision: 5,
+    lastEventId: 'evt_prev' }, true), []);
   assert.deepEqual(policy.allowedActions({ ...order, cancellationRequestId: 'c' }, true), []);
   assert.deepEqual(policy.allowedActions({ ...order, lastEventId: 'e' }, true), []);
 });
 
 test('strict bounded requests and customer-safe event allowlist', () => {
-  assert.deepEqual(v.page({}, 'orders'), { status: null, placedFrom: null,
+  assert.deepEqual(v.page({}, 'orders'), { status: null, returnState: null, placedFrom: null,
     placedBefore: null, limit: 25, cursor: null });
   for (const input of [{ limit: 26 }, { limit: 0 }, { limit: 2.5 },
-    { status: 'CANCELLED' }, { placedFrom: '2026-01-01T00:00:00Z' },
+    { status: 'UNKNOWN' }, { placedFrom: '2026-01-01T00:00:00Z' },
     { placedFrom: '2026-01-02T00:00:00Z', placedBefore: '2026-01-01T00:00:00Z' },
     { placedFrom: '2025-01-01T00:00:00Z', placedBefore: '2026-12-17T00:00:00Z' },
     { search: 'person' }]) assert.throws(() => v.page(input, 'orders'));

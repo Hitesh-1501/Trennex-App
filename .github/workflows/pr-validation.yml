@@ -140,6 +140,8 @@ jobs:
         run: node deployment-toolchain/scripts/c7-artifact.mjs
       - name: Verify C7 source inventory and fail-closed regressions
         run: node --test deployment-toolchain/scripts/c7-artifact.test.mjs
+      - name: Verify C7 live guard and staging operator fail-closed logic
+        run: node --test deployment-toolchain/scripts/c7-live-artifact.test.mjs deployment-toolchain/scripts/c7-staging-operator.test.mjs
       - name: Verify C6 live deployment guard regressions without C6-only source assertion
         run: node --test --test-name-pattern='C5 or partial C6|C5 index baseline' deployment-toolchain/scripts/c6-artifact.test.mjs
       - name: Verify C5 deployment guard regressions without C5-only source assertion

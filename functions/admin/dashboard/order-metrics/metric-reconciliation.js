@@ -2,7 +2,8 @@
 
 const { FieldPath } = require('firebase-admin/firestore');
 const { LANES, VERSION, safe, add, checkContribution,
-  contribution, zero, applyTotals, receiptId } = require('./metric-policy');
+  checkMetricContribution, cancellationId, contribution,
+  zero, validateTotals, receiptId } = require('./metric-policy');
 const { validateHistorical } = require('./metric-initialization');
 
 const PAGE = 25;
@@ -14,7 +15,10 @@ function fresh(generation) {
   return { schemaVersion: VERSION, generation, phase: 'ORDERS', cursor: null,
     scannedOrders: 0, scannedContributions: 0, scannedReceipts: 0,
     issues: {}, expectedTotals: Array.from({ length: LANES }, zero),
-    expectedDays: {}, startIssued: null };
+    expectedDays: {}, startIssued: null,
+    baselineCancelledByLane: Array.from({ length: LANES }, () => 0),
+    placementContributionsByLane: Array.from({ length: LANES }, () => 0),
+    cancellationContributionsByLane: Array.from({ length: LANES }, () => 0) };
 }
 async function page(db, collection, cursor) {
   let query = db.collection(collection).orderBy(FieldPath.documentId()).limit(PAGE);
@@ -22,9 +26,25 @@ async function page(db, collection, cursor) {
   return query.get();
 }
 function same(a, b) { return Object.keys(zero()).every((key) => a[key] === b[key]); }
+function accumulate(before, item) {
+  const next = { ...before };
+  if (item.type !== 'CANCELLATION') {
+    next.placedCount = add(next.placedCount, 1);
+    next.placedValueMinor = add(next.placedValueMinor, item.totalMinor);
+  }
+  if (item.type === 'CANCELLATION' || item.cancelled) {
+    next.cancelledCount = add(next.cancelledCount, 1);
+    next.cancelledValueMinor = add(next.cancelledValueMinor, item.totalMinor);
+  }
+  return next;
+}
 async function step(db, state) {
   if (!state || state.schemaVersion !== VERSION
-      || !/^g[1-9][0-9]{0,5}$/.test(state.generation))
+      || !/^g[1-9][0-9]{0,5}$/.test(state.generation)
+      || !Array.isArray(state.placementContributionsByLane)
+      || state.placementContributionsByLane.length !== LANES
+      || !Array.isArray(state.cancellationContributionsByLane)
+      || state.cancellationContributionsByLane.length !== LANES)
     throw new Error('INVALID_RECONCILIATION_CHECKPOINT');
   const next = structuredClone(state);
   if (next.startIssued === null) {
@@ -46,8 +66,20 @@ async function step(db, state) {
         const registered = await db.doc(`orderMetricContributions/${order.id}`).get();
         if (!registered.exists) { issue(next, 'MISSING_CONTRIBUTION'); continue; }
         const item = checkContribution(registered.data(), order.id);
-        if (item.digest !== contribution({ ...fields, lane: item.lane,
+        if (item.digest !== contribution({ ...fields, cancelled: item.cancelled,
+          lane: item.lane,
           sequence: item.sequence }).digest) issue(next, 'CONFLICTING_CONTRIBUTION');
+        const deltaSnap = await db.doc(`orderMetricContributions/${cancellationId(order.id)}`).get();
+        if (fields.cancelled !== (item.cancelled || deltaSnap.exists))
+          issue(next, 'MISSING_OR_CONFLICTING_CANCELLATION');
+        if (item.cancelled && deltaSnap.exists) issue(next, 'DUPLICATE_CANCELLATION');
+        if (deltaSnap.exists) {
+          const delta = checkMetricContribution(deltaSnap.data(), deltaSnap.id);
+          if (delta.placementDigest !== item.digest
+              || delta.totalMinor !== item.totalMinor
+              || !delta.placedAt.isEqual(item.placedAt))
+            issue(next, 'CONFLICTING_CANCELLATION');
+        }
       } catch (error) { issue(next, /^[A-Z_]+$/.test(error.message)
         ? error.message : 'INVALID_ORDER'); }
     }
@@ -60,9 +92,17 @@ async function step(db, state) {
     for (const doc of snapshot.docs) {
       next.scannedContributions = add(next.scannedContributions, 1);
       try {
-        const item = checkContribution(doc.data(), doc.id);
-        const order = await db.doc(`orders/${doc.id}`).get();
+        const item = checkMetricContribution(doc.data(), doc.id);
+        const order = await db.doc(`orders/${item.orderId}`).get();
         if (!order.exists) issue(next, 'ORPHANED_CONTRIBUTION');
+        if (item.type === 'CANCELLATION') {
+          const placement = await db.doc(`orderMetricContributions/${item.orderId}`).get();
+          if (!placement.exists) { issue(next, 'MISSING_PLACEMENT_CONTRIBUTION'); continue; }
+          const baseline = checkContribution(placement.data(), item.orderId);
+          if (baseline.cancelled || baseline.digest !== item.placementDigest
+              || baseline.totalMinor !== item.totalMinor)
+            issue(next, 'CONFLICTING_CANCELLATION');
+        }
         const duplicate = await db.collection('orderMetricContributions')
           .where('lane', '==', item.lane).where('sequence', '==', item.sequence).limit(2).get();
         if (duplicate.size !== 1) issue(next, 'DUPLICATE_REGISTRATION');
@@ -70,12 +110,20 @@ async function step(db, state) {
           item.lane, item.sequence)}`).get();
         if (!receipt.exists) { issue(next, 'PENDING_CONTRIBUTION'); continue; }
         if (receipt.get('orderId') !== item.orderId
+            || (receipt.get('contributionId') ?? receipt.get('orderId')) !== doc.id
             || receipt.get('digest') !== item.digest
             || receipt.get('generation') !== next.generation)
           { issue(next, 'CONFLICTING_RECEIPT'); continue; }
-        next.expectedTotals[item.lane] = applyTotals(next.expectedTotals[item.lane], item);
+        next.expectedTotals[item.lane] = accumulate(next.expectedTotals[item.lane], item);
+        if (item.type === 'CANCELLATION') next.cancellationContributionsByLane[item.lane] = add(
+          next.cancellationContributionsByLane[item.lane], 1);
+        else next.placementContributionsByLane[item.lane] = add(
+          next.placementContributionsByLane[item.lane], 1);
+        if (item.schemaVersion === 1 && item.cancelled)
+          next.baselineCancelledByLane[item.lane] = add(
+            next.baselineCancelledByLane[item.lane], 1);
         const dayKey = `${item.day}_${item.lane}`;
-        next.expectedDays[dayKey] = applyTotals(next.expectedDays[dayKey] || zero(), item);
+        next.expectedDays[dayKey] = accumulate(next.expectedDays[dayKey] || zero(), item);
       } catch (error) { issue(next, /^[A-Z_]+$/.test(error.message)
         ? error.message : 'INVALID_CONTRIBUTION'); }
     }
@@ -89,13 +137,15 @@ async function step(db, state) {
       next.scannedReceipts = add(next.scannedReceipts, 1);
       const receipt = doc.data();
       if (receipt.generation !== next.generation) continue;
-      const item = await db.doc(`orderMetricContributions/${receipt.orderId}`).get();
+      const contributionId = receipt.contributionId ?? receipt.orderId;
+      const item = await db.doc(`orderMetricContributions/${contributionId}`).get();
       if (!item.exists) { issue(next, 'ORPHANED_RECEIPT'); continue; }
       try {
-        const checked = checkContribution(item.data(), receipt.orderId);
+        const checked = checkMetricContribution(item.data(), contributionId);
         if (checked.digest !== receipt.digest || checked.lane !== receipt.lane
             || checked.sequence !== receipt.sequence
-            || doc.id !== receiptId(next.generation, checked.lane, checked.sequence))
+          || checked.orderId !== receipt.orderId
+          || doc.id !== receiptId(next.generation, checked.lane, checked.sequence))
           issue(next, 'CONFLICTING_RECEIPT');
       } catch { issue(next, 'INVALID_RECEIPT'); }
     }
@@ -110,17 +160,27 @@ async function step(db, state) {
         db.doc(`orderMetricApplied/${next.generation}_${lane}`).get(),
       ]);
       const expected = next.expectedTotals[lane];
+      try { validateTotals(expected); } catch { issue(next, 'INVALID_METRIC_TOTALS'); }
       if (!counter.exists && !same(expected, zero())) issue(next, 'MISSING_METRIC_SHARD');
       else if (counter.exists && (counter.get('schemaVersion') !== VERSION
           || counter.get('generation') !== next.generation || counter.get('lane') !== lane
           || counter.get('day') !== null || counter.get('currency') !== 'INR'
           || !same(counter.data(), expected))) issue(next, 'COUNTER_DRIFT');
+      const placements = next.placementContributionsByLane[lane];
+      const cancellations = next.cancellationContributionsByLane[lane];
+      const baseline = next.baselineCancelledByLane[lane];
+      if (expected.placedCount !== placements
+          || expected.cancelledCount !== add(baseline, cancellations)
+          || cancellations > placements - baseline)
+        issue(next, 'CONTRIBUTION_COUNT_DRIFT');
       if (!applied.exists || applied.get('schemaVersion') !== VERSION
           || applied.get('generation') !== next.generation || applied.get('lane') !== lane
-          || applied.get('applied') !== expected.placedCount)
+          || applied.get('applied') !== add(placements, cancellations)
+          || applied.get('watermark') !== next.startIssued[lane])
         issue(next, 'APPLIED_LEDGER_DRIFT');
     }
     for (const [key, expected] of Object.entries(next.expectedDays)) {
+      try { validateTotals(expected); } catch { issue(next, 'INVALID_METRIC_TOTALS'); }
       const lane = Number(key.slice(11));
       const day = key.slice(0, 10);
       const snap = await db.doc(`orderMetricDays/${next.generation}_${day}/shards/${lane}`).get();

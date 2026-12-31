@@ -9,6 +9,7 @@ const { validRevision, openMutation, recordMutation } = require('./catalog-repos
 const { approvedImage, variantAfter, publishable } = require('./catalog-lifecycle');
 const { resolveApproved } = require('../media/media-repository');
 const { MAX_VARIANTS, variantState } = require('./product-repository');
+const reviewFence = require('../reviews/review-fence');
 
 function variantIdFor(uid, operationId) {
   return `var_${createHash('sha256').update(`${uid}:${operationId}`).digest('hex').slice(0, 20)}`;
@@ -132,10 +133,12 @@ async function mutateVariant(db, session, action, input, bucket) {
       revision: product.revision + 1, updatedAt: now };
     if (product.status === 'ACTIVE') publishable(parentAfter, state.activeCount);
     const response = { variant: detail(id, after), productRevision: parentAfter.revision };
+    const globalReviewFence = await reviewFence.readGlobal(tx, db, input.productId);
     for (const reservation of planned) tx.create(reservation.ref, reservation.data);
     if (newInventory) tx.create(inventoryRef, newInventory);
     tx.set(variantRef, after);
     tx.set(productRef, parentAfter);
+    reviewFence.bumpGlobal(tx, globalReviewFence);
     recordMutation(tx, db, session, 'variant', action, input, opened.requestHash,
       id, before, after, response);
     return response;

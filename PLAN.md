@@ -1,5 +1,62 @@
 # TrenNex plan
 
+## C7.8A fresh staging direction
+
+The owner selected a separate provisional `trennex-c7-staging` project for C7 acceptance. Local bootstrap, environment mapping and disabled workflow preparation are in progress. The older C6-to-C7 in-place path remains deferred and fail closed. Complete independent artifact/IAM evidence, synthetic lifecycle tests and owner-approved provisioning before any deployment or checkout opening. See `C7_8A_FRESH_STAGING_IMPLEMENTATION.md`.
+
+> **C7.8 final architecture review:** Old C6 checkout coverage is still unproved. A creation trigger alone cannot certify a paged historical scan because a delayed random-ID C6 order may land behind its cursor before trigger delivery. C7 attestation also has a post-rollout C6 inventory dependency. Both staging workflows remain disabled; no deployment is authorized. See the C7.8 runbook.
+
+## C7.8 continuation — local integration available, release blocked
+
+Use the explicit `demo-trennex` normal Web/Android modes for owner-assisted local testing. Bounded verified review reconciliation and return rollback have local emulator evidence. Global review inventory and certification, the old C6 writer barrier, trusted post-deployment evidence and attestations, controlled Functions rollout, hosted CI, Android device testing and staging acceptance remain C7.8 work. Both staging jobs remain disabled; C7 and Milestone C are open. See the C7.8 report and runbook.
+
+## C7.8 local integration checkpoint — release blocked
+
+The local review flow now uses one bounded order-level eligibility callable for up to 50 purchased items, Android product detail pages through published reviews, and the C7 source guard records 88 exact exports. The post-release artifact guard rejects operator-supplied JSON as untrusted evidence. C7.8 is not complete: the old C6 writer barrier, trusted attestations, independent live collector, verified rating reconciliation and reviewed Functions rollout remain open. The staging workflows stay disabled. See `C7_8_FINAL_INTEGRATION_AND_VERIFICATION.md` and the runbook.
+
+
+## C7.7 trusted Admin review moderation — local implementation
+
+Scoped Admin review list/detail/moderation/reconciliation, atomic public projections and separate verified rating accounting, return-triggered hiding, Web review management and Android bounded public review display are implemented locally. The C7.7 report records exact verification and remaining gates. C7.8 still owns consolidated device/browser acceptance, hosted Node 22 and the deferred staging release infrastructure; C7 remains open.
+
+## C7.6 trusted customer reviews — local implementation
+
+The backend now binds one private pending review to a delivered purchased order item, with callable-only eligibility, submission, own-review and exact-operation reconciliation. Android adds order-detail review entry and recovery state; review images remain disabled because no customer review media pipeline exists. Legacy public reviews are untouched. The C7.6 report records local verification and remaining gaps. C7.7 moderation and C7.8 consolidated device/browser acceptance and staging release remain open.
+
+## C7.5 local implementation — locally verified
+
+Cancellation before shipment, delivered-order return requests and decisions, physical receipt, conditional stock restoration and simulated refund summaries are implemented in the trusted backend, Android and Web Admin. A versioned cancellation contribution preserves the original placement contribution and passes through the materialized metric processor and certification path. The exact local results and remaining gates are recorded in `C7_5_CANCELLATION_RETURNS_AND_SIMULATED_REFUNDS_IMPLEMENTATION.md`. C7.6 and C7.7 remain open; C7.8 retains consolidated UI/device acceptance and release work. Earlier checkpoints below are historical.
+
+## C7.4 local implementation checkpoint
+
+The trusted order lifecycle now supports PACKED → SHIPPED → IN_TRANSIT → OUT_FOR_DELIVERY → DELIVERED with atomic events, audit evidence and exact operation recovery. The Android order detail reads own-order simulated tracking from Firestore. C7.4 local verification is recorded in `C7_4_SHIPMENT_TRACKING_AND_DELIVERY_IMPLEMENTATION.md`. C7.5–C7.7 remain next functional milestones; C7.8 owns consolidated device and browser acceptance, remaining release infrastructure and approved staging deployment. Historical checkpoints below retain their original dates and meaning.
+
+## Current C7 development sequence — owner revision
+
+Complete C7 functional milestones before consolidated testing and staging release: C7.4 shipment, tracking and delivery; C7.5 cancellation, returns and simulated refunds; C7.6 trusted customer reviews; C7.7 Admin review moderation; then C7.8 Android integration, consolidated verification, remaining release infrastructure, approved staging deployment, metrics migration and final owner acceptance. Maintain the C7 source manifest and milestone-level automated tests through C7.4–C7.7. This checkpoint starts none of those features.
+
+The checkout admission gate and staging operators remain in source for local development. Both incomplete C7 staging workflow jobs are disabled. The old C6 writer barrier, attestation producers, complete live artifact validation and Functions deployment phase are deferred to C7.8 and are not complete. Demo emulator fixtures explicitly initialize admission for synthetic checkouts; production authorization remains unchanged. See `C7_STAGING_RELEASE_IMPLEMENTATION_AND_VERIFICATION.md` for the earlier local implementation record.
+
+
+## Prior C7 staging release implementation — local only
+
+The owner-approved checkout admission gate, bounded staging metric operator, durable reconciliation checkpoint adapter, C7 source/live guards, manual workflow skeletons, Rules and emulator tests are implemented locally. This does not authorize or complete deployment. The deployed C6 writer barrier, release attestation producer, complete live artifact verification and C7 Functions deployment phase remain release blockers. See `C7_STAGING_RELEASE_IMPLEMENTATION_AND_VERIFICATION.md`. C7 and Milestone C remain open; C7.4 has not started.
+
+
+## C7.3.4/C7.3.5 Web packing checkpoint — conditional
+
+Final local Web regression passed 355 tests, skipped 2 emulator-only tests and failed 0 after explicit actor-isolation coverage. Functional implementation and automated local verification are complete for the authorized C7.3.4/C7.3.5 scope. Manual browser, hosted Node 22 and staging gates remain open; the fail-closed unresolved-journal capacity policy awaits owner acceptance. Backend production source remains unchanged.
+
+The Web Admin locally adds guarded MARK_PACKED confirmation and a bounded durable recovery journal. The backend repository receives test-only emulator orchestration and documentation; actual Web SDK service/Zod integration passed against guarded `demo-trennex` emulators. Manual browser UI and authenticated browser workflows, hosted Node 22 CI and staging acceptance remain pending. C7.4 has not started. Previous checkpoints below are historical.
+
+## Current C7.3 position — Web Orders read UI
+
+The Web Admin locally implements C7.3.2 protected listing and C7.3.3 read-only detail/PACKED timeline against the existing five C7.2 callable contracts. This backend repository has documentation-only changes for this step; Functions, Rules, indexes, deployment configuration and Android functional source are unchanged. C7.3.4–C7.3.5 and staging acceptance remain open. See the Web Admin C7.3.2 and C7.3.3 reports; earlier checkpoints below are historical.
+
+## Current C7.3 position — Web API foundation
+
+C7.3.1 is a local Web Admin contract/service/query foundation for the five existing C7.2 order callables. No backend business logic, Android behavior or order UI was added. The listing, detail/timeline, packing/recovery UI and consolidated verification remain C7.3.2–C7.3.5; staging deployment remains separately gated.
+
 ## Latest local position — C7.2.5 verification
 
 The approved transactional outbox, materialized order metrics and dashboard v3 are implemented locally. Targeted recovery emulator checks have passed without a new functional defect; C7.2 local technical closure is recommended pending owner approval. A future staging sequence must initialize issuer ledgers behind an old-writer barrier before activating the new checkout writer, then reconcile, process and certify coverage. Hosted Node 22, Pub/Sub delivery, browser visual, egress isolation and staging acceptance remain separate gates. No staging action or C7.3 is authorized. See `C7_2_5_TRUSTED_DASHBOARD_METRICS_AND_FINAL_VERIFICATION.md`; C7.2/C7/Milestone C remain open.

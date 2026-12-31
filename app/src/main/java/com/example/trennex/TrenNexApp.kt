@@ -13,6 +13,7 @@ import com.example.trennex.utils.wishlist.WishListStore
 import com.example.trennex.R
 import com.google.android.libraries.places.api.Places
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.FirebaseApp
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreSettings
 import com.google.firebase.firestore.MemoryCacheSettings
@@ -22,6 +23,16 @@ import com.google.firebase.storage.FirebaseStorage
 class TrenNexApp: Application(){
     override fun onCreate() {
         super.onCreate()
+        if (BuildConfig.BUILD_TYPE == "c7Staging") {
+            val selected = FirebaseApp.initializeApp(this)
+                ?: error("C7 staging Firebase configuration is unavailable")
+            check(selected.options.projectId == "trennex-c7-staging"
+                && BuildConfig.APPLICATION_ID == "com.example.trennex.c7staging"
+                && !BuildConfig.USE_FIREBASE_EMULATORS
+                && !BuildConfig.USE_FIREBASE_AUTH_EMULATOR) {
+                "C7 staging Firebase project or application identity mismatch"
+            }
+        }
         AppCheckRuntime.initialize(this)
         configureFirebaseEmulators()
         AppAnalytics.initialize(this)

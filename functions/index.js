@@ -1,6 +1,6 @@
-const { onCall, HttpsError } = require('firebase-functions/v2/https');
-const { onDocumentWritten } = require('firebase-functions/v2/firestore');
-const { onSchedule } = require('firebase-functions/v2/scheduler');
+const { onCall: firebaseOnCall, HttpsError } = require('firebase-functions/v2/https');
+const { onDocumentWritten: firebaseOnDocumentWritten } = require('firebase-functions/v2/firestore');
+const { onSchedule: firebaseOnSchedule } = require('firebase-functions/v2/scheduler');
 const { getFirestore, FieldValue, Timestamp } = require('firebase-admin/firestore');
 const { initializeApp } = require('firebase-admin/app');
 const { getAuth } = require('firebase-admin/auth');
@@ -27,6 +27,24 @@ const couponRepository = require('./admin/marketing/coupon-repository');
 const metricRegistration = require('./admin/dashboard/order-metrics/metric-registration');
 const metricProcessor = require('./admin/dashboard/order-metrics/metric-processor');
 const metricCertification = require('./admin/dashboard/order-metrics/metric-certification');
+const checkoutAdmission = require('./admin/checkout-admission');
+const customerReviews = require('./customer/reviews/review-service');
+const adminReviews = require('./admin/reviews/review-service');
+
+// Fresh C7 has project-scoped runtime identities. C6, production and the
+// demo emulator retain their existing endpoint configuration.
+const freshProject = process.env.GCLOUD_PROJECT === 'trennex-c7-staging';
+if (freshProject && (process.env.FIRESTORE_EMULATOR_HOST
+    || process.env.FUNCTIONS_EMULATOR)) throw Error('FRESH_C7_LIVE_IDENTITY_IN_EMULATOR');
+const freshAccount = (role) => `c7-${role}@trennex-c7-staging.iam.gserviceaccount.com`;
+const onCall = (options, handler) => firebaseOnCall(freshProject ? {
+  ...options, serviceAccount: freshAccount(options.secrets?.length ? 'cursor' : 'runtime'),
+} : options, handler);
+const onDocumentWritten = (options, handler) => firebaseOnDocumentWritten(
+  freshProject ? { ...options, serviceAccount: freshAccount('runtime') } : options, handler);
+const onSchedule = (options, handler) => firebaseOnSchedule(
+  freshProject ? { ...options, serviceAccount: freshAccount('metric'),
+    ingressSettings: 'ALLOW_INTERNAL_ONLY' } : options, handler);
 
 function canonical(value) {
   if (Array.isArray(value)) return value.map(canonical);
@@ -49,6 +67,30 @@ initializeApp();
 const db = getFirestore();
 const REGION = 'asia-south1';
 const ORDER_CURSOR_HMAC_KEY = defineSecret('ORDER_CURSOR_HMAC_KEY');
+for (const name of ['listAdminReviews']) {
+  exports[name] = onCall({ region: REGION, maxInstances: 2, concurrency: 10,
+    timeoutSeconds: 30, secrets: [ORDER_CURSOR_HMAC_KEY] },
+  (request) => adminReviews.list(request, { auth: getAuth(), db,
+    cursorSecret: () => ORDER_CURSOR_HMAC_KEY.value() }));
+}
+for (const [name, method] of Object.entries({
+  getAdminReview: 'get', moderateAdminReview: 'mutate',
+  reconcileAdminReviewOperation: 'reconcile',
+})) {
+  exports[name] = onCall({ region: REGION, maxInstances: 2, concurrency: 10,
+    timeoutSeconds: 30 }, (request) => adminReviews[method](request, { auth: getAuth(), db }));
+}
+for (const [name, method] of Object.entries({
+  getCustomerReviewEligibility: 'eligibility',
+  getCustomerOrderReviewEligibility: 'batchEligibility',
+  getCustomerPurchasedItemReview: 'own',
+  submitCustomerReview: 'submit',
+  reconcileCustomerReviewSubmission: 'reconcile',
+})) {
+  exports[name] = onCall({ region: REGION, maxInstances: 2, concurrency: 10,
+    timeoutSeconds: 30 }, (request) => customerReviews[method](request,
+    { auth: getAuth(), db }));
+}
 exports.processOrderMetricContributions = onSchedule({
   schedule: 'every 5 minutes', region: REGION, maxInstances: 1,
   timeoutSeconds: 60,
@@ -87,6 +129,13 @@ exports.getAdminOrder = onCall({ region: REGION, maxInstances: 2, concurrency: 1
   timeoutSeconds: 30 },
 (request) => orders.getAdminOrder(request, { auth: getAuth(), db }));
 for (const name of ['transitionAdminOrder', 'reconcileAdminOrderOperation']) {
+  exports[name] = onCall({ region: REGION, maxInstances: 2, concurrency: 10,
+    timeoutSeconds: 30 },
+  (request) => orders[name](request, { auth: getAuth(), db }));
+}
+for (const name of ['resolveAdminOrder', 'reconcileAdminOrderResolution',
+  'resolveCustomerOrder', 'reconcileCustomerOrderResolution',
+  'getCustomerOrderResolution']) {
   exports[name] = onCall({ region: REGION, maxInstances: 2, concurrency: 10,
     timeoutSeconds: 30 },
   (request) => orders[name](request, { auth: getAuth(), db }));
@@ -282,6 +331,10 @@ exports.createOrder = onCall({ region: REGION }, async (request) => {
     }
     if (checkout.status !== 'PENDING' || ![1, 2].includes(checkout.schemaVersion)) {
       throw new HttpsError('failed-precondition', 'This checkout request is unavailable.');
+    }
+    try { await checkoutAdmission.requireOpen(transaction, db); }
+    catch {
+      throw new HttpsError('unavailable', 'Checkout is temporarily unavailable. Keep this request for retry.');
     }
     if (checkout.schemaVersion === 2 && (!Number.isSafeInteger(checkout.acceptedTotalMinor)
         || checkout.acceptedTotalMinor < 0)) {

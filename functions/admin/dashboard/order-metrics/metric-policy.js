@@ -50,6 +50,45 @@ function checkContribution(value, orderId) {
   if (value.digest !== checked.digest) throw new Error('CONTRIBUTION_DIGEST_MISMATCH');
   return checked;
 }
+// A cancellation is a second immutable contribution in the same issuer lane.
+// Existing placement documents and receipts retain their v1 identity/digest.
+function cancellationId(orderId) {
+  if (typeof orderId !== 'string' || !ID.test(orderId)) throw new Error('INVALID_ORDER_ID');
+  return `cnl_${createHash('sha256').update(orderId).digest('hex').slice(0, 32)}`;
+}
+function cancellationDigest(fields) {
+  return createHash('sha256').update(JSON.stringify([
+    2, 'CANCELLATION', fields.orderId, fields.placementDigest,
+    fields.placedAt.seconds, fields.placedAt.nanoseconds,
+    fields.cancelledAt.seconds, fields.cancelledAt.nanoseconds,
+    fields.day, fields.totalMinor, fields.currency, fields.lane, fields.sequence,
+  ])).digest('hex');
+}
+function cancellation(fields) {
+  const { orderId, placementDigest, placedAt, cancelledAt, totalMinor,
+    currency, lane, sequence } = fields;
+  if (!ID.test(orderId ?? '') || lane !== laneFor(orderId)
+      || !safe(sequence) || sequence < 1 || !safe(totalMinor)
+      || currency !== 'INR' || !/^[a-f0-9]{64}$/.test(placementDigest ?? '')
+      || !(cancelledAt instanceof Timestamp)) throw new Error('INVALID_CANCELLATION');
+  const day = dayFor(placedAt);
+  if (fields.day !== undefined && fields.day !== day) throw new Error('INVALID_DAY');
+  const result = { schemaVersion: 2, type: 'CANCELLATION', orderId,
+    placementDigest, placedAt, cancelledAt, day, totalMinor, currency,
+    lane, sequence };
+  return { ...result, digest: cancellationDigest(result) };
+}
+function checkCancellation(value, id) {
+  if (id !== cancellationId(value?.orderId) || value?.schemaVersion !== 2
+      || value?.type !== 'CANCELLATION') throw new Error('INVALID_CANCELLATION');
+  const checked = cancellation(value);
+  if (checked.digest !== value.digest) throw new Error('CANCELLATION_DIGEST_MISMATCH');
+  return checked;
+}
+function checkMetricContribution(value, id) {
+  return value?.schemaVersion === 2 ? checkCancellation(value, id)
+    : checkContribution(value, id);
+}
 function zero() { return { placedCount: 0, placedValueMinor: 0,
   cancelledCount: 0, cancelledValueMinor: 0 }; }
 function validateTotals(value) {
@@ -62,6 +101,12 @@ function validateTotals(value) {
 }
 function applyTotals(before, item) {
   validateTotals(before);
+  if (item.type === 'CANCELLATION') return validateTotals({
+    placedCount: before.placedCount,
+    placedValueMinor: before.placedValueMinor,
+    cancelledCount: add(before.cancelledCount, 1),
+    cancelledValueMinor: add(before.cancelledValueMinor, item.totalMinor),
+  });
   return validateTotals({
     placedCount: add(before.placedCount, 1),
     placedValueMinor: add(before.placedValueMinor, item.totalMinor),
@@ -76,4 +121,6 @@ function receiptId(generation, lane, sequence) {
 }
 
 module.exports = { LANES, VERSION, GENERATION, safe, add, laneFor, dayFor,
-  contribution, checkContribution, zero, validateTotals, applyTotals, receiptId };
+  contribution, checkContribution, cancellationId, cancellation,
+  checkCancellation, checkMetricContribution, zero, validateTotals,
+  applyTotals, receiptId };

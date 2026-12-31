@@ -4,7 +4,8 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { Timestamp } = require('firebase-admin/firestore');
 const { contribution, checkContribution, applyTotals, zero, laneFor,
-  dayFor, receiptId } = require('./metric-policy');
+  dayFor, receiptId, cancellationId, cancellation,
+  checkMetricContribution } = require('./metric-policy');
 
 test('UTC placement bucket is stable across midnight and digest is deterministic', () => {
   const before = Timestamp.fromDate(new Date('2026-12-17T23:59:59.999Z'));
@@ -19,6 +20,27 @@ test('UTC placement bucket is stable across midnight and digest is deterministic
   assert.deepEqual(checkContribution(item, orderId), item);
   assert.throws(() => checkContribution({ ...item, totalMinor: 1251 }, orderId),
     /CONTRIBUTION_DIGEST_MISMATCH/);
+});
+test('versioned cancellation delta preserves placement counts and original UTC bucket', () => {
+  const orderId = 'cancel_policy_1';
+  const placedAt = Timestamp.fromDate(new Date('2026-12-17T23:59:59Z'));
+  const cancelledAt = Timestamp.fromDate(new Date('2026-12-18T00:00:01Z'));
+  const placement = contribution({ orderId, placedAt, totalMinor: 170910,
+    currency: 'INR', sourceSchemaVersion: 2, lane: laneFor(orderId), sequence: 1 });
+  const delta = cancellation({ orderId, placedAt, cancelledAt,
+    placementDigest: placement.digest, totalMinor: placement.totalMinor,
+    currency: 'INR', lane: placement.lane, sequence: 2 });
+  assert.equal(delta.day, '2026-12-17');
+  assert.equal(delta.schemaVersion, 2);
+  assert.equal(delta.type, 'CANCELLATION');
+  assert.deepEqual(checkMetricContribution(delta, cancellationId(orderId)), delta);
+  assert.deepEqual(applyTotals(applyTotals(zero(), placement), delta), {
+    placedCount: 1, placedValueMinor: 170910,
+    cancelledCount: 1, cancelledValueMinor: 170910,
+  });
+  assert.throws(() => checkMetricContribution({ ...delta, totalMinor: 1 },
+    cancellationId(orderId)), /CANCELLATION_DIGEST_MISMATCH/);
+  assert.throws(() => applyTotals(zero(), delta), /INVALID_METRIC_TOTALS/);
 });
 
 test('cancelled history preserves original placement value exactly once in totals', () => {

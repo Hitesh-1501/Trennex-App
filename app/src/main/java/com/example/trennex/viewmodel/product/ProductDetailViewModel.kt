@@ -21,6 +21,8 @@ import kotlinx.coroutines.TimeoutCancellationException
 
 class ProductDetailViewModel : ViewModel(){
     private val repository = ProductRepository()
+    suspend fun loadPublicReviewPage(productId: String, cursor: String?) =
+        repository.loadPublicReviewPage(productId, cursor)
     private val marketingRepository = MarketingRepository()
     private val _priceQuote = MutableStateFlow<CheckoutQuote?>(null)
     val priceQuote: StateFlow<CheckoutQuote?> = _priceQuote.asStateFlow()

@@ -12,6 +12,7 @@ const { movementId } = require('./inventory-checkout');
 const { codeHash } = require('../marketing/coupon-repository');
 const { buildDashboard } = require('../dashboard/dashboard-service');
 const { initializeEmptyLedgers } = require('../dashboard/order-metrics/metric-initialization');
+const { openDemoAdmission } = require('../checkout-admission-test-helper');
 
 const projectId = 'demo-trennex';
 const host = process.env.TRENNEX_FUNCTIONS_EMULATOR_HOST || '127.0.0.1:5001';
@@ -30,6 +31,7 @@ async function main() {
   initializeApp({ projectId });
   const db = getFirestore();
   await initializeEmptyLedgers(db);
+  await openDemoAdmission(db);
   const auth = getAuth();
   const services = { db, auth: {
     verifyIdToken: async () => ({ uid: 'inventory-admin', trennexRole: 'admin' }),

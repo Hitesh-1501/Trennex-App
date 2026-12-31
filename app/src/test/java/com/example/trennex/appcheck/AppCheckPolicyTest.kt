@@ -14,6 +14,21 @@ class AppCheckPolicyTest {
         assertEquals(AppCheckProvider.PLAY_INTEGRITY, AppCheckPolicy.select(staging()))
     }
 
+    @Test fun freshC7StagingIsIsolatedAndNeverUsesDebugOrEmulators() {
+        val fresh = staging().copy(buildType = "c7Staging",
+            projectId = "trennex-c7-staging",
+            packageName = "com.example.trennex.c7staging")
+        assertEquals(AppCheckProvider.PLAY_INTEGRITY, AppCheckPolicy.select(fresh))
+        assertEquals(AppCheckProvider.PLAY_INTEGRITY,
+            AppCheckPolicy.select(fresh.copy(stagingDebugApproved = true)))
+        assertEquals(AppCheckProvider.NONE,
+            AppCheckPolicy.select(fresh.copy(projectId = "trennex-staging-ebbeb")))
+        assertEquals(AppCheckProvider.NONE,
+            AppCheckPolicy.select(fresh.copy(packageName = "com.example.trennex")))
+        assertEquals(AppCheckProvider.NONE,
+            AppCheckPolicy.select(fresh.copy(usesEmulators = true)))
+    }
+
     @Test fun localAndCiDemoNeverAttestToLiveFirebase() {
         assertEquals(AppCheckProvider.NONE, AppCheckPolicy.select(staging().copy(
             projectId = "demo-trennex", usesEmulators = true)))

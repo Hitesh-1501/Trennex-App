@@ -1,0 +1,15 @@
+{
+  "project_info": {
+    "project_number": "123456789",
+    "project_id": "demo-trennex",
+    "storage_bucket": "demo-trennex.firebasestorage.app"
+  },
+  "client": [{
+    "client_info": {
+      "mobilesdk_app_id": "1:123456789:android:demo123456789",
+      "android_client_info": { "package_name": "com.example.trennex.demo" }
+    },
+    "api_key": [{ "current_key": "demo-local-only" }]
+  }],
+  "configuration_version": "1"
+}

@@ -15,15 +15,19 @@ data class AppCheckEnvironment(
 /** Build and actual Firebase configuration must agree. No remote flag can select a provider. */
 object AppCheckPolicy {
     fun select(environment: AppCheckEnvironment): AppCheckProvider {
-        if (environment.buildType != "staging"
-            || environment.projectId != "trennex-staging-ebbeb"
-            || environment.packageName != "com.example.trennex"
+        val approvedStaging = environment.buildType == "staging"
+            && environment.projectId == "trennex-staging-ebbeb"
+            && environment.packageName == "com.example.trennex"
+        val approvedC7 = environment.buildType == "c7Staging"
+            && environment.projectId == "trennex-c7-staging"
+            && environment.packageName == "com.example.trennex.c7staging"
+        if ((!approvedStaging && !approvedC7)
             || !environment.firebaseApplicationId.orEmpty()
                 .matches(Regex("1:[0-9]+:android:[A-Za-z0-9]+"))
             || environment.usesEmulators || environment.usesAuthEmulator
         ) return AppCheckProvider.NONE
 
-        return if (environment.stagingDebugApproved) AppCheckProvider.DEBUG
+        return if (approvedStaging && environment.stagingDebugApproved) AppCheckProvider.DEBUG
             else AppCheckProvider.PLAY_INTEGRITY
     }
 }

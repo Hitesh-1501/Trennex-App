@@ -6,10 +6,16 @@ import android.content.Context
 import android.os.Bundle
 import android.view.View
 import android.widget.Toast
+import android.widget.TextView
+import android.widget.Button
+import android.widget.EditText
+import android.widget.LinearLayout
+import android.widget.RatingBar
 import androidx.appcompat.app.AlertDialog
 import androidx.core.widget.addTextChangedListener
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
+import androidx.fragment.app.viewModels
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
@@ -24,6 +30,13 @@ import com.example.trennex.ui.main.MainActivity
 import com.example.trennex.ui.main.ToolBarType
 import com.example.trennex.utils.CurrencyFormator
 import com.example.trennex.viewmodel.cart.CartViewModel
+import com.example.trennex.viewmodel.order.OrderTrackingViewModel
+import com.example.trennex.viewmodel.order.TrackingState
+import com.example.trennex.viewmodel.order.CustomerReviewViewModel
+import com.example.trennex.viewmodel.order.CustomerReviewsState
+import com.example.trennex.ui.profile.model.OrderTrackingContract
+import com.google.firebase.auth.FirebaseAuth
+import java.text.DateFormat
 import kotlinx.coroutines.launch
 
 class OrderDetailsFragment : Fragment(R.layout.fragment_order_details) {
@@ -33,6 +46,12 @@ class OrderDetailsFragment : Fragment(R.layout.fragment_order_details) {
 
     private val args: OrderDetailsFragmentArgs by navArgs()
     private val viewModel: CartViewModel by activityViewModels()
+    private val trackingViewModel: OrderTrackingViewModel by viewModels()
+    private val reviewViewModel: CustomerReviewViewModel by viewModels()
+    private val authListener = FirebaseAuth.AuthStateListener {
+        trackingViewModel.refresh(args.orderId)
+        reviewViewModel.refresh(args.orderId)
+    }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
@@ -42,7 +61,213 @@ class OrderDetailsFragment : Fragment(R.layout.fragment_order_details) {
 
         bindOrderData()
         observeUserData()
+        observeTracking()
+        observeResolution()
+        observeReviews()
         setupListeners()
+    }
+
+    override fun onStart() {
+        super.onStart()
+        FirebaseAuth.getInstance().addAuthStateListener(authListener)
+    }
+
+    override fun onStop() {
+        FirebaseAuth.getInstance().removeAuthStateListener(authListener)
+        super.onStop()
+    }
+
+    private fun observeTracking() {
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                trackingViewModel.state.collect { state ->
+                    binding.layoutTrackingEvents.removeAllViews()
+                    binding.btnRetryTracking.visibility = if (state == TrackingState.Error) View.VISIBLE else View.GONE
+                    when (state) {
+                        TrackingState.Loading -> {
+                            binding.tvTrackingStatus.text = getString(R.string.tracking_loading)
+                            binding.tvTrackingReference.text = ""
+                        }
+                        TrackingState.Error -> {
+                            binding.tvTrackingStatus.text = getString(R.string.tracking_error)
+                            binding.tvTrackingReference.text = ""
+                        }
+                        is TrackingState.Ready -> {
+                            val tracking = state.tracking
+                            binding.tvTrackingStatus.text = getString(R.string.tracking_current_status,
+                                OrderTrackingContract.statusLabel(tracking.status))
+                            binding.tvTrackingReference.text = when {
+                                tracking.simulatedReference != null -> getString(R.string.tracking_simulated_reference, tracking.simulatedReference)
+                                tracking.legacy -> getString(R.string.tracking_legacy)
+                                else -> getString(R.string.tracking_no_shipment)
+                            }
+                            val resolutionLines = listOfNotNull(
+                                tracking.returnState?.let { "Return: ${OrderTrackingContract.statusLabel(it)}" },
+                                tracking.simulatedRefundStatus?.let { status ->
+                                    getString(R.string.order_simulated_refund,
+                                        status.replace('_', ' ').lowercase(),
+                                        "%.2f".format((tracking.simulatedRefundEligibleMinor ?: 0L) / 100.0))
+                                })
+                            if (resolutionLines.isNotEmpty()) binding.tvTrackingReference.text =
+                                listOf(binding.tvTrackingReference.text.toString(),
+                                    *resolutionLines.toTypedArray()).joinToString("\n")
+                            binding.btnCancelOrder.visibility = if (
+                                "CANCEL_ORDER" in tracking.allowedResolutionActions &&
+                                !tracking.legacy && !trackingViewModel.resolution.value.pending
+                            ) View.VISIBLE else View.GONE
+                            binding.btnRequestReturn.visibility = if (
+                                "REQUEST_RETURN" in tracking.allowedResolutionActions &&
+                                !tracking.legacy && !trackingViewModel.resolution.value.pending
+                            ) View.VISIBLE else View.GONE
+                            if (tracking.events.isEmpty()) {
+                                binding.layoutTrackingEvents.addView(trackingText(getString(R.string.tracking_no_events)))
+                            } else {
+                                tracking.events.forEach { event ->
+                                    val time = DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT)
+                                        .format(event.occurredAt.toDate())
+                                    binding.layoutTrackingEvents.addView(trackingText(
+                                        getString(R.string.tracking_event, OrderTrackingContract.statusLabel(event.type), time)
+                                    ))
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private fun observeResolution() {
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                trackingViewModel.resolution.collect { state ->
+                    binding.tvResolutionNotice.visibility = if (state.notice == null) View.GONE else View.VISIBLE
+                    binding.tvResolutionNotice.text = state.notice
+                    binding.btnCheckResolution.visibility = if (state.pending) View.VISIBLE else View.GONE
+                    binding.btnCheckResolution.isEnabled = !state.busy
+                    val ready = (trackingViewModel.state.value as? TrackingState.Ready)?.tracking
+                    binding.btnCancelOrder.visibility = if (!state.pending && !state.busy &&
+                        ready?.allowedResolutionActions?.contains("CANCEL_ORDER") == true) View.VISIBLE else View.GONE
+                    binding.btnRequestReturn.visibility = if (!state.pending && !state.busy &&
+                        ready?.allowedResolutionActions?.contains("REQUEST_RETURN") == true) View.VISIBLE else View.GONE
+                }
+            }
+        }
+    }
+
+    private fun confirmResolution(action: String) {
+        val choices = if (action == "CANCEL_ORDER")
+            listOf("Changed my mind" to "CHANGED_MIND", "Order mistake" to "ORDER_MISTAKE",
+                "Other" to "OTHER")
+        else listOf("Damaged" to "DAMAGED", "Wrong item" to "WRONG_ITEM",
+            "Not as described" to "NOT_AS_DESCRIBED", "Other" to "OTHER")
+        var selected = -1
+        val dialog = AlertDialog.Builder(requireContext())
+            .setTitle(if (action == "CANCEL_ORDER") "Cancel this order?" else "Request a return?")
+            .setMessage("Choose a reason and confirm. The trusted service checks eligibility again.")
+            .setSingleChoiceItems(choices.map { it.first }.toTypedArray(), -1) { _, index ->
+                selected = index
+            }
+            .setNegativeButton("Keep order", null)
+            .setPositiveButton("Confirm", null)
+            .create()
+        dialog.setOnShowListener {
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                if (selected < 0) return@setOnClickListener
+                trackingViewModel.submit(args.orderId, action, choices[selected].second)
+                dialog.dismiss()
+            }
+        }
+        dialog.show()
+    }
+
+    private fun trackingText(value: String) = TextView(requireContext()).apply {
+        text = value
+        textSize = 14f
+        setPadding(0, 8, 0, 8)
+        contentDescription = value
+    }
+
+    private fun observeReviews() {
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                reviewViewModel.state.collect { state ->
+                    val area = binding.layoutCustomerReviews
+                    area.removeAllViews()
+                    area.addView(trackingText("Purchase reviews").apply { textSize = 18f })
+                    when (state) {
+                        CustomerReviewsState.Loading -> area.addView(trackingText("Loading review eligibility…"))
+                        CustomerReviewsState.Unavailable -> {
+                            area.addView(trackingText("Review status unavailable."))
+                            area.addView(Button(requireContext()).apply {
+                                text = "Retry review status"
+                                setOnClickListener { reviewViewModel.refresh(args.orderId) }
+                            })
+                        }
+                        is CustomerReviewsState.Ready -> {
+                            area.addView(Button(requireContext()).apply {
+                                text = "Refresh review status"
+                                setOnClickListener { reviewViewModel.refresh(args.orderId) }
+                            })
+                            state.items.forEach { item ->
+                            area.addView(trackingText(item.name))
+                            item.notice?.let { area.addView(trackingText(it)) }
+                            if (item.eligible && !item.pending && !item.busy) {
+                                area.addView(Button(requireContext()).apply {
+                                    text = "Write review"
+                                    setOnClickListener { showReviewDialog(item.itemId, item.name) }
+                                })
+                            }
+                            if (item.pending) area.addView(Button(requireContext()).apply {
+                                text = "Check review status"
+                                isEnabled = !item.busy
+                                setOnClickListener { reviewViewModel.reconcile(item.itemId) }
+                            })
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private fun showReviewDialog(itemId: String, name: String) {
+        val context = requireContext()
+        val form = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(32, 16, 32, 0)
+        }
+        val stars = RatingBar(context).apply {
+            numStars = 5; stepSize = 1f; rating = 0f
+            contentDescription = "Rating from one to five stars"
+        }
+        val title = EditText(context).apply {
+            hint = "Title (optional)"; maxLines = 1
+            filters = arrayOf(android.text.InputFilter.LengthFilter(120))
+        }
+        val text = EditText(context).apply {
+            hint = "Review text"; minLines = 3; maxLines = 6
+            filters = arrayOf(android.text.InputFilter.LengthFilter(2000))
+        }
+        form.addView(stars); form.addView(title); form.addView(text)
+        val dialog = AlertDialog.Builder(context).setTitle("Review $name")
+            .setMessage("Verified purchase reviews are reviewed before publication. Images are unavailable.")
+            .setView(form).setNegativeButton("Cancel", null)
+            .setPositiveButton("Submit", null).create()
+        dialog.setOnShowListener {
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                try {
+                    com.example.trennex.ui.profile.model.CustomerReviewContract.content(
+                        stars.rating.toInt(), title.text.toString(), text.text.toString())
+                    reviewViewModel.submit(itemId, stars.rating.toInt(),
+                        title.text.toString(), text.text.toString())
+                    dialog.dismiss()
+                } catch (_: Exception) {
+                    text.error = "Enter a rating and plain review text (up to 2,000 characters)."
+                }
+            }
+        }
+        dialog.show()
     }
 
     private fun bindOrderData() {
@@ -122,8 +347,12 @@ class OrderDetailsFragment : Fragment(R.layout.fragment_order_details) {
         binding.btnCopyOrderIdBottom.setOnClickListener(copyAction)
 
         binding.btnTrackOrder.setOnClickListener {
-            Toast.makeText(requireContext(), "Order is on the way!", Toast.LENGTH_SHORT).show()
+            trackingViewModel.refresh(args.orderId)
         }
+        binding.btnRetryTracking.setOnClickListener { trackingViewModel.refresh(args.orderId) }
+        binding.btnCancelOrder.setOnClickListener { confirmResolution("CANCEL_ORDER") }
+        binding.btnRequestReturn.setOnClickListener { confirmResolution("REQUEST_RETURN") }
+        binding.btnCheckResolution.setOnClickListener { trackingViewModel.reconcile(args.orderId) }
 
         binding.btnShopMore.setOnClickListener {
             findNavController().navigate(R.id.homeFragment)

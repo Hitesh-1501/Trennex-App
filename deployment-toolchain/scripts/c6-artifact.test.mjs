@@ -25,20 +25,20 @@ const indexes = (overrides) => ({ status: 'success', result: {
   fieldOverrides: overrides,
 } });
 
-test('exact C6 source, C5 preservation and explicit delta hashes match', async () => {
-  const current = await observed();
-  compare(current, c6);
-  assert.equal(current.exports.length, 68);
-  assert.equal(current.indexes.length, 36);
-  assert.equal(current.fieldOverrides.length, 5);
-  assert.equal(current.reviewedDeltas.length, Object.keys(reviewedReasons).length);
-  assert.equal(c5.exports.every((name) => current.exports.includes(name)), true);
-  assert.throws(() => compare({ ...current, files: {
-    ...current.files, 'firestore.rules': '0'.repeat(64) } }, c6), /manifest/);
-  assert.throws(() => compare({ ...current, exports: current.exports.slice(1) }, c6), /manifest/);
-  assert.throws(() => compare({ ...current, c5BaselineSha256: '0'.repeat(64) }, c6), /manifest/);
-  assert.throws(() => compare({ ...current, files: {
-    ...current.files, unexpected: '0'.repeat(64) } }, c6), /manifest/);
+test('historical C6 fixture is exact and current C7 source remains blocked', async () => {
+  await assert.rejects(observed(), /C6 index inventory differs/);
+  compare(c6, c6);
+  assert.equal(c6.exports.length, 68);
+  assert.equal(c6.indexes.length, 36);
+  assert.equal(c6.fieldOverrides.length, 5);
+  assert.equal(c6.reviewedDeltas.length, Object.keys(reviewedReasons).length);
+  assert.equal(c5.exports.every((name) => c6.exports.includes(name)), true);
+  assert.throws(() => compare({ ...c6, files: {
+    ...c6.files, 'firestore.rules': '0'.repeat(64) } }, c6), /manifest/);
+  assert.throws(() => compare({ ...c6, exports: c6.exports.slice(1) }, c6), /manifest/);
+  assert.throws(() => compare({ ...c6, c5BaselineSha256: '0'.repeat(64) }, c6), /manifest/);
+  assert.throws(() => compare({ ...c6, files: {
+    ...c6.files, unexpected: '0'.repeat(64) } }, c6), /manifest/);
 });
 
 test('C5 or partial C6 staging functions may resume; missing, unknown and drift fail', () => {

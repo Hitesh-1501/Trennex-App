@@ -3,6 +3,7 @@ package com.example.trennex.repository.product
 import com.example.trennex.BuildConfig
 import com.example.trennex.data.model.CategoryApiResponse
 import com.example.trennex.data.model.ProductResponse
+import com.example.trennex.data.model.ReviewResponse
 import com.example.trennex.data.model.catalog.CatalogCategory
 import com.example.trennex.data.model.catalog.CatalogDocumentMapper
 import com.example.trennex.data.model.catalog.CatalogProduct
@@ -78,7 +79,16 @@ class ProductRepository(
                 val product = catalogDocument.toCatalogProduct()
                 if (product != null) {
                     val variants = loadVariants(catalogDocument)
-                    return product.toProductResponse(variants)
+                    val (verifiedAverage, verifiedCount) =
+                        PublicReviewMapper.verifiedRating(catalogDocument.get("verifiedReviewRating"))
+                    val reviewPage = loadPublicReviewPage(catalogDocument.id, null)
+                    return product.toProductResponse(variants).copy(
+                        reviews = reviewPage.reviews,
+                        reviewPageCursor = reviewPage.cursor,
+                        reviewHasMore = reviewPage.hasMore,
+                        verifiedRatingCount = verifiedCount,
+                        verifiedRatingAverage = verifiedAverage,
+                    )
                 }
             }
 
@@ -90,6 +100,23 @@ class ProductRepository(
             if (BuildConfig.USE_OWN_CATALOG_ONLY) throw error
             RetrofitInstance.api.getProductDetail(id)
         }
+    }
+
+    data class PublicReviewPage(val reviews: List<ReviewResponse>, val cursor: String?,
+        val hasMore: Boolean)
+
+    suspend fun loadPublicReviewPage(productId: String, cursor: String?): PublicReviewPage {
+        require(productId.matches(Regex("[A-Za-z0-9_-]{1,128}")))
+        require(cursor == null || cursor.matches(Regex("[A-Za-z0-9_-]{1,128}")))
+        val base = firestore.collection(PRODUCTS).document(productId).collection("reviews")
+            .whereEqualTo("status", "PUBLISHED")
+            .orderBy(com.google.firebase.firestore.FieldPath.documentId())
+        val query = if (cursor == null) base else base.startAfter(cursor)
+        val documents = query.limit(26).get().await().documents
+        val page = documents.take(25)
+        return PublicReviewPage(page.mapNotNull { document ->
+            PublicReviewMapper.review(document.id, document.data.orEmpty())
+        }, page.lastOrNull()?.id, documents.size > 25)
     }
 
     suspend fun getCategory(): List<CategoryApiResponse> {

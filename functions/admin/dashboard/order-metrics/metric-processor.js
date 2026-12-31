@@ -2,6 +2,7 @@
 
 const { FieldValue, FieldPath } = require('firebase-admin/firestore');
 const { LANES, GENERATION, VERSION, safe, add, checkContribution,
+  checkMetricContribution,
   zero, validateTotals, applyTotals, receiptId } = require('./metric-policy');
 
 const MAX_PER_RUN = 80;
@@ -11,7 +12,8 @@ const WATERMARK_STEP = 20;
 
 function counter(ref, snap, generation, lane, expected, day = null) {
   if (!snap.exists) {
-    if (expected.placedCount !== 0) throw new Error('MISSING_METRIC_SHARD');
+    if (Object.keys(zero()).some((key) => expected[key] !== 0))
+      throw new Error('MISSING_METRIC_SHARD');
     return zero();
   }
   const data = snap.data();
@@ -37,12 +39,12 @@ function ledger(snap, generation, lane) {
 function expectedFrom(data) {
   return Object.fromEntries(Object.keys(zero()).map((key) => [key, data[key]]));
 }
-async function processOne(db, generation, orderId, now = Date.now()) {
-  const contributionRef = db.doc(`orderMetricContributions/${orderId}`);
+async function processOne(db, generation, contributionId, now = Date.now()) {
+  const contributionRef = db.doc(`orderMetricContributions/${contributionId}`);
   return db.runTransaction(async (tx) => {
     const contributionSnap = await tx.get(contributionRef);
     if (!contributionSnap.exists) throw new Error('MISSING_CONTRIBUTION');
-    const item = checkContribution(contributionSnap.data(), orderId);
+    const item = checkMetricContribution(contributionSnap.data(), contributionId);
     const generationRef = db.doc(`orderMetricGenerations/${generation}`);
     const issuedRef = db.doc(`orderMetricIssued/${item.lane}`);
     const appliedRef = db.doc(`orderMetricApplied/${generation}_${item.lane}`);
@@ -50,6 +52,14 @@ async function processOne(db, generation, orderId, now = Date.now()) {
     const totalRef = db.doc(`orderMetricTotals/${generation}/shards/${item.lane}`);
     const dailyRef = db.doc(`orderMetricDays/${generation}_${item.day}/shards/${item.lane}`);
     const dayMarkerRef = db.doc(`orderMetricDayMarkers/${generation}_${item.day}_${item.lane}`);
+    const placementRef = item.type === 'CANCELLATION'
+      ? db.doc(`orderMetricContributions/${item.orderId}`) : null;
+    const placementSnap = placementRef ? await tx.get(placementRef) : null;
+    if (placementRef && !placementSnap.exists) throw new Error('MISSING_PLACEMENT_CONTRIBUTION');
+    const placement = placementSnap ? checkContribution(placementSnap.data(), item.orderId) : null;
+    const placementReceiptRef = item.type === 'CANCELLATION'
+      ? db.doc(`orderMetricReceipts/${receiptId(generation, item.lane,
+        placement.sequence)}`) : null;
     const [genSnap, issuedSnap, appliedSnap, receiptSnap, totalSnap, dailySnap, dayMarkerSnap] =
       await Promise.all([generationRef, issuedRef, appliedRef, receiptRef,
         totalRef, dailyRef, dayMarkerRef].map((ref) => tx.get(ref)));
@@ -61,9 +71,25 @@ async function processOne(db, generation, orderId, now = Date.now()) {
     if (!issuedSnap.exists || issued.schemaVersion !== VERSION
         || issued.lane !== item.lane || !safe(issued.issued)
         || item.sequence > issued.issued) throw new Error('UNREGISTERED_CONTRIBUTION');
+    if (item.type === 'CANCELLATION') {
+      const placementReceipt = await tx.get(placementReceiptRef);
+      if (placement.cancelled || placement.digest !== item.placementDigest
+          || placement.totalMinor !== item.totalMinor
+          || !placement.placedAt.isEqual(item.placedAt)
+          || placement.lane !== item.lane || placement.sequence >= item.sequence
+          || !placementReceipt.exists
+          || placementReceipt.get('schemaVersion') !== VERSION
+          || placementReceipt.get('generation') !== generation
+          || placementReceipt.get('lane') !== item.lane
+          || placementReceipt.get('sequence') !== placement.sequence
+          || placementReceipt.get('orderId') !== item.orderId
+          || placementReceipt.get('digest') !== placement.digest)
+        throw new Error('PLACEMENT_NOT_APPLIED');
+    }
     if (receiptSnap.exists) {
       const receipt = receiptSnap.data();
-      if (receipt.generation !== generation || receipt.orderId !== orderId
+      if (receipt.generation !== generation || receipt.orderId !== item.orderId
+          || (receipt.contributionId ?? receipt.orderId) !== contributionId
           || receipt.digest !== item.digest || receipt.lane !== item.lane
           || receipt.sequence !== item.sequence) throw new Error('CONFLICTING_RECEIPT');
       return 'ALREADY_APPLIED';
@@ -102,7 +128,9 @@ async function processOne(db, generation, orderId, now = Date.now()) {
     const days = Object.fromEntries(Object.entries(applied.days)
       .filter(([day]) => day >= recentCutoff));
     if (recent) days[item.day] = nextDaily;
-    tx.create(receiptRef, { schemaVersion: VERSION, generation, orderId,
+    tx.create(receiptRef, { schemaVersion: item.schemaVersion, generation,
+      orderId: item.orderId,
+      ...(item.type === 'CANCELLATION' ? { contributionId, type: 'CANCELLATION' } : {}),
       digest: item.digest, lane: item.lane, sequence: item.sequence,
       appliedAt: FieldValue.serverTimestamp() });
     tx.set(totalRef, { schemaVersion: VERSION, generation, lane: item.lane,
@@ -139,11 +167,13 @@ async function advanceLane(db, generation, lane) {
       if (record.generation !== generation || record.lane !== lane
           || record.sequence !== sequence || typeof record.orderId !== 'string')
         throw new Error('INVALID_RECEIPT');
-      const itemSnap = await tx.get(db.doc(`orderMetricContributions/${record.orderId}`));
+      const contributionId = record.contributionId ?? record.orderId;
+      const itemSnap = await tx.get(db.doc(`orderMetricContributions/${contributionId}`));
       if (!itemSnap.exists) throw new Error('ORPHANED_RECEIPT');
-      const item = checkContribution(itemSnap.data(), record.orderId);
+      const item = checkMetricContribution(itemSnap.data(), contributionId);
       if (item.lane !== lane || item.sequence !== sequence
-          || item.digest !== record.digest) throw new Error('INVALID_RECEIPT');
+          || item.digest !== record.digest || item.orderId !== record.orderId)
+        throw new Error('INVALID_RECEIPT');
       watermark = sequence;
     }
     if (watermark !== applied.watermark) tx.update(appliedRef, { watermark });
@@ -169,7 +199,7 @@ async function discoverLane(db, generation, lane, cap, process = processOne) {
     catch (error) {
       const code = /^[A-Z_]+$/.test(error.message) ? error.message : 'PROCESSING_UNAVAILABLE';
       await db.doc(`orderMetricFailures/${generation}_${doc.id}`).set({
-        schemaVersion: VERSION, generation, orderId: doc.id, code,
+        schemaVersion: VERSION, generation, contributionId: doc.id, code,
         updatedAt: FieldValue.serverTimestamp(),
       });
       results.push({ id: doc.id, state: 'FAILED', code });

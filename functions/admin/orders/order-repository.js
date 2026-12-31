@@ -7,6 +7,7 @@ const cursor = require('./order-cursor');
 function orderQuery(db, input) {
   let query = db.collection('orders');
   if (input.status) query = query.where('status', '==', input.status);
+  if (input.returnState) query = query.where('returnState', '==', input.returnState);
   if (input.placedFrom) query = query.where('placedAt', '>=', Timestamp.fromDate(new Date(input.placedFrom)))
     .where('placedAt', '<', Timestamp.fromDate(new Date(input.placedBefore)));
   return query.orderBy('placedAt', 'desc').orderBy(FieldPath.documentId(), 'desc');
@@ -40,7 +41,9 @@ async function get(db, orderId) {
     const second = await ref.get();
     if (!second.exists) throw new OrderError('aborted');
     if (version(first) !== version(second)) continue;
-    return detailProjection(second, items.docs);
+    const { validForMutation: _validForMutation, ...publicDetail } =
+      detailProjection(second, items.docs);
+    return publicDetail;
   }
   throw new OrderError('aborted');
 }

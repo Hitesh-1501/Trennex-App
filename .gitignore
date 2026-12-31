@@ -18,6 +18,8 @@ local.properties
 # Project-specific Firebase and signing credentials
 app/google-services.json
 app/src/*/google-services.json
+# Public, synthetic Firebase identity used only by the demo build variant.
+!app/src/demo/google-services.json
 gha-creds-*.json
 *.jks
 *.keystore
