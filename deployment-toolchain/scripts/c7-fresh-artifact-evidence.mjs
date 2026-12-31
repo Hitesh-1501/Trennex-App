@@ -117,6 +117,20 @@ export function validateFreshEffectiveIam(analysis, approvedPrincipals) {
   return true;
 }
 
+export function resolveFreshWriterPrincipals(principals,
+  provisioningPrincipal = process.env.C7_PROVISIONING_PRINCIPAL) {
+  if (!Array.isArray(principals) || principals.length === 0
+      || principals.includes('user:${C7_PROVISIONING_PRINCIPAL}')
+        && !/^[A-Za-z0-9._+-]+@[A-Za-z0-9.-]+$/.test(provisioningPrincipal || ''))
+    throw Error('C7_FRESH_WRITER_IDENTITY_UNVERIFIED');
+  const resolved = principals.map((value) => value === 'user:${C7_PROVISIONING_PRINCIPAL}'
+    ? `user:${provisioningPrincipal}` : value);
+  if (resolved.some((value) => !/^(?:user|serviceAccount):[A-Za-z0-9._+-]+@[A-Za-z0-9.-]+$/.test(value))
+      || new Set(resolved).size !== resolved.length)
+    throw Error('C7_FRESH_WRITER_IDENTITY_UNVERIFIED');
+  return resolved;
+}
+
 function allowedUrl(url) {
   const target = new URL(url);
   const path = target.pathname;
@@ -150,19 +164,22 @@ function allowedUrl(url) {
 }
 
 export async function collectFreshEffectiveIam(get, project, projectNumber,
-  approvedWriterPrincipals = config.approvedWriterPrincipals) {
+  approvedWriterPrincipals = config.approvedWriterPrincipals,
+  provisioningPrincipal = process.env.C7_PROVISIONING_PRINCIPAL) {
   if (project?.projectId !== FRESH_PROJECT || project.name !== `projects/${projectNumber}`
       || !/^[1-9][0-9]*$/.test(projectNumber || '')
       || (project.parent !== undefined && project.parent !== null
         && !/^organizations\/[1-9][0-9]*$/.test(project.parent)))
     throw Error('C7_FRESH_IAM_SCOPE_UNVERIFIED');
   const scope = project.parent || `projects/${projectNumber}`;
+  const approved = resolveFreshWriterPrincipals(approvedWriterPrincipals,
+    provisioningPrincipal);
   const analyses = [];
   for (const [permission, resource, allowed] of [
     ...['datastore.entities.create', 'datastore.entities.update',
       'datastore.entities.delete'].map((permission) => [permission,
       `//firestore.googleapis.com/projects/${projectNumber}/databases/(default)`,
-      approvedWriterPrincipals]),
+      approved]),
     ['secretmanager.versions.access',
       `//secretmanager.googleapis.com/${root}/secrets/ORDER_CURSOR_HMAC_KEY`,
       [`serviceAccount:c7-cursor@${FRESH_PROJECT}.iam.gserviceaccount.com`]],

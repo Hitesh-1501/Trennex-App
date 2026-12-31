@@ -35,6 +35,7 @@ jobs:
     env:
       GCLOUD_PROJECT: trennex-c7-staging
       FIREBASE_PROJECT_ID: trennex-c7-staging
+      C7_PROVISIONING_PRINCIPAL: ${{ vars.C7_PROVISIONING_PRINCIPAL }}
       C7_OPERATION_ID: open_${{ github.run_id }}
     steps:
       - uses: actions/checkout@v7

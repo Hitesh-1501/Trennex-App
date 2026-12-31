@@ -34,6 +34,8 @@ const fixedFiles = [
   'deployment-toolchain/scripts/c7-fresh-release-state.mjs',
   'deployment-toolchain/scripts/c7-fresh-release-state.test.mjs',
   'deployment-toolchain/scripts/c7-fresh-bootstrap.mjs',
+  'deployment-toolchain/scripts/c7-fresh-preflight-receipt.mjs',
+  'deployment-toolchain/scripts/c7-fresh-preflight-receipt.test.mjs',
   'deployment-toolchain/scripts/c7-fresh-bootstrap-emulator-test.mjs',
   'deployment-toolchain/scripts/c7-fresh-synthetic-fixture.mjs',
   'deployment-toolchain/scripts/c7-fresh-synthetic-fixture.test.mjs',

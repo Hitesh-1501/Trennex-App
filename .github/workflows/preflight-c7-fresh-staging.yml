@@ -1,0 +1,67 @@
+name: Capture fresh C7 project creation evidence
+
+on:
+  workflow_dispatch:
+    inputs:
+      reviewed_sha:
+        description: Exact reviewed master commit SHA
+        required: true
+        type: string
+      confirm_project:
+        description: Type trennex-c7-staging
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: firebase-staging-deploy
+  cancel-in-progress: false
+
+jobs:
+  capture:
+    # Repository variable defaults absent/false. The protected environment and
+    # dedicated WIF identity remain mandatory when the owner opens the window.
+    if: ${{ vars.C7_PREFLIGHT_ENABLED == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: c7-staging
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      GCLOUD_PROJECT: trennex-c7-staging
+      FIREBASE_PROJECT_ID: trennex-c7-staging
+      C7_CREATION_OPERATION: ${{ vars.C7_CREATION_OPERATION }}
+      C7_PROVISIONING_PRINCIPAL: ${{ vars.C7_PROVISIONING_PRINCIPAL }}
+      C7_OPERATION_ID: capture_${{ github.run_id }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.reviewed_sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - name: Verify exact master and source before credentials
+        shell: bash
+        run: |
+          test "${{ github.ref }}" = refs/heads/master
+          test "${{ github.sha }}" = "${{ inputs.reviewed_sha }}"
+          test "$(git rev-parse HEAD)" = "${{ inputs.reviewed_sha }}"
+          test "${{ inputs.confirm_project }}" = trennex-c7-staging
+          npm ci --prefix functions --ignore-scripts --no-audit --no-fund
+          npm ci --prefix deployment-toolchain --ignore-scripts --no-audit --no-fund
+          node deployment-toolchain/scripts/c7-artifact.mjs
+          node deployment-toolchain/scripts/c7-fresh-package-safety.mjs
+      - uses: google-github-actions/auth@v3
+        with:
+          project_id: trennex-c7-staging
+          workload_identity_provider: ${{ vars.C7_STAGING_PREFLIGHT_WIF_PROVIDER }}
+          service_account: ${{ vars.C7_STAGING_PREFLIGHT_SERVICE_ACCOUNT }}
+      - name: Capture immutable fresh creation receipt only
+        env:
+          C7_RUN_ID: capture_${{ github.run_id }}
+        run: node deployment-toolchain/scripts/c7-fresh-bootstrap.mjs --mode capture-preflight --project trennex-c7-staging --release-sha "${{ inputs.reviewed_sha }}" --run-id "$C7_RUN_ID"

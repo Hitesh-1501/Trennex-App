@@ -27,7 +27,10 @@ export function validateFreshCreationProof(project, operation, auditEntries,
       || now - created < 0 || now - created > 3 * 60 * 60 * 1000
       || !principalPattern.test(provisioningPrincipal || '')
       || !/^[0-9a-f]{40}$/.test(releaseSha || '')
-      || workflowRef !== 'Hitesh-1501/Trennex-App/.github/workflows/deploy-c7-fresh-staging.yml@refs/heads/master'
+      || ![
+        'Hitesh-1501/Trennex-App/.github/workflows/deploy-c7-fresh-staging.yml@refs/heads/master',
+        'Hitesh-1501/Trennex-App/.github/workflows/preflight-c7-fresh-staging.yml@refs/heads/master',
+      ].includes(workflowRef)
       || !Array.isArray(auditEntries))
     throw Error('C7_FRESH_CREATION_PROVENANCE_UNVERIFIED');
   const belongs = (entry) => {
@@ -55,8 +58,8 @@ export function validateFreshCreationProof(project, operation, auditEntries,
 }
 
 /** Read-only actual-parent/project Admin Activity query. Incomplete pages fail.
- * The project must be provisioned and bootstrapped in the same short window
- * because the Resource Manager creation operation is short lived. */
+ * The protected capture runs in the short-lived creation-operation window;
+ * later deployment verifies its durable receipt and current platform state. */
 export function authenticatedFreshAudit({ fetchImpl = fetch,
   auth = new GoogleAuth({ scopes: ['https://www.googleapis.com/auth/cloud-platform'] }) } = {}) {
   return async (parent, createdAt) => {

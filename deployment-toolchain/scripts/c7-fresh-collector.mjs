@@ -21,6 +21,8 @@ const allowedPaths = new Map([
 export function validateFreshPlatform(value, releaseSha, now = Date.now()) {
   if (!RELEASE_SHA.test(releaseSha || '') || value?.projectId !== FRESH_PROJECT
       || value?.state !== 'ACTIVE' || !/^[0-9]+$/.test(value.projectNumber || '')
+      || (value.projectParent !== undefined && value.projectParent !== null
+        && !/^organizations\/[1-9][0-9]*$/.test(value.projectParent))
       || !Number.isFinite(Date.parse(value.createTime || ''))
       || Date.parse(value.createTime) > now
       || now - Date.parse(value.createTime) > 90 * 24 * 60 * 60 * 1000
@@ -33,6 +35,7 @@ export function validateFreshPlatform(value, releaseSha, now = Date.now()) {
     throw Error('C7_FRESH_PLATFORM_NOT_PRISTINE');
   return createHash('sha256').update(JSON.stringify({ releaseSha,
     projectId: value.projectId, projectNumber: value.projectNumber,
+    projectParent: value.projectParent || null,
     projectCreateTime: value.createTime, creationProof: value.creationProof,
     effectiveIamDigest: value.effectiveIamDigest,
     database: value.database,
@@ -86,6 +89,7 @@ export async function collectFreshPlatform(get, releaseSha, {
   if (functions.nextPageToken || services.nextPageToken)
     throw Error('C7_FRESH_INVENTORY_UNBOUNDED');
   const evidence = { projectId: project.projectId, projectNumber: project.name?.split('/').at(-1),
+    projectParent: project.parent || null,
     state: project.state, createTime: project.createTime, creationProof,
     effectiveIamDigest: effectiveIam.digest, database: {
       name: database.name, locationId: database.locationId,

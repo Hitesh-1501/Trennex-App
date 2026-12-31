@@ -6,6 +6,9 @@ import { assertFreshExecution, parseFreshArgs, FRESH_PROJECT }
   from './c7-fresh-identity.mjs';
 import { authenticatedFreshGet, collectFreshPlatform }
   from './c7-fresh-collector.mjs';
+import { authenticatedFreshArtifactGet } from './c7-fresh-artifact-evidence.mjs';
+import { captureFreshPreflight, verifyFreshPreflight }
+  from './c7-fresh-preflight-receipt.mjs';
 import { transition, inspect, exactReplay } from './c7-fresh-release-state.mjs';
 
 const require = createRequire(new URL('../../functions/package.json', import.meta.url));
@@ -17,7 +20,7 @@ const reconciliation = require('./admin/dashboard/order-metrics/metric-reconcili
 const { certify } = require('./admin/dashboard/order-metrics/metric-certification.js');
 const reviews = require('./admin/reviews/review-global-reconciliation.js');
 
-const CONTROL_COLLECTIONS = new Set(['c7FreshRelease', 'c7FreshReleaseOperations',
+const CONTROL_COLLECTIONS = new Set(['c7FreshPreflight', 'c7FreshRelease', 'c7FreshReleaseOperations',
   'checkoutAdmission', 'checkoutAdmissionOperations', 'orderMetricIssued',
   'orderMetricApplied', 'orderMetricGenerations', 'orderMetricControl',
   'orderMetricCertificates', 'reviewGlobalReconciliation']);
@@ -30,10 +33,16 @@ export async function assertEmptyBusiness(db, allowControl = false) {
   const collections = await db.listCollections();
   for (const collection of collections) {
     const page = await collection.limit(1).get();
-    if (!page.empty && (!allowControl || !CONTROL_COLLECTIONS.has(collection.id)))
+    if (!page.empty && (!allowControl || allowControl === 'preflight'
+      && collection.id !== 'c7FreshPreflight' || !CONTROL_COLLECTIONS.has(collection.id)))
       throw Error('C7_FRESH_BUSINESS_DATA_PRESENT');
     if (page.empty && !CONTROL_COLLECTIONS.has(collection.id))
       throw Error('C7_FRESH_UNKNOWN_COLLECTION');
+    if (allowControl === 'preflight' && collection.id === 'c7FreshPreflight') {
+      const receipts = await collection.limit(2).get();
+      if (receipts.size !== 1 || receipts.docs[0].id !== 'current')
+        throw Error('C7_FRESH_PREFLIGHT_COLLECTION_DRIFT');
+    }
   }
   return collections.map((item) => item.id).sort();
 }
@@ -43,7 +52,7 @@ export async function bootstrap(db, args, platform) {
     throw Error('C7_FRESH_PLATFORM_EVIDENCE_REQUIRED');
   if ((await db.doc('c7FreshRelease/current').get()).exists)
     return exactReplay(db, { ...args, nextState: 'BOOTSTRAP_VERIFIED' });
-  await assertEmptyBusiness(db);
+  await assertEmptyBusiness(db, 'preflight');
   return transition(db, { project: args.project, releaseSha: args.releaseSha,
     runId: args.runId, operationId: args.operationId, expectedRevision: 0,
     nextState: 'BOOTSTRAP_VERIFIED', evidenceDigest: platform.digest });
@@ -119,7 +128,7 @@ export async function initializeEmptyData(db, args) {
 
 async function main() {
   const args = parseFreshArgs(process.argv.slice(2));
-  if (!['preflight', 'bootstrap', 'close', 'initialize-data'].includes(args.mode))
+  if (!['capture-preflight', 'preflight', 'bootstrap', 'close', 'initialize-data'].includes(args.mode))
     throw Error('C7_FRESH_MODE_INVALID');
   assertFreshExecution(args);
   const operationId = process.env.C7_OPERATION_ID;
@@ -128,14 +137,22 @@ async function main() {
   initializeApp({ projectId: args.project });
   const db = getFirestore();
   const input = { ...args, operationId };
-  if (args.mode === 'preflight' || args.mode === 'bootstrap') {
+  if (['capture-preflight', 'preflight', 'bootstrap'].includes(args.mode)) {
     if (args.mode === 'bootstrap' && (await db.doc('c7FreshRelease/current').get()).exists) {
       process.stdout.write(`${JSON.stringify(await exactReplay(db,
         { ...input, nextState: 'BOOTSTRAP_VERIFIED' }))}\n`);
       return;
     }
-    const platform = await collectFreshPlatform(authenticatedFreshGet(), args.releaseSha);
-    if (args.mode === 'preflight') await assertEmptyBusiness(db);
+    if (args.mode === 'capture-preflight') {
+      await assertEmptyBusiness(db);
+      const platform = await collectFreshPlatform(authenticatedFreshGet(), args.releaseSha);
+      process.stdout.write(`${JSON.stringify(await captureFreshPreflight(db, input,
+        platform))}\n`);
+      return;
+    }
+    const platform = await verifyFreshPreflight(db, args.releaseSha,
+      authenticatedFreshGet(), authenticatedFreshArtifactGet());
+    if (args.mode === 'preflight') await assertEmptyBusiness(db, 'preflight');
     if (args.mode === 'preflight') {
       process.stdout.write(`Fresh platform and empty business state verified: ${platform.digest}\n`);
       return;

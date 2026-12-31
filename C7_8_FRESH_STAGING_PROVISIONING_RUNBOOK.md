@@ -1,166 +1,228 @@
-# Fresh C7 staging provisioning (future owner-approved commands)
+# Fresh C7 staging provisioning runbook — prepared, not executed
 
-**Do not execute in C7.8A.** Every command targets the provisional `trennex-c7-staging` project. Confirm global ID availability, billing account, organization policy, irreversible Firestore and bucket locations, app package names and cost budget before provisioning. Stop on any mismatch; never substitute the C6 or production project. Use a fresh PowerShell session with a scoped operator account. Do not print secret bytes.
+Only `trennex-c7-staging` in `asia-south1`. The personal Google Cloud account has no organization. The existing active Firebase Payment billing account is INR-denominated. The budget is exactly INR 100 per month for only this project, with alerts at 50/75/90/100%. C6 staging and production are out of scope. No step below has been run.
 
-| Step | Future action and prerequisite | Expected verification and stop condition | Charges |
-| --- | --- | --- | --- |
-| 1 | Set reviewed IDs and confirm active account. Owner must approve exact project, billing and region. | `gcloud auth list` must show intended operator; project ID must be unused. Stop if an existing project is returned. | No |
-| 2 | Create project with the approved organization parent, or omit `parent` for a personal account where Google Cloud supports No organization; link billing and add Firebase. | Project ACTIVE, actual parent matches the selected path, billing enabled, Firebase project returned. Stop on different project number or pre-existing data. | Billing enables charges |
-| 3 | Enable required APIs. Requires service usage rights. | Each service ENABLED. Stop on missing APIs, quota or organization restriction. | Usage may incur charges |
-| 4 | Create `(default)` Firestore in reviewed `asia-south1`. Requires database location decision. | Exact database, location and create time. Stop if another database/location exists. | Yes |
-| 5 | Configure Auth sign-in and authorized domains through reviewed Firebase Identity Platform settings. | Read back enabled providers/domains. Stop if anonymous/test providers or broad domains appear. | Possible |
-| 6 | Create the Firebase **defaultBucket** in the approved location using the Firebase Storage API. | Firebase default-bucket GET and underlying GCS bucket agree on exact name and location. A GCS bucket alone is insufficient. | Yes |
-| 7 | Register Android and Web app identities. | Download genuine Android JSON privately; record public Web config in ignored local environment file. Stop on package/project mismatch. | No direct charge |
-| 8 | Create narrow WIF, deployment, runtime, metric and read-only identities. | Inspect effective IAM and service policies. Stop on Owner/Editor or project-wide Secret Accessor. | Possible |
-| 9 | Provision cursor secret and Scheduler authentication. | Secret exists with scoped runtime accessor; scheduler invokes only the intended private processor. Stop on public invoker. | Yes |
-| 10 | Configure budget alerts and protected GitHub `c7-staging` environment. | Budget and required reviewers visible; WIF attributes restricted to repo/master/environment. | Budget monitoring may charge |
+This is an **ordered PowerShell 5.1 command script** for a future, separately approved provisioning window. It stops on uncertain evidence; do not skip a stop or substitute a broader IAM role. See [preparation report](C7_8B_PROVISIONING_PREPARATION.md), [IAM matrix](C7_8B_IAM_MATRIX.md), and [cost plan](C7_8B_COST_PROTECTION.md).
 
-Future command sequence (all mutation commands require separate approval and reviewed substitutions). Execute project creation and preflight in one short controlled window so the Resource Manager creation operation can still be read. The Resource Manager v3 REST create call captures its actual operation name; the deployment collector independently re-reads that operation and the audit record. Do not invent an operation name. The commands below remain blocked until owner decisions on organization, identities, IAM, billing, app settings and GitHub protection are supplied.
+## 0. Before project creation: reviewed source and GitHub protection
+
+The protected preflight workflow and exact `approvedWriterPrincipals` must be reviewed and merged to `master`. Deployment and checkout-opening workflows stay `if: false`. Preflight uses a **repository-level** `C7_PREFLIGHT_ENABLED` variable and is off while that variable is absent or `false`; environment variables are unavailable when GitHub evaluates the job's `if`. The owner may later set that one repository variable to `true` under separate approval, without changing source or the pinned SHA. Keep it `false` until all preconditions below pass. Do not use development commit `cb94058` as a substitute. [GitHub vars context](https://docs.github.com/en/actions/reference/workflows-and-actions/contexts).
 
 ```powershell
-$C7Project = 'trennex-c7-staging'
-$Region = 'asia-south1'
-$OrganizationId = $null # Or '<APPROVED_ORGANIZATION_NUMBER>' for an organization project.
-$BillingAccount = '<APPROVED_BILLING_ACCOUNT_ID>'
-$BudgetAmount = '<APPROVED_MONTHLY_BUDGET_USD>'
 $ErrorActionPreference = 'Stop'
-if ($null -ne $OrganizationId -and $OrganizationId -notmatch '^[1-9][0-9]*$') { throw 'Invalid organization number' }
-gcloud auth list
-$ExistingProject = gcloud projects describe $C7Project --format='value(projectId)' 2>$null
-if ($LASTEXITCODE -eq 0 -or $ExistingProject) { throw 'Project ID already exists' }
-# Confirm the failed lookup was NOT_FOUND rather than an authentication or network error.
-$ProvisioningPrincipal = gcloud auth list --filter='status:ACTIVE' --format='value(account)'
-if ($LASTEXITCODE -ne 0 -or $ProvisioningPrincipal -notmatch '^[^@ ]+@[^@ ]+$') { throw 'Approved provisioning identity required' }
-$AccessToken = gcloud auth print-access-token
-if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace($AccessToken)) { throw 'Token acquisition failed' }
-$ProjectBody = @{ projectId=$C7Project; displayName='TrenNex C7 Staging' }
-if ($null -ne $OrganizationId) { $ProjectBody.parent = "organizations/$OrganizationId" }
-$ProjectRequest = $ProjectBody | ConvertTo-Json -Compress
-$CreatedOperation = Invoke-RestMethod -Method Post -Uri 'https://cloudresourcemanager.googleapis.com/v3/projects' -ContentType 'application/json' -Headers @{ Authorization="Bearer $AccessToken" } -Body $ProjectRequest
-if ($CreatedOperation.name -notmatch '^operations/[A-Za-z0-9._-]{8,180}$') { throw 'Creation operation missing' }
-$C7CreationOperation = $CreatedOperation.name
-do {
-  Start-Sleep -Seconds 3
-  $CreationStatus = Invoke-RestMethod -Method Get -Uri "https://cloudresourcemanager.googleapis.com/v3/$C7CreationOperation" -Headers @{ Authorization="Bearer $AccessToken" }
-  if ($CreationStatus.error) { throw 'Project creation operation failed' }
-} until ($CreationStatus.done)
-Remove-Variable AccessToken
-if ($CreationStatus.response.projectId -ne $C7Project -or $CreationStatus.metadata.ready -ne $true -or $CreationStatus.metadata.gettable -ne $true) { throw 'Created project does not match' }
-if ($OrganizationId -and $CreationStatus.response.parent -ne "organizations/$OrganizationId") { throw 'Organization parent differs' }
-if (!$OrganizationId -and $CreationStatus.response.parent) { throw 'A parent was assigned; stop and review actual hierarchy' }
-gcloud projects describe $C7Project --format='json(projectId,projectNumber,createTime,state)'
-if ($LASTEXITCODE -ne 0) { throw 'Created project cannot be read' }
-# The protected environment must already exist. Store only identifiers, never the access token.
-gh variable set C7_CREATION_OPERATION --env c7-staging --body $C7CreationOperation
-gh variable set C7_PROVISIONING_PRINCIPAL --env c7-staging --body $ProvisioningPrincipal
-gcloud billing projects link $C7Project --billing-account=$BillingAccount
-gcloud billing projects describe $C7Project --format=json
-firebase projects:addfirebase $C7Project
-firebase projects:list
-gcloud services enable --project=$C7Project cloudfunctions.googleapis.com run.googleapis.com cloudbuild.googleapis.com artifactregistry.googleapis.com eventarc.googleapis.com pubsub.googleapis.com cloudscheduler.googleapis.com secretmanager.googleapis.com firestore.googleapis.com firebaserules.googleapis.com identitytoolkit.googleapis.com firebase.googleapis.com iamcredentials.googleapis.com sts.googleapis.com
-gcloud services list --project=$C7Project --enabled --format='value(config.name)'
-gcloud firestore databases create --project=$C7Project --database='(default)' --location=$Region --type=firestore-native
-gcloud firestore databases describe --project=$C7Project --database='(default)' --format=json
-$StorageToken = gcloud auth print-access-token
-$DefaultBucket = Invoke-RestMethod -Method Post -Uri "https://firebasestorage.googleapis.com/v1alpha/projects/$C7Project/defaultBucket" -ContentType 'application/json' -Headers @{Authorization="Bearer $StorageToken"} -Body (@{location=$Region} | ConvertTo-Json -Compress)
-if ($DefaultBucket.location -ne $Region -or $DefaultBucket.bucket.name -ne "projects/$C7Project/buckets/$C7Project.firebasestorage.app") { throw 'Firebase default bucket differs' }
-$BucketCheck = Invoke-RestMethod -Method Get -Uri "https://firebasestorage.googleapis.com/v1alpha/projects/$C7Project/defaultBucket" -Headers @{Authorization="Bearer $StorageToken"}
-Remove-Variable StorageToken
-if ($BucketCheck.name -ne $DefaultBucket.name -or $BucketCheck.location -ne $Region) { throw 'Firebase Storage registration missing' }
-gcloud storage buckets describe "gs://$C7Project.firebasestorage.app" --format=json
-firebase apps:create android 'TrenNex C7 staging' --package-name=com.example.trennex.c7staging --project=$C7Project
-firebase apps:create web 'TrenNex Admin C7 staging' --project=$C7Project
-firebase apps:list --project=$C7Project
-# Use the returned Android app ID; write genuine SDK config only to ignored app/src/c7Staging/google-services.json.
-firebase apps:sdkconfig android '<ANDROID_APP_ID>' --project=$C7Project
-# Copy returned public Web config into ignored .env.c7-staging.local; verify project, sender ID and Auth domain.
-firebase apps:sdkconfig web '<WEB_APP_ID>' --project=$C7Project
-gcloud billing budgets create --billing-account=$BillingAccount --display-name='TrenNex C7 staging' --budget-amount=$BudgetAmount --filter-projects="projects/<PROJECT_NUMBER>"
-gcloud billing budgets list --billing-account=$BillingAccount --format=json
-
-```
-
-The Resource Manager v3 `Project.parent` is optional. Omit it only if the account supports a top-level personal project. Omitting it can also cause automatic domain parenting, so the returned parent must be checked before proceeding. The creation LRO, matching `CreateProject` Admin Activity by the exact provisioning principal, creation time and actual parent, and effective IAM analysis remain mandatory. With no organization, the IAM analysis scopes `projects/<PROJECT_NUMBER>`; with an organization, it scopes that organization. If the project-scoped Admin Activity does not expose the creation event, the current preflight fails closed. The smallest safe alternative is an independently captured protected creation receipt and revised, tested provenance collector, subject to separate owner review; buying or creating an organization is not required. [Resource Manager project creation](https://docs.cloud.google.com/resource-manager/docs/creating-managing-projects), [Cloud Asset IAM analysis](https://docs.cloud.google.com/asset-inventory/docs/reference/rest/v1/TopLevel/analyzeIamPolicy).
-
-The controlled creation window comprises the REST `projects.create` call, LRO polling, exact project/parent check, protected recording of `C7_CREATION_OPERATION` and `C7_PROVISIONING_PRINCIPAL`, billing/Firebase/Firestore setup, required identities and IAM, then the protected preflight **while the LRO can still be read**. Do not split those steps across days or proceed if creation audit visibility lags beyond the bounded preflight. Creating a GCS bucket alone does not register it with Firebase Storage; the `defaultBucket` API call above both creates and links it. [Firebase default-bucket API](https://firebase.google.com/docs/reference/rest/storage/rest/v1alpha/projects.defaultBucket/create).
-
-The following remaining commands are **preparation only**. Substitute reviewed values and run in C7.8B only after owner approval; do not run them in C7.8A. Every project mutation must use `--project=$C7Project` or an exact resource URL. Retain the LRO and operator identity without storing an access token.
-
-```powershell
-# First confirm the actual project number from the create response; never invent one.
-$ProjectNumber = (gcloud projects describe $C7Project --format='value(projectNumber)')
-if ($ProjectNumber -notmatch '^[1-9][0-9]*$') { throw 'Project number unavailable' }
-
-# Dedicated identities named by the reviewed Functions source.
-foreach ($Name in @('c7-runtime','c7-cursor','c7-metric','c7-deployer')) {
-  gcloud iam service-accounts create $Name --project=$C7Project --display-name="TrenNex $Name"
-  if ($LASTEXITCODE -ne 0) { throw "Service account creation failed: $Name" }
+$Project = 'trennex-c7-staging'
+$Region = 'asia-south1'
+$Repo = 'Hitesh-1501/Trennex-App'
+$ReviewedSha = '<EXACT_REVIEWED_MASTER_SHA_AFTER_MERGE>'
+$BillingId = '<EXACT_FIREBASE_PAYMENT_BILLING_ACCOUNT_ID>'
+$OwnerId = '<GITHUB_NUMERIC_USER_ID>'
+function Invoke-Checked([string]$File, [string[]]$Arguments) {
+  $result = & $File @Arguments
+  if ($LASTEXITCODE -ne 0) { throw "$File failed with exit code $LASTEXITCODE" }
+  return $result
 }
-gcloud iam service-accounts list --project=$C7Project --format=json
-
-# Identity Platform / Firebase Auth: review existing config, then patch only approved fields.
-# The approved domain must be the actual C7 Web Admin origin host, not a wildcard.
-$AuthToken = gcloud auth print-access-token
-$AuthUri = "https://identitytoolkit.googleapis.com/admin/v2/projects/$C7Project/config"
-$AuthBefore = Invoke-RestMethod -Method Get -Uri $AuthUri -Headers @{Authorization="Bearer $AuthToken"}
-$AuthBody = @{signIn=@{email=@{enabled=$true;passwordRequired=$true}};authorizedDomains=@('<APPROVED_ADMIN_DOMAIN>')} | ConvertTo-Json -Depth 8 -Compress
-$AuthAfter = Invoke-RestMethod -Method Patch -Uri "$AuthUri`?updateMask=signIn.email,authorizedDomains" -ContentType 'application/json' -Headers @{Authorization="Bearer $AuthToken"} -Body $AuthBody
-Remove-Variable AuthToken
-if (!$AuthAfter.signIn.email.enabled -or $AuthAfter.authorizedDomains -notcontains '<APPROVED_ADMIN_DOMAIN>') { throw 'Auth configuration differs' }
-
-# GitHub OIDC: exact repository, master ref and protected environment claims.
-gcloud iam workload-identity-pools create c7-github --location=global --project=$C7Project
-gcloud iam workload-identity-pools providers create-oidc c7-master --location=global --workload-identity-pool=c7-github --project=$C7Project --issuer-uri='https://token.actions.githubusercontent.com' --attribute-mapping='google.subject=assertion.sub,attribute.repository=assertion.repository,attribute.ref=assertion.ref,attribute.environment=assertion.environment' --attribute-condition="assertion.repository=='Hitesh-1501/Trennex-App' && assertion.ref=='refs/heads/master' && assertion.environment=='c7-staging'"
-gcloud iam service-accounts add-iam-policy-binding "c7-deployer@$C7Project.iam.gserviceaccount.com" --project=$C7Project --role='roles/iam.workloadIdentityUser' --member="principalSet://iam.googleapis.com/projects/$ProjectNumber/locations/global/workloadIdentityPools/c7-github/attribute.repository/Hitesh-1501/Trennex-App"
-
-# Cursor key: create metadata; supply a high-entropy value from a protected non-logged input file.
-gcloud secrets create ORDER_CURSOR_HMAC_KEY --replication-policy=automatic --project=$C7Project
-gcloud secrets versions add ORDER_CURSOR_HMAC_KEY --data-file='<PROTECTED_TEMPORARY_KEY_FILE>' --project=$C7Project
-gcloud secrets add-iam-policy-binding ORDER_CURSOR_HMAC_KEY --project=$C7Project --role='roles/secretmanager.secretAccessor' --member="serviceAccount:c7-cursor@$C7Project.iam.gserviceaccount.com"
-gcloud secrets describe ORDER_CURSOR_HMAC_KEY --project=$C7Project --format=json
-gcloud secrets get-iam-policy ORDER_CURSOR_HMAC_KEY --project=$C7Project --format=json
-
-# Budget must be linked to the real billing account and the returned project number.
-gcloud billing budgets create --billing-account=$BillingAccount --display-name='TrenNex C7 staging' --budget-amount='<APPROVED_AMOUNT_AND_CURRENCY>' --filter-projects="projects/$ProjectNumber" --threshold-rule='percent=0.50' --threshold-rule='percent=0.90'
-gcloud billing budgets list --billing-account=$BillingAccount --format=json
+if ($ReviewedSha -notmatch '^[0-9a-f]{40}$' -or $BillingId -match '[<>]' -or $OwnerId -notmatch '^[1-9][0-9]*$') { throw 'Unresolved reviewed input' }
+if ((Invoke-Checked git @('rev-parse','refs/remotes/origin/master')).Trim() -ne $ReviewedSha) { throw 'Fetched master differs' }
+$remoteSha = ((Invoke-Checked git @('ls-remote','origin','refs/heads/master')) -split '\s+')[0]
+if ($remoteSha -ne $ReviewedSha) { throw 'Remote master moved; stop before creation' }
+$CleanPath = Join-Path $env:TEMP "trennex-c7-release-$ReviewedSha"
+if (Test-Path -LiteralPath $CleanPath) { throw 'Release checkout path already exists' }
+Invoke-Checked git @('worktree','add','--detach',$CleanPath,$ReviewedSha)
+Push-Location $CleanPath
+try {
+  if ((Invoke-Checked git @('rev-parse','HEAD')).Trim() -ne $ReviewedSha) { throw 'Clean checkout SHA differs' }
+  if (@(Invoke-Checked git @('status','--porcelain')).Count -ne 0) { throw 'Release checkout is not clean' }
+  Invoke-Checked npm @('ci','--prefix','functions','--ignore-scripts','--no-audit','--no-fund')
+  Invoke-Checked npm @('ci','--prefix','deployment-toolchain','--ignore-scripts','--no-audit','--no-fund')
+  Invoke-Checked node @('deployment-toolchain/scripts/c7-artifact.mjs')
+  Invoke-Checked node @('deployment-toolchain/scripts/c7-fresh-package-safety.mjs')
+} finally { Pop-Location }
+$manifest = Get-Content (Join-Path $CleanPath 'deployment-toolchain/c7-fresh-environment.json') -Raw | ConvertFrom-Json
+if ($manifest.approvedWriterPrincipals.Count -ne 6 -or $manifest.status -ne 'REVIEWED_TEMPLATE_PENDING_LIVE_IAM') { throw 'Writer responsibility template differs' }
+foreach ($name in @('deploy-c7-fresh-staging.yml','open-c7-fresh-staging.yml')) {
+  if ((Select-String -LiteralPath (Join-Path $CleanPath ".github/workflows/$name") -Pattern '^    if: false$').Count -ne 1) { throw "Release workflow enabled: $name" }
+}
 ```
 
-After the owner has approved exact custom role IDs and the identities they authorize, apply and verify **individual** bindings. These are templates with deliberate unresolved values; substituting an arbitrary broad role is not approved:
+Create `c7-staging` and `c7-staging-open` with required Hitesh-1501 reviewer, owner self-review allowed, custom **master-only** branch policy. The existing `staging` environment is untouched.
 
 ```powershell
-$Writer = "serviceAccount:c7-runtime@$C7Project.iam.gserviceaccount.com"
-$Metric = "serviceAccount:c7-metric@$C7Project.iam.gserviceaccount.com"
-$Deployer = "serviceAccount:c7-deployer@$C7Project.iam.gserviceaccount.com"
-gcloud projects add-iam-policy-binding $C7Project --member=$Writer --role='projects/<PROJECT_NUMBER>/roles/<REVIEWED_RUNTIME_ROLE>' --condition=None
-gcloud projects add-iam-policy-binding $C7Project --member=$Metric --role='projects/<PROJECT_NUMBER>/roles/<REVIEWED_METRIC_ROLE>' --condition=None
-gcloud projects add-iam-policy-binding $C7Project --member=$Deployer --role='projects/<PROJECT_NUMBER>/roles/<REVIEWED_DEPLOY_ROLE>' --condition=None
-gcloud projects get-iam-policy $C7Project --format=json
-gcloud iam service-accounts get-iam-policy "c7-deployer@$C7Project.iam.gserviceaccount.com" --project=$C7Project --format=json
-
-# The reviewed source list must contain every effective Firestore writer, including
-# trusted runtime/metric identities; re-record the source manifest and review it
-# before a deployment commit. Do not silently derive this list from current IAM.
-$Manifest = 'deployment-toolchain/c7-fresh-environment.json'
-$Environment = Get-Content $Manifest -Raw | ConvertFrom-Json
-$Environment.approvedWriterPrincipals = @($Writer, $Metric, $Deployer, "user:$ProvisioningPrincipal", '<OTHER_REVIEWED_WRITER_IF_ANY>')
-$Environment | ConvertTo-Json -Depth 10 | Set-Content -Encoding utf8 $Manifest
-
-# A protected GitHub environment needs an owner-reviewed JSON body containing
-# exact reviewer IDs (if available) and a master-only deployment branch policy.
-gh api --method PUT 'repos/Hitesh-1501/Trennex-App/environments/c7-staging' --input '<REVIEWED_ENVIRONMENT_PROTECTION_JSON_FILE>'
-gh api 'repos/Hitesh-1501/Trennex-App/environments/c7-staging'
-gh variable set C7_STAGING_WIF_PROVIDER --env c7-staging --body "projects/$ProjectNumber/locations/global/workloadIdentityPools/c7-github/providers/c7-master"
-gh variable set C7_STAGING_DEPLOY_SERVICE_ACCOUNT --env c7-staging --body "c7-deployer@$C7Project.iam.gserviceaccount.com"
+if ((Invoke-Checked gh @('api','users/Hitesh-1501','--jq','.id')).Trim() -ne $OwnerId) { throw 'Reviewer ID mismatch' }
+$envBody = @{wait_timer=0;prevent_self_review=$false;reviewers=@(@{type='User';id=[int64]$OwnerId});deployment_branch_policy=@{protected_branches=$false;custom_branch_policies=$true}} | ConvertTo-Json -Depth 6 -Compress
+foreach ($name in @('c7-staging','c7-staging-open')) {
+  $envBody | gh api --method PUT "repos/$Repo/environments/$name" --input - | Out-Null
+  if ($LASTEXITCODE -ne 0) { throw "Environment failed: $name" }
+  (@{name='master';type='branch'} | ConvertTo-Json -Compress) | gh api --method POST "repos/$Repo/environments/$name/deployment-branch-policies" --input - | Out-Null
+  if ($LASTEXITCODE -ne 0) { throw "Master policy failed: $name" }
+  $e = Invoke-Checked gh @('api',"repos/$Repo/environments/$name") | ConvertFrom-Json
+  $p = Invoke-Checked gh @('api',"repos/$Repo/environments/$name/deployment-branch-policies") | ConvertFrom-Json
+  $review = @($e.protection_rules | Where-Object { $_.type -eq 'required_reviewers' })
+  if ($review.Count -ne 1 -or $review[0].prevent_self_review -ne $false -or @($review[0].reviewers | Where-Object { $_.reviewer.id -eq [int64]$OwnerId }).Count -ne 1 -or !$e.deployment_branch_policy.custom_branch_policies -or $p.total_count -ne 1 -or $p.branch_policies[0].name -ne 'master') { throw "Environment protection mismatch: $name" }
+}
 ```
 
-The custom role definitions and GitHub protection JSON are explicit C7.8B owner inputs, not live values known in this workspace. The GitHub environment must restrict deployment to `master`; a personal repository may need a different human reviewer or an owner-approved alternative if self-review is unavailable. Keep the workflows `if: false` regardless of these preparation commands. The project `approvedWriterPrincipals` change must pass the reviewed source guard and a new PR before any deployment authorization.
+**Stop for GitHub UI check:** the documented environment API has no administrator-bypass setter. In the Settings page for each new environment, turn off “Allow administrators to bypass configured protection rules” and verify it remains off. Do not infer that the current `staging` setting transfers. [Environment API](https://docs.github.com/en/rest/deployments/environments), [branch policy API](https://docs.github.com/en/rest/deployments/branch-policies).
 
-Use the [Identity Platform config API](https://docs.cloud.google.com/identity-platform/docs/reference/rest/v2/projects/updateConfig) and [WIF OIDC provider command](https://docs.cloud.google.com/sdk/gcloud/reference/iam/workload-identity-pools/providers/create-oidc) exactly as scoped above. Before any service-account role bindings, finalize a reviewed permission matrix for Firestore/Storage writers, Firebase deployment, runtime access, metric scheduling and source attestation. Apply only those project/resource bindings, read back project and resource policies, and populate `approvedWriterPrincipals` with the exact resulting principals. No Owner/Editor or project-wide Secret Accessor grant is approved. A personal account may lack a distinct human reviewer for GitHub environments; use an actual independent reviewer if available, otherwise retain the disabled workflows and require an owner-reviewed alternative protection before release. GitHub environment protection and its branch restriction must be configured and read back using the [environment API](https://docs.github.com/en/rest/deployments/environments) or repository settings; a `gh variable set` alone is not protection.
+**Separate approval boundary:** after the exact SHA, clean checkout and environment protections are reviewed, the owner may enable only the preflight repository variable. Keep deployment/opening jobs disabled. Re-read remote master immediately before creation; a changed SHA is a stop, not an invitation to repin during the window.
 
-The actual Android/Web app IDs returned by `firebase apps:create` must be supplied to `firebase apps:sdkconfig`. Confirm Google sign-in/other providers, authorized domains, App Check provider credentials and platform restrictions separately before opening. Keep private SDK configuration and the secret input outside source control. Do not retrieve secret version bytes during verification.
+```powershell
+Invoke-Checked gh @('variable','set','C7_PREFLIGHT_ENABLED','--repo',$Repo,'--body','true')
+if ((Invoke-Checked gh @('variable','get','C7_PREFLIGHT_ENABLED','--repo',$Repo)).Trim() -ne 'true') { throw 'Preflight gate not enabled' }
+$remoteSha = ((Invoke-Checked git @('ls-remote','origin','refs/heads/master')) -split '\s+')[0]
+if ($remoteSha -ne $ReviewedSha) { throw 'Master moved; stop before creation' }
+```
 
-The scheduled `processOrderMetricContributions` export is a Firebase `onSchedule` Function (`every 5 minutes`, `asia-south1`, one max instance, 60 seconds). Firebase deployment creates the Scheduler infrastructure. Review its generated job, target, service account and Cloud Run Invoker binding after deployment. No public metric endpoint is approved.
+## 1. Creation operation and project identity — controlled window
 
-The source now declares dedicated runtime, cursor and metric service accounts for the fresh project. Their exact creation, least-privilege roles, approved writer list, deployment API roles, inherited IAM and effective IAM checks need owner review and provisioning before these commands can authorize bootstrap. The current `approvedWriterPrincipals` list is empty and intentionally fails closed. Granting broad project roles as a workaround is prohibited. The existing C6 environment must remain untouched.
+An earlier `projects describe` returned `PERMISSION_DENIED`; it proves neither availability nor absence. **Do not use describe as an availability guard.** After the separately approved creation boundary, make exactly one Resource Manager v3 `projects.create` request for the reviewed project ID. The create operation is the atomic claim. A conflict, permission error, timeout, missing response or uncertain result is a hard stop: never retry blindly and never adopt an existing project. Preserve the actual operation name and audit evidence. Omit `parent` for the personal account. The response must be `ACTIVE`, `ready`, `gettable`, correct project ID and no unexpected parent. The LRO expires after hours. [Projects.create API](https://docs.cloud.google.com/resource-manager/reference/rest/v3/projects/create).
 
-The Resource Manager create call now captures the LRO needed by the preflight collector. Before executing it, verify the intended project ID is genuinely available and the failed describe was an explicit NOT_FOUND response. The operator must also establish that approved organization/folder policies excluded untrusted writers throughout the creation-to-bootstrap interval. Current IAM plus an empty Firestore scan is insufficient historical evidence. Those policy and identity decisions are provisioning prerequisites, not already verified live facts. Run the deployment preflight while the creation operation still exists; do not wait days between project creation and the disabled workflow's future approval.
+```powershell
+$Principal = (Invoke-Checked gcloud @('auth','list','--filter=status:ACTIVE','--format=value(account)')).Trim()
+if ($Principal -notmatch '^[^@ ]+@[^@ ]+$') { throw 'Active principal missing' }
+$token = (Invoke-Checked gcloud @('auth','print-access-token')).Trim()
+try {
+  $body = @{projectId=$Project;displayName='TrenNex C7 Staging'} | ConvertTo-Json -Compress
+  try {
+    $op = Invoke-RestMethod -Method Post -Uri 'https://cloudresourcemanager.googleapis.com/v3/projects' -ContentType 'application/json' -Headers @{Authorization="Bearer $token"} -Body $body -ErrorAction Stop
+  } catch {
+    throw 'Atomic create was rejected or its outcome is uncertain; STOP. Do not retry or adopt a project.'
+  }
+  if ($op.name -notmatch '^operations/[A-Za-z0-9._-]{8,180}$') { throw 'Creation LRO missing' }
+  $CreationOperation = $op.name
+  $created = $null
+  for ($attempt = 0; $attempt -lt 120; $attempt++) {
+    Start-Sleep -Seconds 3
+    $created = Invoke-RestMethod -Method Get -Uri "https://cloudresourcemanager.googleapis.com/v3/$CreationOperation" -Headers @{Authorization="Bearer $token"}
+    if ($created.error) { throw 'Project creation failed' }
+    if ($created.done) { break }
+  }
+  if (!$created.done) { throw 'Creation not confirmed within bounded poll; stop without a second create' }
+} finally { Remove-Variable token -ErrorAction SilentlyContinue }
+if ($created.response.projectId -ne $Project -or $created.response.parent -or $created.metadata.ready -ne $true -or $created.metadata.gettable -ne $true) { throw 'Creation identity differs' }
+$p = Invoke-Checked gcloud @('projects','describe',$Project,'--format=json') | ConvertFrom-Json
+if ($p.projectId -ne $Project -or [string]$p.projectNumber -notmatch '^[1-9][0-9]*$' -or $p.state -ne 'ACTIVE') { throw 'Project identity mismatch' }
+$ProjectNumber = [string]$p.projectNumber
+Invoke-Checked gh @('variable','set','C7_CREATION_OPERATION','--env','c7-staging','--body',$CreationOperation)
+Invoke-Checked gh @('variable','set','C7_PROVISIONING_PRINCIPAL','--env','c7-staging','--body',$Principal)
+```
+
+## 2. Billing, Firebase, Firestore, Storage, apps
+
+Every command targets only `$Project` and requires readback. **Verify the billing account before linking it. Create and verify the budget immediately after linkage, before Firebase initialization or any additional billable service.** Stop if account ID/status/currency differs from the confirmed Firebase Payment account, INR, active. The actual account ID, app IDs, authorized Web domain and App Check provider settings must be read back; do not invent them.
+
+```powershell
+$account = Invoke-Checked gcloud @('billing','accounts','describe',$BillingId,'--format=json') | ConvertFrom-Json
+if ($account.name -ne "billingAccounts/$BillingId" -or !$account.open -or $account.currencyCode -ne 'INR') { throw 'Billing account status/currency mismatch' }
+Invoke-Checked gcloud @('billing','projects','link',$Project,"--billing-account=$BillingId")
+$link = Invoke-Checked gcloud @('billing','projects','describe',$Project,'--format=json') | ConvertFrom-Json
+if ($link.billingAccountName -ne "billingAccounts/$BillingId" -or !$link.billingEnabled) { throw 'Billing link mismatch' }
+$BudgetName = 'TrenNex C7 staging INR 100'
+$budgets = @((Invoke-Checked gcloud @('billing','budgets','list','--billing-account='+$BillingId,'--format=json') | Out-String) | ConvertFrom-Json)
+if (@($budgets | Where-Object { $_.displayName -eq $BudgetName }).Count -ne 0) { throw 'Budget already exists; stop rather than create a duplicate' }
+Invoke-Checked gcloud @('billing','budgets','create','--billing-account='+$BillingId,'--display-name='+$BudgetName,'--budget-amount=100INR','--calendar-period=month','--filter-projects=projects/'+$ProjectNumber,'--threshold-rule=percent=0.50,basis=current-spend','--threshold-rule=percent=0.75,basis=current-spend','--threshold-rule=percent=0.90,basis=current-spend','--threshold-rule=percent=1.00,basis=current-spend')
+$match = @((Invoke-Checked gcloud @('billing','budgets','list','--billing-account='+$BillingId,'--format=json') | Out-String) | ConvertFrom-Json | Where-Object { $_.displayName -eq $BudgetName })
+if ($match.Count -ne 1) { throw 'Budget count mismatch' }
+$b = $match[0]
+$percent = @($b.thresholdRules | ForEach-Object { [double]$_.thresholdPercent } | Sort-Object)
+$expected = @(0.50, 0.75, 0.90, 1.00)
+if ($b.name -notlike "billingAccounts/$BillingId/budgets/*" -or $b.budgetFilter.calendarPeriod -ne 'MONTH' -or @($b.budgetFilter.projects).Count -ne 1 -or $b.budgetFilter.projects[0] -ne "projects/$ProjectNumber" -or $b.amount.specifiedAmount.currencyCode -ne 'INR' -or [string]$b.amount.specifiedAmount.units -ne '100' -or [double]$b.amount.specifiedAmount.nanos -ne 0 -or $percent.Count -ne 4 -or (Compare-Object $expected $percent) -or @($b.thresholdRules | Where-Object { $_.spendBasis -ne 'CURRENT_SPEND' }).Count -ne 0 -or $b.spendCap -or $b.notificationsRule.disableDefaultIamRecipients) { throw 'Budget scope, amount, monthly period, thresholds or alert-only mode differs' }
+Invoke-Checked firebase @('projects:addfirebase',$Project)
+Invoke-Checked gcloud @('services','enable','--project='+$Project,'cloudasset.googleapis.com','logging.googleapis.com','cloudfunctions.googleapis.com','run.googleapis.com','cloudbuild.googleapis.com','artifactregistry.googleapis.com','eventarc.googleapis.com','pubsub.googleapis.com','cloudscheduler.googleapis.com','secretmanager.googleapis.com','firestore.googleapis.com','firebaserules.googleapis.com','identitytoolkit.googleapis.com','firebase.googleapis.com','iamcredentials.googleapis.com','sts.googleapis.com','firebasestorage.googleapis.com')
+Invoke-Checked gcloud @('firestore','databases','create','--project='+$Project,'--database=(default)','--location='+$Region,'--type=firestore-native')
+$db = Invoke-Checked gcloud @('firestore','databases','describe','--project='+$Project,'--database=(default)','--format=json') | ConvertFrom-Json
+if ($db.locationId -ne $Region) { throw 'Firestore location mismatch' }
+```
+
+Next call the [Firebase Storage `defaultBucket` create API](https://firebase.google.com/docs/reference/rest/storage/rest/v1alpha/projects.defaultBucket/create) with an in-memory token. A plain GCS bucket creation does **not** satisfy Firebase Storage registration.
+
+```powershell
+$storageToken = (Invoke-Checked gcloud @('auth','print-access-token')).Trim()
+try {
+  $storageUri = "https://firebasestorage.googleapis.com/v1alpha/projects/$Project/defaultBucket"
+  $bucket = Invoke-RestMethod -Method Post -Uri $storageUri -ContentType 'application/json' -Headers @{Authorization="Bearer $storageToken"} -Body (@{location=$Region} | ConvertTo-Json -Compress)
+  $bucketAgain = Invoke-RestMethod -Method Get -Uri $storageUri -Headers @{Authorization="Bearer $storageToken"}
+} finally { Remove-Variable storageToken -ErrorAction SilentlyContinue }
+if ($bucket.location -ne $Region -or $bucketAgain.name -ne $bucket.name -or $bucketAgain.location -ne $Region -or $bucket.bucket.name -ne "projects/$Project/buckets/$Project.firebasestorage.app") { throw 'Firebase Storage default bucket mismatch' }
+$gcs = Invoke-Checked gcloud @('storage','buckets','describe',"gs://$Project.firebasestorage.app",'--format=json') | ConvertFrom-Json
+if ($gcs.location.ToLowerInvariant() -ne $Region) { throw 'GCS bucket location mismatch' }
+Invoke-Checked firebase @('apps:create','android','TrenNex C7 staging','--package-name=com.example.trennex.c7staging','--project='+$Project)
+Invoke-Checked firebase @('apps:create','web','TrenNex Admin C7 staging','--project='+$Project)
+Invoke-Checked firebase @('apps:list','--project='+$Project)
+# Read back the returned app IDs and exact Android package before retrieving SDK configs into ignored local files.
+```
+
+Keep SDK configs in ignored local files. Configure email sign-in, authorized domain and App Check only after exact owner review; no wildcard domain.
+
+## 3. Accounts, IAM, WIF and secret
+
+Create only six dedicated accounts: `c7-preflight`, `c7-runtime`, `c7-cursor`, `c7-metric`, `c7-deployer`, `c7-opener`. Apply the resource-specific [IAM matrix](C7_8B_IAM_MATRIX.md), read back all bindings, and run the source effective-IAM collector. Unsupported custom-role permission or unexpected writer is a stop; never escalate to Owner/Editor. Bind `roles/secretmanager.secretAccessor` to **only** `c7-cursor` on `ORDER_CURSOR_HMAC_KEY`, not the project. Supply a fresh high-entropy value from a protected input file without printing it. Do not retrieve secret bytes.
+
+```powershell
+foreach ($name in @('c7-preflight','c7-runtime','c7-cursor','c7-metric','c7-deployer','c7-opener')) {
+  Invoke-Checked gcloud @('iam','service-accounts','create',$name,'--project='+$Project,'--display-name='+"TrenNex $name")
+}
+$accounts = Invoke-Checked gcloud @('iam','service-accounts','list','--project='+$Project,'--format=json') | ConvertFrom-Json
+foreach ($name in @('c7-preflight','c7-runtime','c7-cursor','c7-metric','c7-deployer','c7-opener')) {
+  if (@($accounts | Where-Object { $_.email -eq "$name@$Project.iam.gserviceaccount.com" }).Count -ne 1) { throw "Service account missing: $name" }
+}
+# Execute the exact IAM block in C7_8B_IAM_MATRIX.md and its readbacks now.
+# Stop if any custom permission is unsupported or effective IAM differs.
+Invoke-Checked gcloud @('secrets','create','ORDER_CURSOR_HMAC_KEY','--replication-policy=automatic','--project='+$Project)
+# The protected key input file must be outside the repository and never printed:
+# Invoke-Checked gcloud @('secrets','versions','add','ORDER_CURSOR_HMAC_KEY','--data-file='+$ProtectedKeyFile,'--project='+$Project)
+Invoke-Checked gcloud @('secrets','add-iam-policy-binding','ORDER_CURSOR_HMAC_KEY','--project='+$Project,'--role=roles/secretmanager.secretAccessor','--member='+"serviceAccount:c7-cursor@$Project.iam.gserviceaccount.com")
+Invoke-Checked gcloud @('secrets','get-iam-policy','ORDER_CURSOR_HMAC_KEY','--project='+$Project,'--format=json')
+```
+
+Create **three separate WIF pools** (`c7-preflight`, `c7-deploy`, `c7-open`), each with provider `github`. Each condition must match exact repository, `refs/heads/master`, corresponding protected environment (`c7-staging` or `c7-staging-open`), and exact `assertion.job_workflow_ref` (`preflight-c7-fresh-staging.yml`, `deploy-c7-fresh-staging.yml`, or `open-c7-fresh-staging.yml` at `refs/heads/master`). Map `google.subject=assertion.sub,attribute.repository=assertion.repository`. Bind `roles/iam.workloadIdentityUser` on each dedicated SA to **only its own pool** principalSet for `Hitesh-1501/Trennex-App`. Read back three provider conditions and SA policies. A single shared pool with repository-level bindings is not sufficient isolation.
+
+```powershell
+$trusts = @(
+  @{Pool='c7-preflight'; Account='c7-preflight'; Environment='c7-staging'; Workflow='preflight-c7-fresh-staging.yml'},
+  @{Pool='c7-deploy'; Account='c7-deployer'; Environment='c7-staging'; Workflow='deploy-c7-fresh-staging.yml'},
+  @{Pool='c7-open'; Account='c7-opener'; Environment='c7-staging-open'; Workflow='open-c7-fresh-staging.yml'}
+)
+foreach ($trust in $trusts) {
+  Invoke-Checked gcloud @('iam','workload-identity-pools','create',$trust.Pool,'--location=global','--project='+$Project)
+  $condition = "assertion.repository=='Hitesh-1501/Trennex-App' && assertion.ref=='refs/heads/master' && assertion.environment=='$($trust.Environment)' && assertion.job_workflow_ref=='Hitesh-1501/Trennex-App/.github/workflows/$($trust.Workflow)@refs/heads/master'"
+  Invoke-Checked gcloud @('iam','workload-identity-pools','providers','create-oidc','github','--location=global','--workload-identity-pool='+$trust.Pool,'--project='+$Project,'--issuer-uri=https://token.actions.githubusercontent.com','--attribute-mapping=google.subject=assertion.sub,attribute.repository=assertion.repository','--attribute-condition='+$condition)
+  $email = "$($trust.Account)@$Project.iam.gserviceaccount.com"
+  $member = "principalSet://iam.googleapis.com/projects/$ProjectNumber/locations/global/workloadIdentityPools/$($trust.Pool)/attribute.repository/Hitesh-1501/Trennex-App"
+  Invoke-Checked gcloud @('iam','service-accounts','add-iam-policy-binding',$email,'--project='+$Project,'--role=roles/iam.workloadIdentityUser','--member='+$member)
+  $provider = "projects/$ProjectNumber/locations/global/workloadIdentityPools/$($trust.Pool)/providers/github"
+  $actual = Invoke-Checked gcloud @('iam','workload-identity-pools','providers','describe','github','--location=global','--workload-identity-pool='+$trust.Pool,'--project='+$Project,'--format=json') | ConvertFrom-Json
+  if ($actual.name -ne $provider -or $actual.attributeCondition -ne $condition) { throw "WIF trust mismatch: $($trust.Pool)" }
+  Invoke-Checked gcloud @('iam','service-accounts','get-iam-policy',$email,'--project='+$Project,'--format=json')
+}
+```
+
+Review the read-back SA policies for **exactly one** WIF binding per target. Do not proceed if any extra pool/repository impersonator exists. Create the service accounts and their verified IAM roles before running this block.
+
+Set environment vars `C7_STAGING_PREFLIGHT_WIF_PROVIDER`, `C7_STAGING_PREFLIGHT_SERVICE_ACCOUNT`, `C7_STAGING_WIF_PROVIDER`, `C7_STAGING_DEPLOY_SERVICE_ACCOUNT`, `C7_CREATION_OPERATION`, `C7_PROVISIONING_PRINCIPAL` under `c7-staging`; set `C7_STAGING_OPEN_WIF_PROVIDER`, `C7_STAGING_OPEN_SERVICE_ACCOUNT`, and the **same** `C7_PROVISIONING_PRINCIPAL` under `c7-staging-open`. No token or secret value goes into a GitHub variable.
+
+```powershell
+$providerBase = "projects/$ProjectNumber/locations/global/workloadIdentityPools"
+Invoke-Checked gh @('variable','set','C7_STAGING_PREFLIGHT_WIF_PROVIDER','--env','c7-staging','--body',"$providerBase/c7-preflight/providers/github")
+Invoke-Checked gh @('variable','set','C7_STAGING_PREFLIGHT_SERVICE_ACCOUNT','--env','c7-staging','--body',"c7-preflight@$Project.iam.gserviceaccount.com")
+Invoke-Checked gh @('variable','set','C7_STAGING_WIF_PROVIDER','--env','c7-staging','--body',"$providerBase/c7-deploy/providers/github")
+Invoke-Checked gh @('variable','set','C7_STAGING_DEPLOY_SERVICE_ACCOUNT','--env','c7-staging','--body',"c7-deployer@$Project.iam.gserviceaccount.com")
+Invoke-Checked gh @('variable','set','C7_STAGING_OPEN_WIF_PROVIDER','--env','c7-staging-open','--body',"$providerBase/c7-open/providers/github")
+Invoke-Checked gh @('variable','set','C7_STAGING_OPEN_SERVICE_ACCOUNT','--env','c7-staging-open','--body',"c7-opener@$Project.iam.gserviceaccount.com")
+Invoke-Checked gh @('variable','set','C7_PROVISIONING_PRINCIPAL','--env','c7-staging-open','--body',$Principal)
+# Read back variable names and non-secret values from both exact environments; no repository-global fallback.
+```
+
+The budget in section 2 is alerts-only. It is not a hard spending cap; billing updates and notifications can lag. Stop further live testing at the owner's INR 90 threshold. [Budget CLI](https://docs.cloud.google.com/sdk/gcloud/reference/billing/budgets/create), [Budget API fields](https://docs.cloud.google.com/billing/docs/reference/budget/rest/v1/billingAccounts.budgets).
+
+## 4. Protected evidence capture and later release
+
+Once exact writer principals are in the reviewed source manifest and current IAM matches, dispatch the already enabled, protected **preflight-only** workflow with the exact pinned master SHA during the creation-operation lifetime. It independently re-reads the creation LRO, audit trail, project, effective IAM, database and empty inventories, then `create()`s immutable `c7FreshPreflight/current`. Inspect the protected job result and receipt digest. If any evidence is missing/expired, stop; no owner-authored JSON substitute. After capture, set the repository `C7_PREFLIGHT_ENABLED` variable back to `false` and verify it. Deployment and checkout-opening workflows remain disabled. The later deployment preflight verifies the durable receipt plus fresh current-state checks without re-reading the expired LRO.
+
+```powershell
+Invoke-Checked gh @('workflow','run','preflight-c7-fresh-staging.yml','--repo',$Repo,'--ref','master','-f',"reviewed_sha=$ReviewedSha",'-f',"confirm_project=$Project")
+# Inspect the exact protected run, its approval, job conclusion, and receipt digest before proceeding.
+Invoke-Checked gh @('variable','set','C7_PREFLIGHT_ENABLED','--repo',$Repo,'--body','false')
+if ((Invoke-Checked gh @('variable','get','C7_PREFLIGHT_ENABLED','--repo',$Repo)).Trim() -ne 'false') { throw 'Preflight gate did not close' }
+```
+
+After separately approved live testing, close checkout via trusted operator, inspect pending metrics, then—only with separate authorization—pause the exact C7 Scheduler job and review C7-only artifact retention. Do not delete business records, active images, the secret or C6 resources to reduce cost. No automatic billing disablement is authorized.

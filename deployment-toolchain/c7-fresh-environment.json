@@ -5,6 +5,13 @@
   "region": "asia-south1",
   "androidApplicationId": "com.example.trennex.c7staging",
   "webMode": "c7-staging",
-  "approvedWriterPrincipals": [],
-  "status": "PROVISIONAL_REQUIRES_OWNER_APPROVAL"
+  "approvedWriterPrincipals": [
+    "user:${C7_PROVISIONING_PRINCIPAL}",
+    "serviceAccount:c7-preflight@trennex-c7-staging.iam.gserviceaccount.com",
+    "serviceAccount:c7-runtime@trennex-c7-staging.iam.gserviceaccount.com",
+    "serviceAccount:c7-metric@trennex-c7-staging.iam.gserviceaccount.com",
+    "serviceAccount:c7-deployer@trennex-c7-staging.iam.gserviceaccount.com",
+    "serviceAccount:c7-opener@trennex-c7-staging.iam.gserviceaccount.com"
+  ],
+  "status": "REVIEWED_TEMPLATE_PENDING_LIVE_IAM"
 }
