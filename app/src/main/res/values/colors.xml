@@ -10,6 +10,7 @@
     <!-- Backgrounds -->
     <color name="colorBackground">#FFFFFF</color>
     <color name="colorSurface">#F7F7F7</color>
+    <color name="paymentSelectedSurface">#F2F6FF</color>
 
     <!-- Text Colors -->
     <color name="textPrimary">#212121</color>
@@ -18,6 +19,7 @@
 
     <!-- Status Colors -->
     <color name="colorSuccess">#4CAF50</color>
+    <color name="colorSuccessText">#137A3E</color>
     <color name="colorError">#E53935</color>
 
     <!-- Buttons -->
