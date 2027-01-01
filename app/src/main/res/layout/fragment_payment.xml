@@ -1,494 +1,143 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
-    xmlns:tools="http://schemas.android.com/tools"
-    android:id="@+id/rootContainer"
-    android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:background="@color/white">
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:background="@color/colorBackground" android:fillViewport="true">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="vertical" android:padding="16dp">
 
-    <androidx.core.widget.NestedScrollView
-        android:layout_width="0dp"
-        android:layout_height="0dp"
-        android:fillViewport="true"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="parent">
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="vertical">
-
-            <!-- Total Amount Card -->
-            <LinearLayout
-                android:id="@+id/cardTotalAmount"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginHorizontal="16dp"
-                android:layout_marginTop="16dp"
-                android:layout_marginBottom="24dp"
-                android:background="@drawable/bg_payment_amount_card"
-                android:clickable="true"
-                android:focusable="true"
-                android:foreground="?attr/selectableItemBackground"
-                android:orientation="vertical"
-                android:padding="16dp">
-
-                <!-- Expanded Details Section -->
-                <LinearLayout
-                    android:id="@+id/layoutAmountDetails"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:visibility="gone">
-
-                    <!-- MRP -->
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginBottom="8dp"
-                        android:orientation="horizontal">
-
-                        <TextView
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:text="MRP(incl. of all taxes)"
-                            android:textColor="@color/textSecondary"
-                            android:textSize="14sp" />
-
-                        <TextView
-                            android:id="@+id/tvMrp"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="₹0"
-                            android:textColor="@color/textPrimary"
-                            android:textSize="14sp"
-                            android:textStyle="bold" />
-                    </LinearLayout>
-
-                    <!-- Platform Fee -->
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginBottom="8dp"
-                        android:orientation="horizontal">
-
-                        <TextView
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:text="Platform Fee"
-                            android:textColor="@color/textSecondary"
-                            android:textSize="14sp" />
-
-                        <TextView
-                            android:id="@+id/tvPlatformFee"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="₹0"
-                            android:textColor="@color/textPrimary"
-                            android:textSize="14sp"
-                            android:textStyle="bold" />
-                    </LinearLayout>
-
-                    <View
-                        android:layout_width="match_parent"
-                        android:layout_height="1dp"
-                        android:layout_marginVertical="8dp"
-                        android:background="#B8CFFC" />
-
-                    <!-- Discount -->
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginVertical="4dp"
-                        android:orientation="horizontal">
-
-                        <TextView
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:text="Discount"
-                            android:textColor="@color/textSecondary"
-                            android:textSize="14sp" />
-
-                        <TextView
-                            android:id="@+id/tvDiscount"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="-₹0"
-                            android:textColor="#21AD60"
-                            android:textSize="14sp"
-                            android:textStyle="bold" />
-                    </LinearLayout>
-
-                    <View
-                        android:layout_width="match_parent"
-                        android:layout_height="1dp"
-                        android:layout_marginVertical="8dp"
-                        android:background="#B8CFFC" />
-
-                </LinearLayout>
-
-                <!-- Header / Collapsed Row (Total Amount) -->
-                <LinearLayout
-                    android:id="@+id/rowTotalHeader"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal">
-
-                    <TextView
-                        android:id="@+id/tvTotalAmountLabel"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="Total Amount"
-                        android:textColor="@color/colorPrimary"
-                        android:textSize="15sp"
-                        android:textStyle="bold" />
-
-                    <ImageView
-                        android:id="@+id/ivChevron"
-                        android:layout_width="20dp"
-                        android:layout_height="20dp"
-                        android:layout_marginStart="4dp"
-                        android:src="@drawable/ic_chevron_down"
-                        app:tint="@color/colorPrimary" />
-
-                    <View
-                        android:layout_width="0dp"
-                        android:layout_height="1dp"
-                        android:layout_weight="1" />
-
-                    <TextView
-                        android:id="@+id/tvTotalAmount"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="₹0"
-                        android:textColor="@color/colorPrimary"
-                        android:textSize="15sp"
-                        android:textStyle="bold" />
-                </LinearLayout>
-
+        <LinearLayout android:id="@+id/cardTotalAmount" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:background="@drawable/bg_payment_amount_card"
+            android:clickable="true" android:focusable="true"
+            android:foreground="?attr/selectableItemBackground" android:orientation="vertical"
+            android:padding="16dp">
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:gravity="center_vertical" android:orientation="horizontal">
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:text="@string/payment_total_amount" android:textColor="@color/colorPrimary"
+                    android:textSize="15sp" android:textStyle="bold" />
+                <ImageView android:id="@+id/ivChevron" android:layout_width="20dp"
+                    android:layout_height="20dp" android:layout_marginStart="4dp"
+                    android:contentDescription="@string/payment_expand_total"
+                    android:src="@drawable/ic_chevron_down" app:tint="@color/colorPrimary" />
+                <View android:layout_width="0dp" android:layout_height="1dp" android:layout_weight="1" />
+                <TextView android:id="@+id/tvTotalAmount" android:layout_width="wrap_content"
+                    android:layout_height="wrap_content" android:textColor="@color/colorPrimary"
+                    android:textSize="16sp" android:textStyle="bold" />
             </LinearLayout>
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginHorizontal="16dp"
-                android:layout_marginBottom="16dp"
-                android:orientation="vertical">
-                <TextView
-                    android:id="@+id/tvPricingStatus"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="Checking current price…"
+            <LinearLayout android:id="@+id/layoutAmountDetails" android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:layout_marginTop="12dp"
+                android:orientation="vertical" android:visibility="gone">
+                <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:text="@string/payment_mrp" android:textColor="@color/textSecondary" />
+                <TextView android:id="@+id/tvMrp" android:layout_width="match_parent"
+                    android:layout_height="wrap_content" android:textColor="@color/textPrimary" />
+                <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp" android:text="@string/payment_platform_fee"
                     android:textColor="@color/textSecondary" />
-                <Button
-                    android:id="@+id/btnRefreshPrice"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="Refresh price" />
-                <TextView
-                    android:id="@+id/tvPriceBreakdown"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
-                    android:textColor="@color/textPrimary" />
-                <EditText
-                    android:id="@+id/inputCoupon"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
-                    android:hint="Coupon code"
-                    android:inputType="textCapCharacters"
-                    android:maxLength="64" />
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="horizontal">
-                    <Button
-                        android:id="@+id/btnApplyCoupon"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="Apply coupon" />
-                    <Button
-                        android:id="@+id/btnRemoveCoupon"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="Remove"
-                        android:visibility="gone" />
-                </LinearLayout>
-                <TextView
-                    android:id="@+id/tvCouponFeedback"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:accessibilityLiveRegion="polite"
+                <TextView android:id="@+id/tvPlatformFee" android:layout_width="match_parent"
+                    android:layout_height="wrap_content" android:textColor="@color/textPrimary" />
+                <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp" android:text="@string/payment_discount"
                     android:textColor="@color/textSecondary" />
+                <TextView android:id="@+id/tvDiscount" android:layout_width="match_parent"
+                    android:layout_height="wrap_content" android:textColor="@color/colorSuccessText" />
             </LinearLayout>
-
-            <!-- Top Divider above Payment Options -->
-            <View
-                android:layout_width="match_parent"
-                android:layout_height="1dp"
-                android:background="#E0E0E0" />
-
-            <!-- Option 1: Saved Payment Options -->
-            <LinearLayout
-                android:id="@+id/optionSaved"
-                android:layout_width="match_parent"
-                android:layout_height="56dp"
-                android:background="?attr/selectableItemBackground"
-                android:clickable="true"
-                android:focusable="true"
-                android:gravity="center_vertical"
-                android:orientation="horizontal"
-                android:paddingHorizontal="16dp">
-
-                <ImageView
-                    android:layout_width="24dp"
-                    android:layout_height="24dp"
-                    android:src="@drawable/ic_payment_saved"
-                    app:tint="@color/textPrimary" />
-
-                <TextView
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="16dp"
-                    android:layout_weight="1"
-                    android:text="Saved Payment Options"
-                    android:textColor="@color/textPrimary"
-                    android:textSize="14sp"
-                    android:textStyle="bold" />
-
-                <ImageView
-                    android:id="@+id/ivChevronSaved"
-                    android:layout_width="20dp"
-                    android:layout_height="20dp"
-                    android:src="@drawable/ic_chevron_down"
-                    app:tint="@color/textPrimary" />
-            </LinearLayout>
-            <include layout="@layout/layout_payment_saved_details"/>
-
-            <View
-                android:layout_width="match_parent"
-                android:layout_height="1dp"
-                android:background="#E0E0E0" />
-
-            <!-- Option 2: UPI -->
-            <LinearLayout
-                android:id="@+id/optionUpi"
-                android:layout_width="match_parent"
-                android:layout_height="56dp"
-                android:background="?attr/selectableItemBackground"
-                android:clickable="true"
-                android:focusable="true"
-                android:gravity="center_vertical"
-                android:orientation="horizontal"
-                android:paddingHorizontal="16dp">
-
-                <ImageView
-                    android:layout_width="24dp"
-                    android:layout_height="24dp"
-                    android:src="@drawable/ic_payment_upi"
-                    app:tint="@color/textPrimary" />
-
-                <TextView
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="16dp"
-                    android:layout_weight="1"
-                    android:text="UPI"
-                    android:textColor="@color/textPrimary"
-                    android:textSize="14sp"
-                    android:textStyle="bold" />
-
-                <ImageView
-                    android:id="@+id/ivChevronUpi"
-                    android:layout_width="20dp"
-                    android:layout_height="20dp"
-                    android:src="@drawable/ic_chevron_down"
-                    app:tint="@color/textPrimary" />
-            </LinearLayout>
-            <include layout="@layout/layout_payment_upi_details"/>
-
-            <View
-                android:layout_width="match_parent"
-                android:layout_height="1dp"
-                android:background="#E0E0E0" />
-
-            <!-- Option 3: Credit / Debit / ATM Card -->
-            <LinearLayout
-                android:id="@+id/optionCard"
-                android:layout_width="match_parent"
-                android:layout_height="56dp"
-                android:background="?attr/selectableItemBackground"
-                android:clickable="true"
-                android:focusable="true"
-                android:gravity="center_vertical"
-                android:orientation="horizontal"
-                android:paddingHorizontal="16dp">
-
-                <ImageView
-                    android:layout_width="24dp"
-                    android:layout_height="24dp"
-                    android:src="@drawable/ic_payment_card"
-                    app:tint="@color/textPrimary" />
-
-                <TextView
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="16dp"
-                    android:layout_weight="1"
-                    android:text="Credit / Debit / ATM Card"
-                    android:textColor="@color/textPrimary"
-                    android:textSize="14sp"
-                    android:textStyle="bold" />
-
-                <ImageView
-                    android:id="@+id/ivChevronCard"
-                    android:layout_width="20dp"
-                    android:layout_height="20dp"
-                    android:src="@drawable/ic_chevron_down"
-                    app:tint="@color/textPrimary" />
-            </LinearLayout>
-            <include layout="@layout/layout_payment_card_details"/>
-
-            <View
-                android:layout_width="match_parent"
-                android:layout_height="1dp"
-                android:background="#E0E0E0" />
-
-            <!-- Option 4: EMI -->
-            <LinearLayout
-                android:id="@+id/optionEmi"
-                android:layout_width="match_parent"
-                android:layout_height="56dp"
-                android:background="?attr/selectableItemBackground"
-                android:clickable="true"
-                android:focusable="true"
-                android:gravity="center_vertical"
-                android:orientation="horizontal"
-                android:paddingHorizontal="16dp">
-
-                <ImageView
-                    android:layout_width="24dp"
-                    android:layout_height="24dp"
-                    android:src="@drawable/ic_payment_emi"
-                    app:tint="@color/textPrimary" />
-
-                <TextView
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="16dp"
-                    android:layout_weight="1"
-                    android:text="EMI"
-                    android:textColor="@color/textPrimary"
-                    android:textSize="14sp"
-                    android:textStyle="bold" />
-
-                <ImageView
-                    android:id="@+id/ivChevronEmi"
-                    android:layout_width="20dp"
-                    android:layout_height="20dp"
-                    android:src="@drawable/ic_chevron_down"
-                    app:tint="@color/textPrimary" />
-            </LinearLayout>
-            <include layout="@layout/layout_payment_emi_details"/>
-
-            <View
-                android:layout_width="match_parent"
-                android:layout_height="1dp"
-                android:background="#E0E0E0" />
-
-            <!-- Option 5: Net Banking -->
-            <LinearLayout
-                android:id="@+id/optionNetBanking"
-                android:layout_width="match_parent"
-                android:layout_height="56dp"
-                android:background="?attr/selectableItemBackground"
-                android:clickable="true"
-                android:focusable="true"
-                android:gravity="center_vertical"
-                android:orientation="horizontal"
-                android:paddingHorizontal="16dp">
-
-                <ImageView
-                    android:layout_width="24dp"
-                    android:layout_height="24dp"
-                    android:src="@drawable/ic_payment_bank"
-                    app:tint="@color/textPrimary" />
-
-                <TextView
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="16dp"
-                    android:layout_weight="1"
-                    android:text="Net Banking"
-                    android:textColor="@color/textPrimary"
-                    android:textSize="14sp"
-                    android:textStyle="bold" />
-
-                <ImageView
-                    android:id="@+id/ivChevronNetBanking"
-                    android:layout_width="20dp"
-                    android:layout_height="20dp"
-                    android:src="@drawable/ic_chevron_down"
-                    app:tint="@color/textPrimary" />
-            </LinearLayout>
-            <include layout="@layout/layout_payment_netbanking_details"/>
-
-            <View
-                android:layout_width="match_parent"
-                android:layout_height="1dp"
-                android:background="#E0E0E0" />
-
-            <!-- Option 6: Cash on Delivery -->
-            <LinearLayout
-                android:id="@+id/optionCod"
-                android:layout_width="match_parent"
-                android:layout_height="56dp"
-                android:background="?attr/selectableItemBackground"
-                android:clickable="true"
-                android:focusable="true"
-                android:gravity="center_vertical"
-                android:orientation="horizontal"
-                android:paddingHorizontal="16dp">
-
-                <ImageView
-                    android:layout_width="24dp"
-                    android:layout_height="24dp"
-                    android:src="@drawable/ic_payment_cod"
-                    app:tint="@color/textPrimary" />
-
-                <TextView
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="16dp"
-                    android:layout_weight="1"
-                    android:text="Cash on Delivery"
-                    android:textColor="@color/textPrimary"
-                    android:textSize="14sp"
-                    android:textStyle="bold" />
-
-                <ImageView
-                    android:id="@+id/ivChevronCod"
-                    android:layout_width="20dp"
-                    android:layout_height="20dp"
-                    android:src="@drawable/ic_chevron_down"
-                    app:tint="@color/textPrimary" />
-            </LinearLayout>
-            <include layout="@layout/layout_payment_cod_details"/>
-
-            <View
-                android:layout_width="match_parent"
-                android:layout_height="1dp"
-                android:background="#E0E0E0" />
-
         </LinearLayout>
-    </androidx.core.widget.NestedScrollView>
 
-</androidx.constraintlayout.widget.ConstraintLayout>
+        <TextView android:id="@+id/tvPricingStatus" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:layout_marginTop="12dp"
+            android:textColor="@color/textSecondary" android:textSize="13sp" />
+        <com.google.android.material.button.MaterialButton android:id="@+id/btnRefreshPrice"
+            style="@style/Widget.MaterialComponents.Button.TextButton" android:layout_width="wrap_content"
+            android:layout_height="48dp" android:text="@string/payment_refresh_price"
+            android:textAllCaps="false" />
+        <TextView android:id="@+id/tvPriceBreakdown" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:textColor="@color/textSecondary"
+            android:textSize="13sp" />
+
+        <com.google.android.material.card.MaterialCardView android:id="@+id/couponCard"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="16dp" app:cardBackgroundColor="@color/white"
+            app:cardCornerRadius="12dp" app:cardElevation="0dp"
+            app:strokeColor="@color/borderColor" app:strokeWidth="1dp">
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:orientation="vertical" android:padding="14dp">
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:gravity="center_vertical" android:orientation="horizontal">
+                    <ImageView android:layout_width="20dp" android:layout_height="20dp"
+                        android:contentDescription="@null" android:src="@drawable/ic_coupn"
+                        app:tint="@color/colorPrimary" />
+                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                        android:layout_marginStart="8dp" android:text="@string/payment_apply_coupon"
+                        android:textColor="@color/textPrimary" android:textSize="15sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+                <LinearLayout android:id="@+id/couponInputRow" android:layout_width="match_parent"
+                    android:layout_height="wrap_content" android:layout_marginTop="12dp"
+                    android:gravity="center_vertical" android:orientation="horizontal">
+                    <com.google.android.material.textfield.TextInputLayout
+                        android:id="@+id/couponInputLayout"
+                        style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
+                        android:layout_width="0dp" android:layout_height="wrap_content"
+                        android:layout_weight="1" android:hint="@string/payment_coupon_hint"
+                        app:boxCornerRadiusBottomEnd="8dp" app:boxCornerRadiusBottomStart="8dp"
+                        app:boxCornerRadiusTopEnd="8dp" app:boxCornerRadiusTopStart="8dp"
+                        app:boxStrokeColor="@color/colorPrimary" app:hintTextColor="@color/textSecondary">
+                        <com.google.android.material.textfield.TextInputEditText
+                            android:id="@+id/inputCoupon" android:layout_width="match_parent"
+                            android:layout_height="wrap_content" android:inputType="textCapCharacters"
+                            android:maxLength="64" android:singleLine="true"
+                            android:textColor="@color/textPrimary" android:textColorHint="@color/textSecondary" />
+                    </com.google.android.material.textfield.TextInputLayout>
+                    <com.google.android.material.button.MaterialButton android:id="@+id/btnApplyCoupon"
+                        android:layout_width="wrap_content" android:layout_height="56dp"
+                        android:layout_marginStart="8dp" android:minWidth="72dp"
+                        android:text="@string/payment_apply" android:textAllCaps="false"
+                        app:backgroundTint="@color/colorPrimary" app:cornerRadius="8dp" />
+                </LinearLayout>
+                <ProgressBar android:id="@+id/couponProgress"
+                    style="?android:attr/progressBarStyleHorizontal" android:layout_width="match_parent"
+                    android:layout_height="3dp" android:indeterminate="true" android:visibility="gone" />
+                <LinearLayout android:id="@+id/appliedCouponRow" android:layout_width="match_parent"
+                    android:layout_height="wrap_content" android:gravity="center_vertical"
+                    android:orientation="horizontal" android:visibility="gone">
+                    <TextView android:id="@+id/tvAppliedCoupon" android:layout_width="0dp"
+                        android:layout_height="wrap_content" android:layout_weight="1"
+                        android:textColor="@color/colorSuccessText" android:textStyle="bold" />
+                    <com.google.android.material.button.MaterialButton android:id="@+id/btnRemoveCoupon"
+                        style="@style/Widget.MaterialComponents.Button.TextButton"
+                        android:layout_width="wrap_content" android:layout_height="48dp"
+                        android:text="@string/payment_remove_coupon" android:textAllCaps="false" />
+                </LinearLayout>
+                <TextView android:id="@+id/tvCouponFeedback" android:layout_width="match_parent"
+                    android:layout_height="wrap_content" android:layout_marginTop="4dp"
+                    android:accessibilityLiveRegion="polite" android:textColor="@color/textSecondary"
+                    android:textSize="13sp" android:visibility="gone" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="24dp" android:layout_marginBottom="10dp"
+            android:text="@string/payment_select_method" android:textColor="@color/textPrimary"
+            android:textSize="16sp" android:textStyle="bold" />
+
+        <include android:id="@+id/optionCod" layout="@layout/item_payment_cod" />
+        <include android:id="@+id/optionUpi" layout="@layout/item_payment_unavailable" />
+        <include android:id="@+id/optionCard" layout="@layout/item_payment_unavailable" />
+        <include android:id="@+id/optionNetBanking" layout="@layout/item_payment_unavailable" />
+
+        <com.google.android.material.button.MaterialButton android:id="@+id/btnPlaceOrderCod"
+            android:layout_width="match_parent" android:layout_height="56dp"
+            android:layout_marginTop="20dp" android:text="@string/payment_place_order"
+            android:textAllCaps="false" android:textSize="16sp" android:textStyle="bold"
+            app:backgroundTint="@color/colorAccent" app:cornerRadius="8dp" />
+        <ProgressBar android:id="@+id/orderProgress"
+            style="?android:attr/progressBarStyleHorizontal" android:layout_width="match_parent"
+            android:layout_height="3dp" android:indeterminate="true" android:visibility="gone" />
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="8dp" android:gravity="center"
+            android:text="@string/payment_cod_selected_note"
+            android:textColor="@color/textSecondary" android:textSize="12sp" />
+    </LinearLayout>
+</androidx.core.widget.NestedScrollView>

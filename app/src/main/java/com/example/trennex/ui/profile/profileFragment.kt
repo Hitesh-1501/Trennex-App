@@ -20,6 +20,7 @@ import com.example.trennex.ui.profile.adapter.ProfileGridAdapter
 import com.example.trennex.ui.profile.model.ProfileGridItem
 import com.example.trennex.viewmodel.profile.ProfileUiState
 import com.example.trennex.viewmodel.profile.ProfileViewModel
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import kotlinx.coroutines.launch
 
 class ProfileFragment : Fragment(R.layout.fragment_profile) {
@@ -44,7 +45,7 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
         binding.analyticsConsent.setOnCheckedChangeListener { _, checked ->
             AppAnalytics.get().setCollectionEnabled(checked)
         }
-        binding.crashConsent.visibility = if (AppCrash.get().isAvailable) View.VISIBLE else View.GONE
+        binding.crashPreferenceRow.visibility = if (AppCrash.get().isAvailable) View.VISIBLE else View.GONE
         binding.crashConsentNote.visibility = binding.crashConsent.visibility
         binding.crashConsent.isChecked = AppCrash.get().isCollectionEnabled
         binding.crashConsent.setOnCheckedChangeListener { _, checked ->
@@ -80,7 +81,8 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
             when (item.title) {
                 "Orders" -> findNavController().navigate(R.id.action_profileFragment_to_ordersFragment)
                 "Shopping Assistant" -> findNavController().navigate(R.id.action_profileFragment_to_shoppingAssistantFragment)
-                else -> Toast.makeText(requireContext(), "${item.title} clicked", Toast.LENGTH_SHORT).show()
+                "Explore Trenex" -> findNavController().navigate(R.id.homeFragment)
+                else -> showComingSoon()
             }
         }
         binding.profileGridRecycler.layoutManager = GridLayoutManager(requireContext(), 2)
@@ -135,17 +137,28 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
             tvRowTitle.text = "Saved Credit / Debit & Gift Cards"
             tvRowSubtitle.text = "saved payment methods"
             ivRowIcon.setImageResource(R.drawable.ic_card)
+            root.setOnClickListener { showComingSoon() }
         }
         binding.FAQsSection.apply {
             tvRowTitle.text = "FAQs"
             tvRowSubtitle.text = "Frequently Asked, Clearly Answered."
             ivRowIcon.setImageResource(R.drawable.ic_faq)
+            root.setOnClickListener { showComingSoon() }
         }
         binding.termsSection.apply {
             tvRowTitle.text = "Terms,Policies and Licenses"
             tvRowSubtitle.text = "Clear Terms. Honest Policies"
             ivRowIcon.setImageResource(R.drawable.ic_terms)
+            root.setOnClickListener { showComingSoon() }
         }
+    }
+
+    private fun showComingSoon() {
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle(R.string.coming_soon_title)
+            .setMessage(R.string.coming_soon_message)
+            .setPositiveButton(android.R.string.ok, null)
+            .show()
     }
 
     override fun onDestroyView() {

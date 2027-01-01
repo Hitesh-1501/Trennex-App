@@ -40,11 +40,14 @@ data class CheckoutPricingState(
     val couponPreview: CouponPreview? = null,
     val isLoading: Boolean = false,
     val message: String? = null,
+    val couponNeedsRevalidation: Boolean = false,
 ) {
     val totalMinor: Long? get() = if (couponCode != null) couponPreview?.totalMinor
         else quote?.totalMinor
     val validUntil: Instant? get() = if (couponCode != null) couponPreview?.validUntil
         else quote?.validUntil
+    fun invalidatedByCartChange(): CheckoutPricingState = CheckoutPricingState(
+        couponNeedsRevalidation = couponCode != null)
 }
 
 class CartViewModel(private val savedState: SavedStateHandle): ViewModel() {
@@ -78,7 +81,7 @@ class CartViewModel(private val savedState: SavedStateHandle): ViewModel() {
             } catch (error: Exception) {
                 if (fingerprint == cartFingerprint() && owner == userRepository.getUserId()) {
                     _pricing.value = CheckoutPricingState(message =
-                        "Trusted checkout pricing is unavailable. Please retry.")
+                        "We couldn't confirm your order total. Refresh the price and try again.")
                 }
             }
         }
@@ -88,7 +91,7 @@ class CartViewModel(private val savedState: SavedStateHandle): ViewModel() {
         if (!BuildConfig.ENABLE_C6_MARKETING) return
         val code = rawCode.trim().uppercase()
         val cart = selectedCatalogCart() ?: run {
-            _pricing.value = _pricing.value.copy(message = "Coupon requires catalog products.")
+            _pricing.value = _pricing.value.copy(message = "Coupons are available for eligible products only.")
             return
         }
         if (!Regex("[A-Z0-9-]{8,64}").matches(code)) {
@@ -98,15 +101,18 @@ class CartViewModel(private val savedState: SavedStateHandle): ViewModel() {
         val fingerprint = cartFingerprint()
         val owner = userRepository.getUserId()
         viewModelScope.launch {
-            _pricing.value = _pricing.value.copy(isLoading = true, message = null)
+            _pricing.value = _pricing.value.copy(isLoading = true, message = null,
+                couponNeedsRevalidation = false)
             try {
                 val preview = marketingRepository.validateCoupon(code, cart)
                 if (fingerprint != cartFingerprint() || owner != userRepository.getUserId()) return@launch
                 _pricing.value = if (preview.eligible && preview.validUntil?.isAfter(Instant.now()) == true)
                     _pricing.value.copy(couponCode = code, couponPreview = preview,
-                        isLoading = false, message = "Coupon applied. Promotions do not stack.")
+                        isLoading = false, couponNeedsRevalidation = false, message = null)
                 else _pricing.value.copy(couponCode = null, couponPreview = null,
-                    isLoading = false, message = "Coupon is unavailable or ineligible.")
+                    isLoading = false, message = if (preview.eligible &&
+                        preview.validUntil?.isBefore(Instant.now()) == true)
+                        "This coupon has expired." else "This coupon is not available for your cart.")
             } catch (error: Exception) {
                 if (fingerprint != cartFingerprint() || owner != userRepository.getUserId()) return@launch
                 _pricing.value = _pricing.value.copy(couponCode = null, couponPreview = null,
@@ -117,7 +123,7 @@ class CartViewModel(private val savedState: SavedStateHandle): ViewModel() {
 
     fun removeCoupon() {
         _pricing.value = _pricing.value.copy(couponCode = null, couponPreview = null,
-            message = "Coupon removed. Current promotion pricing applies.")
+            couponNeedsRevalidation = false, message = null)
     }
     private val _checkoutState = MutableStateFlow(CheckoutState())
     val checkoutState: StateFlow<CheckoutState> = _checkoutState
@@ -154,8 +160,7 @@ class CartViewModel(private val savedState: SavedStateHandle): ViewModel() {
                 val fingerprint = state.items.filter { it.isSelected }
                     .joinToString("|") { "${it.cartKey}:${it.quantity}" }
                 if (lastCartFingerprint != null && lastCartFingerprint != fingerprint) {
-                    _pricing.value = CheckoutPricingState(message =
-                        "Cart changed. Review pricing and apply the coupon again.")
+                    _pricing.value = _pricing.value.invalidatedByCartChange()
                 }
                 lastCartFingerprint = fingerprint
             }
@@ -225,7 +230,7 @@ class CartViewModel(private val savedState: SavedStateHandle): ViewModel() {
                             throw IllegalStateException("Coupon expired. Review pricing before ordering.")
                         }
                         _pricing.value = previous.copy(quote = latest, couponPreview = coupon)
-                        coupon.totalMinor ?: throw IllegalStateException("Coupon quote is incomplete.")
+                        coupon.totalMinor ?: throw IllegalStateException("We couldn't confirm your coupon savings. Please try again.")
                     }
                     if (currentTotal > previousTotal) {
                         _pricing.value = _pricing.value.copy(quote = latest,

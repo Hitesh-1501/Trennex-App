@@ -23,6 +23,7 @@ import androidx.navigation.fragment.findNavController
 import androidx.navigation.fragment.navArgs
 import com.bumptech.glide.Glide
 import com.example.trennex.R
+import com.example.trennex.config.OrderFeatureAvailability
 import com.example.trennex.databinding.DialogOrderDeliveryAddressBinding
 import com.example.trennex.databinding.DialogOrderUserDetailsBinding
 import com.example.trennex.databinding.FragmentOrderDetailsBinding
@@ -49,8 +50,10 @@ class OrderDetailsFragment : Fragment(R.layout.fragment_order_details) {
     private val trackingViewModel: OrderTrackingViewModel by viewModels()
     private val reviewViewModel: CustomerReviewViewModel by viewModels()
     private val authListener = FirebaseAuth.AuthStateListener {
-        trackingViewModel.refresh(args.orderId)
-        reviewViewModel.refresh(args.orderId)
+        if (OrderFeatureAvailability.enabled) {
+            trackingViewModel.refresh(args.orderId)
+            reviewViewModel.refresh(args.orderId)
+        }
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
@@ -61,19 +64,23 @@ class OrderDetailsFragment : Fragment(R.layout.fragment_order_details) {
 
         bindOrderData()
         observeUserData()
-        observeTracking()
-        observeResolution()
-        observeReviews()
+        binding.cardTracking.visibility = if (OrderFeatureAvailability.enabled) View.VISIBLE else View.GONE
+        binding.layoutCustomerReviews.visibility = if (OrderFeatureAvailability.enabled) View.VISIBLE else View.GONE
+        if (OrderFeatureAvailability.enabled) {
+            observeTracking()
+            observeResolution()
+            observeReviews()
+        }
         setupListeners()
     }
 
     override fun onStart() {
         super.onStart()
-        FirebaseAuth.getInstance().addAuthStateListener(authListener)
+        if (OrderFeatureAvailability.enabled) FirebaseAuth.getInstance().addAuthStateListener(authListener)
     }
 
     override fun onStop() {
-        FirebaseAuth.getInstance().removeAuthStateListener(authListener)
+        if (OrderFeatureAvailability.enabled) FirebaseAuth.getInstance().removeAuthStateListener(authListener)
         super.onStop()
     }
 
@@ -347,7 +354,12 @@ class OrderDetailsFragment : Fragment(R.layout.fragment_order_details) {
         binding.btnCopyOrderIdBottom.setOnClickListener(copyAction)
 
         binding.btnTrackOrder.setOnClickListener {
-            trackingViewModel.refresh(args.orderId)
+            if (OrderFeatureAvailability.enabled) trackingViewModel.refresh(args.orderId)
+            else com.google.android.material.dialog.MaterialAlertDialogBuilder(requireContext())
+                .setTitle(R.string.coming_soon_title)
+                .setMessage(R.string.order_tracking_coming_soon)
+                .setPositiveButton(android.R.string.ok, null)
+                .show()
         }
         binding.btnRetryTracking.setOnClickListener { trackingViewModel.refresh(args.orderId) }
         binding.btnCancelOrder.setOnClickListener { confirmResolution("CANCEL_ORDER") }
@@ -359,7 +371,11 @@ class OrderDetailsFragment : Fragment(R.layout.fragment_order_details) {
         }
 
         binding.btnHelp.setOnClickListener {
-            Toast.makeText(requireContext(), "Redirecting to Help Center...", Toast.LENGTH_SHORT).show()
+            com.google.android.material.dialog.MaterialAlertDialogBuilder(requireContext())
+                .setTitle(R.string.coming_soon_title)
+                .setMessage(R.string.coming_soon_message)
+                .setPositiveButton(android.R.string.ok, null)
+                .show()
         }
         
         if (args.deliveryAddress.isBlank()) {
