@@ -273,42 +273,100 @@
                 <include layout="@layout/item_profile_row" android:id="@+id/terms_section"/>
             </LinearLayout>
 
-            <com.google.android.material.materialswitch.MaterialSwitch
-                android:id="@+id/analyticsConsent"
+            <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginHorizontal="24dp"
+                android:layout_marginHorizontal="16dp"
                 android:layout_marginTop="16dp"
-                android:text="Share anonymous app usage analytics"
-                android:contentDescription="Allow anonymous app usage analytics" />
-
-            <com.google.android.material.materialswitch.MaterialSwitch
-                android:id="@+id/crashConsent"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginHorizontal="24dp"
-                android:layout_marginTop="8dp"
-                android:text="Share anonymous crash reports"
-                android:contentDescription="Allow anonymous crash reporting" />
-
-            <TextView
-                android:id="@+id/crashConsentNote"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginHorizontal="24dp"
-                android:text="Turning crash reports off takes effect after restart. Turning them on may send reports saved on this device."
-                android:textSize="12sp" />
+                app:cardBackgroundColor="@color/white"
+                app:cardCornerRadius="12dp"
+                app:cardElevation="0dp"
+                app:strokeColor="@color/borderColor"
+                app:strokeWidth="1dp">
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="16dp">
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:accessibilityHeading="true"
+                        android:text="@string/privacy_preferences_title"
+                        android:textColor="@color/textPrimary"
+                        android:textSize="17sp"
+                        android:textStyle="bold" />
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:gravity="center_vertical"
+                        android:minHeight="64dp"
+                        android:orientation="horizontal">
+                        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content"
+                            android:layout_weight="1" android:orientation="vertical">
+                            <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                                android:text="@string/privacy_analytics_title"
+                                android:textColor="@color/textPrimary" android:textSize="14sp"
+                                android:textStyle="bold" />
+                            <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                                android:layout_marginTop="2dp" android:text="@string/privacy_analytics_description"
+                                android:textColor="@color/textSecondary" android:textSize="12sp" />
+                        </LinearLayout>
+                        <com.google.android.material.materialswitch.MaterialSwitch
+                            android:id="@+id/analyticsConsent"
+                            android:layout_width="wrap_content" android:layout_height="48dp"
+                            android:contentDescription="@string/privacy_analytics_title"
+                            app:thumbTint="@color/privacy_switch_thumb"
+                            app:trackTint="@color/privacy_switch_track" />
+                    </LinearLayout>
+                    <View android:layout_width="match_parent" android:layout_height="1dp"
+                        android:layout_marginVertical="8dp" android:background="@color/borderColor" />
+                    <LinearLayout android:id="@+id/crashPreferenceRow"
+                        android:layout_width="match_parent" android:layout_height="wrap_content"
+                        android:gravity="center_vertical" android:minHeight="64dp"
+                        android:orientation="horizontal">
+                        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content"
+                            android:layout_weight="1" android:orientation="vertical">
+                            <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                                android:text="@string/privacy_crash_title"
+                                android:textColor="@color/textPrimary" android:textSize="14sp"
+                                android:textStyle="bold" />
+                            <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                                android:layout_marginTop="2dp" android:text="@string/privacy_crash_description"
+                                android:textColor="@color/textSecondary" android:textSize="12sp" />
+                        </LinearLayout>
+                        <com.google.android.material.materialswitch.MaterialSwitch
+                            android:id="@+id/crashConsent"
+                            android:layout_width="wrap_content" android:layout_height="48dp"
+                            android:contentDescription="@string/privacy_crash_title"
+                            app:thumbTint="@color/privacy_switch_thumb"
+                            app:trackTint="@color/privacy_switch_track" />
+                    </LinearLayout>
+                    <TextView
+                        android:id="@+id/crashConsentNote"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:text="@string/privacy_crash_note"
+                        android:textColor="@color/textSecondary"
+                        android:textSize="12sp" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnLogout"
                 style="@style/Widget.MaterialComponents.Button.OutlinedButton"
                 android:layout_width="match_parent"
                 android:layout_height="54dp"
-                android:layout_margin="24dp"
-                android:text="Log out"
+                android:layout_marginHorizontal="16dp"
+                android:layout_marginTop="16dp"
+                android:layout_marginBottom="24dp"
+                android:text="@string/profile_log_out"
                 android:visibility="visible"
                 android:textAllCaps="false"
                 android:textColor="@color/colorPrimary"
+                app:cornerRadius="10dp"
                 app:strokeColor="@color/colorPrimary" />
 
         </LinearLayout>
