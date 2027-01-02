@@ -84,13 +84,24 @@ These are captures of the Android application. The Home image is a **privacy-edi
 
 ## Features
 
-**Customer app.** Phone authentication, onboarding, category and product discovery, search and filtering, product variants, wishlist and collections, saved addresses with Maps and Places, account-scoped Room cart data, queued cart synchronization, Cash on Delivery checkout, coupons and promotions, order history, and a catalog-grounded Shopping Assistant. Analytics and crash reporting have user-facing consent controls.
+### Customer app
 
-**Trusted backend.** Cloud Functions validate prices, inventory, coupons and order requests. Administrative callables handle catalog, variants, inventory, approved media, banners, campaigns, coupons, Home sections, orders and review moderation. Firestore and Storage rules constrain direct client access; privileged writes are performed by trusted services.
+- **Account and preferences:** Phone verification, saved addresses and privacy controls for analytics and crash reporting.
+- **Discovery:** Browse categories, search and filter products, and explore banners and curated Home sections.
+- **Product decisions:** Compare images, variants, prices and availability; save products to a wishlist.
+- **Cart:** Keep items in account-scoped local storage and synchronize queued changes when connectivity returns.
+- **Checkout:** Review a server-calculated price, apply an eligible coupon and place a Cash on Delivery order.
+- **After purchase:** View order history and details, and use the catalog-grounded Shopping Assistant.
 
-**Locally implemented C7 flows.** The source includes shipment and delivery progression, cancellation, returns with simulated refund state, customer review eligibility/submission, and admin moderation. These flows were developed and tested locally; they are **not** deployed to the existing C6 staging backend. The Android build gates C7 order services to the local emulator and dedicated, undeployed C7 variant.
+### Administration and trusted services
 
-**Payment boundary.** Cash on Delivery is the executable checkout method. UPI, cards and net banking appear as “Coming soon” options; no live online payment gateway is claimed.
+- **Catalog and inventory:** Protected admin operations manage products, variants, categories, stock and availability.
+- **Media and merchandising:** Approved uploads supply product images and banners; admin tools manage campaigns, coupons and Home sections.
+- **Order integrity:** Cloud Functions validate prices, stock and promotions before committing orders and inventory changes together.
+- **Fulfillment and reviews:** Shipment tracking, cancellation, returns, simulated refunds, verified reviews and moderation are implemented and locally tested. These newer flows have not been deployed to the current staging backend.
+- **Access control:** Firebase Authentication, administrator grants and Firestore and Storage rules restrict customer data and privileged actions.
+
+Cash on Delivery is the implemented payment method. UPI, cards and net banking are shown as “Coming soon”; they are not connected to a payment gateway.
 
 ## Architecture
 
@@ -162,18 +173,42 @@ flowchart LR
 
 The locally implemented order progression is `CONFIRMED → PACKED → SHIPPED → IN_TRANSIT → OUT_FOR_DELIVERY → DELIVERED`. Eligible confirmed or packed orders can be cancelled. Eligible delivered items can enter a separate return request, approval or rejection, and receipt flow; simulated refund state does not imply a live payment refund. Revision checks and operation reconciliation protect trusted mutations and retries.
 
-## Technology
+## Tech stack
 
-| Area | Verified implementation |
+The customer app uses native Android views and Kotlin. Firebase provides shared data and authenticated services; privileged business changes run in Cloud Functions.
+
+### Android application
+
+| Technology | Version | Role |
+| --- | --- | --- |
+| Kotlin and Android SDK | Kotlin 2.2.21 · API 29 minimum, API 36 target | Native app code and supported device range |
+| Android Gradle Plugin | 8.13.2 | Build variants for local demo and private staging |
+| UI and navigation | Fragments 1.8.2 · Navigation 2.8.1 · Material 1.13.0 | XML screens, View Binding and navigation |
+| UI state | Lifecycle 2.8.4 · Coroutines 1.8.1 | ViewModels, asynchronous work and StateFlow |
+| Room and WorkManager | 2.7.2 · 2.12.0 | Local cart data and queued synchronization |
+| Retrofit and Glide | 3.0.0 · 5.0.5 | Network integration and image loading |
+| Google Maps and Places | Maps 20.0.0 · Places 4.1.0 | Address selection and place lookup |
+
+### Firebase and backend
+
+| Technology | Version | Role |
+| --- | --- | --- |
+| Firebase Android SDKs | BoM 34.12.0 · Auth 24.0.1 · Firestore 26.3.0 | Authentication, shared data, callable requests and media |
+| Cloud Functions | Node.js 22 · Firebase Functions 7.4.0 | Trusted checkout, catalog, marketing and order operations |
+| Firebase Admin SDK | 14.5.1 | Server-side data access and authorization checks |
+| Firestore and Storage rules | Repository-managed | Bound direct client access to permitted data and media |
+| Sharp | 0.35.6 | Validate and process uploaded images |
+| App Check, Analytics, Crashlytics | Firebase SDKs | App attestation and consent-aware diagnostics |
+
+### Verification and delivery
+
+| Tooling | Purpose |
 | --- | --- |
-| Android | Kotlin 2.2.21, Android Gradle Plugin 8.13.2, compile/target SDK 36, min SDK 29; Fragments, XML, View Binding, Material Components, Navigation and Safe Args |
-| App state and storage | ViewModels, Kotlin coroutines and StateFlow; Room 2.7.2; WorkManager 2.12.0 for cart synchronization |
-| Catalog and location | Retrofit 3.0.0, OkHttp logging interceptor, Glide 5.0.5, Google Maps and Places |
-| Firebase | Authentication, Firestore, Cloud Functions, Storage, App Check, Analytics and Crashlytics; Emulator Suite for local verification |
-| Backend tooling | Node.js 22 Functions runtime, JavaScript, Firebase Admin SDK, Sharp for image processing |
-| Verification | JUnit, Android instrumentation tests, Node test runner, Firebase Rules tests, Emulator Suite, catalog checks and GitHub Actions |
+| JUnit and Android instrumentation tests | Exercise app behavior and device flows |
+| Node test runner and Firebase Emulator Suite | Verify Functions, security rules and integration behavior locally |
+| GitHub Actions and deployment-toolchain checks | Build, test, audit dependencies and check reviewed release inventories |
 
-Version values above come from the repository's Gradle version catalog and package manifests. The Firebase Android SDKs are managed through the Firebase BoM; Analytics and Crashlytics collection is conditional on environment and consent.
+Versions are taken from the Gradle version catalog and Functions package manifest. The Firebase BoM coordinates unpinned Android modules; Auth and Firestore are explicitly versioned. Analytics and Crashlytics collection depends on environment and consent.
 
 ## Security and reliability
 
@@ -183,7 +218,7 @@ Version values above come from the repository's Gradle version catalog and packa
 - Account-scoped local data prevents one signed-in user from reading another user's cart. WorkManager retries queued synchronization when connectivity returns.
 - Order mutation IDs, revision checks and reconciliation provide recovery from uncertain outcomes without assuming that a request was committed.
 - App Check provider choice is bound to the build environment. The repository contains a synthetic `demo-trennex` configuration; private staging configuration and local secrets are excluded from Git.
-- Release workflows use reviewed source guards and protected staging gates. The prepared C7 deployment and checkout-opening workflows remain disabled by default.
+- Release workflows use reviewed source guards and protected staging gates. The prepared workflows for newer backend features and checkout opening remain disabled by default.
 
 These safeguards describe implementation and local checks, not a production security certification.
 
@@ -196,11 +231,11 @@ flowchart LR
     Dev["Development branch"] --> PR["Pull request"]
     PR --> CI["Android, Functions, emulator, catalog and toolchain checks"]
     CI --> Master["Reviewed master merge"]
-    Master --> C6["Separately authorized C6 staging workflow"]
-    Master -.-> C7["Prepared C7 release gates; not executed"]
+    Master --> Staging["Separately authorized staging deployment"]
+    Master -.-> Prepared["Prepared release gates; not executed"]
 ```
 
-The C6 staging baseline was deployed and manually exercised during development. C7 source validation is separate from deployment authorization.
+The existing staging baseline was deployed and manually exercised during development. Validation of newer source is separate from deployment authorization.
 
 ## Repository map
 
@@ -249,7 +284,7 @@ In another terminal, with the emulators running:
 # Or run the demo build type from Android Studio.
 ```
 
-The demo variant uses the tracked synthetic `app/src/demo/google-services.json`. The Functions emulator can require an ignored `functions/.secret.local` containing an **ephemeral local test value** for secret-bound callables; never reuse or commit a live secret. Private staging builds require separately supplied Firebase configuration. The previously used `.\gradlew.bat :app:assembleStaging -PenableC6MarketingStaging=true` command targets the private C6 staging app and is **not** the public demo setup.
+The demo variant uses the tracked synthetic `app/src/demo/google-services.json`. The Functions emulator can require an ignored `functions/.secret.local` containing an **ephemeral local test value** for secret-bound callables; never reuse or commit a live secret. Private staging builds require separately supplied Firebase configuration and are outside this public demo setup.
 
 ### Local checks
 
@@ -259,7 +294,6 @@ npm --prefix functions run check
 npm --prefix functions test
 npm --prefix firebase-tests test
 npm --prefix firebase-tests run validate:catalog
-node deployment-toolchain/scripts/c7-artifact.mjs
 ```
 
 Rules and integration tests use `demo-trennex`. Android instrumentation tests additionally need a connected device or emulator. Do not point public examples or local test fixtures at the owner's staging or production Firebase projects.
@@ -268,9 +302,9 @@ Rules and integration tests use `demo-trennex`. Android instrumentation tests ad
 
 | Scope | Status |
 | --- | --- |
-| C6 Firebase staging | Deployed staging baseline, including catalog, marketing and trusted checkout work exercised during development |
-| C7 source | Order lifecycle, shipment tracking, cancellation, returns, reviews, moderation and release safeguards implemented and locally verified |
-| C7 live deployment | Not performed. The owner decided against creating another Firebase project; C7 features should not be described as live on the C6 backend |
+| Existing Firebase staging | Deployed baseline with catalog, marketing and trusted checkout flows exercised during development |
+| Newer functionality in the repository | Order lifecycle, shipment tracking, cancellation, returns, reviews, moderation and release safeguards implemented and locally verified |
+| Deployment of newer functionality | Not performed. These features are not live on the existing staging backend |
 | Online payments | Cash on Delivery only; UPI, card and net banking are marked coming soon |
 
 TrenNex is presented as a portfolio engineering project. It has no claimed production launch, payment processing, operational scale benchmark or public customer service.
